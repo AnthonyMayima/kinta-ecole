@@ -1,0 +1,232 @@
+'use strict';
+/* ════════════════════════════════════════════
+   KINTA ÉCOLE — ÉTAPE 3 : VIE SCOLAIRE
+   Appel en classe (téléphone), absences et retards, justificatifs, assiduité,
+   discipline et convocations, emploi du temps.
+════════════════════════════════════════════ */
+const canVS = () => roleIs('admin', 'censeur');
+Object.assign(PAGE_TITLES, { appel: 'Appel & absences', discipline: 'Discipline', edt: 'Emploi du temps' });
+Object.assign(PAGE_RENDERERS, { appel: () => switchAppelTab(appelTab), discipline: () => renderDiscipline(), edt: () => renderEDT(true) });
+const CRENEAUX_DEFAUT = ['07:30-08:25', '08:25-09:20', '09:20-10:15', '10:30-11:25', '11:25-12:20', '12:20-13:15', '15:00-15:55', '15:55-16:50'];
+const creneaux = () => (db.reglagesEcole?.creneaux?.length ? db.reglagesEcole.creneaux : CRENEAUX_DEFAUT);
+const jourSemaine = date => new Date(date + 'T12:00:00').getDay(); // 0 = dimanche
+
+/* ════════════════ APPEL ════════════════ */
+let appelTab = 'appel', appelEtat = {};
+function switchAppelTab(tab){
+  if (tab === 'stats' && !canVS()) tab = 'appel';
+  appelTab = tab; ensureEcole();
+  ['appel', 'liste', 'stats'].forEach(t => { g('ap-tab-' + t)?.classList.toggle('on', t === tab); const p = g('ap-pane-' + t); if (p) p.style.display = t === tab ? '' : 'none'; });
+  if (tab === 'appel') renderAppel(); else if (tab === 'liste') renderAbsences(); else renderAssiduite();
+}
+function renderAppel(){
+  const classes = classesPedagogie();
+  remplirSelect(g('ap-classe'), classes.map(c => ({ value: c.id, label: c.nom })));
+  if (!g('ap-date').value) g('ap-date').value = today();
+  const classe = classeById(gv('ap-classe')), date = gv('ap-date');
+  if (!classe){ g('ap-list').innerHTML = '<div class="sec-empty">' + (roleIs('professeur') ? 'Aucune classe ne vous est attribuée.' : 'Aucune classe') + '</div>'; g('ap-info').innerHTML = ''; return; }
+  // Séances du jour d'après l'emploi du temps, sinon appel de la journée.
+  const jour = jourSemaine(date);
+  const seances = (db.emploiDuTemps || []).filter(c => c.classeId === classe.id && c.jour === jour && (!roleIs('professeur') || c.profId === CU.id)).sort((a, b) => SC.minutes(a.debut) - SC.minutes(b.debut));
+  remplirSelect(g('ap-seance'), [{ value: '', label: 'Journée entière' }, ...seances.map(s => ({ value: s.debut + '-' + s.fin, label: s.debut + ' – ' + s.fin + ' · ' + nomMatiere(s.matiereId) }))]);
+  const seance = gv('ap-seance');
+  const sansCours = EC.jourSansCours(db.calendrier, date) || (jour === 0 ? 'Dimanche' : null);
+  const existants = (db.absences || []).filter(a => a.classeId === classe.id && a.date === date && (a.seance || '') === seance);
+  g('ap-info').innerHTML = (sansCours ? `<div class="alert-box ab-amber" style="margin-bottom:10px"><span>⚠</span><span>${esc(fmtDate(date))} : ${esc(sansCours)}, normalement pas de cours.</span></div>` : '') + (existants.length || (db.reglagesEcole?.appelsFaits || {})[classe.id + '|' + date + '|' + seance] ? `<div class="sec-sub" style="margin-bottom:8px">Appel déjà enregistré pour cette séance : vous pouvez le corriger.</div>` : '');
+  appelEtat = {};
+  existants.forEach(a => { appelEtat[a.eleveId] = { type: a.type, minutes: a.minutes, id: a.id, orig: a, parId: a.parId }; });
+  const eleves = elevesClasse(classe.id);
+  g('ap-list').innerHTML = eleves.map((e, i) => `<div class="ap-row" data-eleve="${esc(e.id)}"><span class="mn-n">${i + 1}</span><span class="ap-name"><span class="ec-av ${e.sexe === 'F' ? 'f' : 'm'}">${esc((e.prenom || '?')[0])}</span>${esc(nomEleve(e))}</span><div class="ap-btns">${['present', 'absence', 'retard'].map(t => `<button type="button" class="ap-b ap-${t}" onclick="marquer('${esc(e.id)}','${t}')">${t === 'present' ? 'Présent' : t === 'absence' ? 'Absent' : 'Retard'}</button>`).join('')}</div></div>`).join('') || '<div class="sec-empty">Aucun élève</div>';
+  eleves.forEach(e => majLigneAppel(e.id));
+  g('ap-apres').innerHTML = '';
+}
+function marquer(eleveId, type){
+  if (type === 'present') delete appelEtat[eleveId];
+  else appelEtat[eleveId] = { ...(appelEtat[eleveId] || {}), type };
+  majLigneAppel(eleveId);
+}
+function majLigneAppel(eleveId){
+  const row = document.querySelector(`#ap-list .ap-row[data-eleve="${CSS.escape(eleveId)}"]`); if (!row) return;
+  const t = appelEtat[eleveId]?.type || 'present';
+  row.querySelectorAll('.ap-b').forEach(b => b.classList.toggle('on', b.classList.contains('ap-' + t)));
+  const n = Object.values(appelEtat), total = document.querySelectorAll('#ap-list .ap-row').length;
+  sg('ap-compte', (total - n.filter(x => x.type === 'absence').length) + ' présent(s) · ' + n.filter(x => x.type === 'absence').length + ' absent(s) · ' + n.filter(x => x.type === 'retard').length + ' retard(s)');
+}
+async function saveAppel(){
+  const classe = classeById(gv('ap-classe')), date = gv('ap-date'), seance = gv('ap-seance');
+  if (!classe || !date) return;
+  if (date > today()){ toast('On ne fait pas l\'appel d\'un jour à venir', 'red'); return; }
+  const nouvelles = Object.entries(appelEtat).map(([eleveId, a]) => ({ ...(a.orig || {}), id: a.id || nid('AB'), date, classeId: classe.id, eleveId, type: a.type, seance, justifie: !!a.orig?.justifie, motif: a.orig?.motif || '', parId: a.parId || CU?.id, parNom: CU?.label || '' }));
+  const ok = await commitEcole(() => {
+    // Remplace l'appel de cette séance (pour un professeur : seulement ses propres saisies).
+    db.absences = [...db.absences.filter(a => !(a.classeId === classe.id && a.date === date && (a.seance || '') === seance && (!roleIs('professeur') || a.parId === CU.id))), ...nouvelles];
+  }, 'Appel enregistré : ' + nouvelles.filter(a => a.type === 'absence').length + ' absent(s), ' + nouvelles.filter(a => a.type === 'retard').length + ' retard(s)');
+  if (!ok) return;
+  const absents = nouvelles.filter(a => a.type === 'absence');
+  if (roleIs('professeur')){ g('ap-apres').innerHTML = absents.length ? '<div class="alert-box ab-blue" style="margin-top:12px"><span>ℹ</span><span>L\'administration voit ces absences et préviendra les parents.</span></div>' : ''; return; }
+  g('ap-apres').innerHTML = absents.length ? `<div class="card" style="margin-top:12px"><div class="card-title" style="margin-bottom:8px">Prévenir les parents des absents</div>${absents.map(a => { const e = eleveById(a.eleveId), p = parentPrincipal(e); const msg = EC.remplir(db.reglagesEcole.modeles?.absence || EC.MODELES_MESSAGES.absence, { parent: p?.nom || 'Madame, Monsieur', eleve: e.prenom + ' ' + e.nom, classe: classe.nom, ecole: db.settings.nom, date: fmtDate(date) + (seance ? ' (' + seance + ')' : '') }); return `<div class="ca-row"><div><strong>${esc(nomEleve(e))}</strong><div class="sec-sub">${esc(p?.nom || '')} ${esc(p?.tel || '')}</div></div>${p?.tel ? boutonsMessage(p.tel, msg) : '<span class="sec-sub">Pas de téléphone</span>'}</div>`; }).join('')}</div>` : '';
+}
+
+/* ── Liste des absences et justificatifs ── */
+function renderAbsences(){
+  remplirSelect(g('al-classe'), [{ value: '', label: 'Toutes les classes' }, ...classesPedagogie().map(c => ({ value: c.id, label: c.nom }))]);
+  if (!g('al-du').value){ const t = (db.calendrier.trimestres || []).find(x => x.id === trimestreCourant()); g('al-du').value = t?.debut || today().slice(0, 8) + '01'; }
+  if (!g('al-au').value) g('al-au').value = today();
+  const q = (gv('al-q') || '').toLocaleLowerCase('fr'), classe = gv('al-classe'), f = gv('al-filtre'), du = gv('al-du'), au = gv('al-au');
+  const mesClasses = new Set(classesPedagogie().map(c => c.id));
+  const liste = (db.absences || []).filter(a => mesClasses.has(a.classeId) && a.date >= du && a.date <= au && (!classe || a.classeId === classe) && (!f || (f === 'retard' ? a.type === 'retard' : a.type === 'absence' && !a.justifie)) && (!q || nomEleve(eleveById(a.eleveId)).toLocaleLowerCase('fr').includes(q)))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const rows = liste.map(a => { const e = eleveById(a.eleveId), p = parentPrincipal(e); return `<tr><td>${esc(fmtDate(a.date))}</td><td class="bold">${esc(nomEleve(e))}</td><td>${esc(nomClasse(a.classeId))}</td><td>${a.type === 'absence' ? '<span class="badge b-red">Absence</span>' : '<span class="badge b-amber">Retard</span>'}</td><td>${esc(a.seance || 'Journée')}</td>
+    <td>${a.justifie ? `<span class="badge b-green">Justifiée</span> <span class="sec-sub">${esc(a.motif || '')}</span>` : a.type === 'absence' ? '<span class="badge b-gray">Non justifiée</span>' : ''}${a.fichier && !roleIs('professeur') ? ` <button class="btn btn-outline btn-xs" onclick="ouvrirFichier('${esc(a.fichier.id)}','${esc(a.fichier.nom)}')">${icon('clip')} Document</button>` : ''}${canVS() && a.type === 'absence' ? ` <button class="btn btn-outline btn-xs" onclick="justifierAbsence('${esc(a.id)}')">${a.justifie ? 'Modifier' : 'Justifier'}</button>` : ''}</td>
+    <td class="ec-adm">${p?.tel ? boutonsMessage(p.tel, EC.remplir(db.reglagesEcole.modeles?.absence || EC.MODELES_MESSAGES.absence, { parent: p.nom || 'Madame, Monsieur', eleve: e.prenom + ' ' + e.nom, classe: nomClasse(a.classeId), ecole: db.settings.nom, date: fmtDate(a.date) })) : '—'}</td></tr>`; });
+  renderPaginatedTable('t-absences', rows, 'Aucune absence sur cette période', 7);
+}
+function justifierAbsence(id){
+  const a = db.absences.find(x => x.id === id); if (!a) return;
+  ecModal('Justifier l\'absence — ' + nomEleve(eleveById(a.eleveId)), `<label class="sec-check"><input type="checkbox" id="ja-ok" checked/> Absence justifiée</label><div class="fg" style="margin-top:10px"><label class="fl">Motif</label><input class="fi" id="ja-motif" value="${esc(a.motif || '')}" placeholder="Maladie (certificat), deuil…"/></div>
+    <div class="fg"><label class="fl">Document (facultatif : certificat en PDF, photo…)</label><input class="fi" type="file" id="ja-fichier" accept="${TYPES_FICHIERS}"/></div>${a.fichier ? `<div class="sec-sub">Document actuel : <strong>${esc(a.fichier.nom)}</strong> <label class="sec-check" style="margin-left:10px"><input type="checkbox" id="ja-retirer"/> Retirer</label></div>` : ''}`, async () => {
+    let fichier; try { fichier = await envoyerFichier(g('ja-fichier'), 'justificatif'); } catch (e) { toast(e.message, 'red'); return; }
+    const justifie = g('ja-ok').checked, motif = gv('ja-motif').trim(), retirer = g('ja-retirer')?.checked;
+    const ok = await commitEcole(() => { const x = db.absences.find(y => y.id === id); x.justifie = justifie; x.motif = motif; if (fichier) x.fichier = fichier; else if (retirer) delete x.fichier; }, 'Absence mise à jour');
+    if (ok) closeM('m-ec');
+  });
+}
+function renderAssiduite(){
+  const t = (db.calendrier.trimestres || []).find(x => x.id === trimestreCourant()) || { debut: annee().debut, fin: today() };
+  const fin = today() < t.fin ? today() : t.fin;
+  const global = SC.tauxAssiduite(db, null, t.debut, fin);
+  const jour = (db.absences || []).filter(a => a.date === today());
+  g('as-totaux').innerHTML = `<div class="ec-total main"><span>Assiduité du trimestre</span><strong>${global.taux} %</strong><em>${global.absences} absence(s) sur ${global.jours} jour(s) de classe</em></div><div class="ec-total ${jour.filter(a => a.type === 'absence').length ? 'bad' : ''}"><span>Aujourd'hui</span><strong>${jour.filter(a => a.type === 'absence').length} absent(s)</strong><em>${jour.filter(a => a.type === 'retard').length} retard(s)</em></div><div class="ec-total"><span>Absences non justifiées</span><strong>${(db.absences || []).filter(a => a.type === 'absence' && !a.justifie && a.date >= t.debut).length}</strong><em>ce trimestre</em></div>`;
+  g('as-classes').innerHTML = classesTriees().map(c => { const r = SC.tauxAssiduite(db, c.id, t.debut, fin); const color = r.taux >= 95 ? '#16a34a' : r.taux >= 90 ? '#f59e0b' : '#ef4444'; return `<div class="ec-bar"><span>${esc(c.nom)}</span><div class="ec-bar-track"><div style="width:${r.taux}%;background:${color}"></div></div><strong>${r.taux} %</strong></div>`; }).join('') || '<div class="sec-empty">Aucune classe</div>';
+  const parEleve = {}; (db.absences || []).filter(a => a.type === 'absence' && a.date >= t.debut).forEach(a => parEleve[a.eleveId] = (parEleve[a.eleveId] || 0) + 1);
+  g('as-top').innerHTML = Object.entries(parEleve).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => { const e = eleveById(id); return `<div class="ca-row"><div><strong>${esc(nomEleve(e))}</strong><div class="sec-sub">${esc(nomClasse(e?.classeId))}</div></div><div class="ca-r"><strong>${n} absence(s)</strong></div></div>`; }).join('') || '<div class="sec-empty">Aucune absence ce trimestre</div>';
+}
+
+/* ════════════════ DISCIPLINE ════════════════ */
+function renderDiscipline(){
+  ensureEcole(); g('di-new').textContent = roleIs('professeur') ? '+ Signaler à l\'administration' : '+ Enregistrer un incident';
+  const q = (gv('di-q') || '').toLocaleLowerCase('fr'), statut = gv('di-statut');
+  const liste = (db.incidents || []).filter(i => (!statut || i.statut === statut) && (!q || (nomEleve(eleveById(i.eleveId)) + ' ' + i.type).toLocaleLowerCase('fr').includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+  const rows = liste.map(i => { const e = eleveById(i.eleveId); return `<tr><td>${esc(fmtDate(i.date))}</td><td class="bold">${esc(nomEleve(e))}</td><td>${esc(nomClasse(i.classeId || e?.classeId))}</td><td><strong>${esc(i.type)}</strong><div class="sec-sub">${esc(i.description || '')}</div></td><td>${esc(i.signalePar || '')}</td>
+    <td>${i.statut === 'Traité' ? `<span class="badge ${['Exclusion temporaire', 'Exclusion définitive', 'Blâme'].includes(i.sanction) ? 'b-red' : 'b-amber'}">${esc(i.sanction)}${i.jours ? ' · ' + esc(i.jours) + ' j' : ''}</span>${i.convocation?.date ? `<div class="sec-sub">Parents convoqués le ${esc(fmtDate(i.convocation.date))} ${esc(i.convocation.heure || '')}</div>` : ''}` : '<span class="badge b-gray">À traiter</span>'}${i.urgent ? ' <span class="badge b-red">Urgent</span>' : ''}${i.parentsInformes ? `<div class="sec-sub txt-green">Parents informés le ${esc(fmtDate(i.parentsInformes.le))}</div>` : ''}${convocationsIncident(i.id).map(c => `<div class="sec-sub">Parents convoqués le ${esc(fmtDate(c.date))} ${esc(c.heure || '')} · ${esc(c.statut)}</div>`).join('')}</td>
+    <td><div style="display:flex;gap:5px;flex-wrap:wrap">${canVS() ? `<button class="btn btn-outline btn-xs" onclick="traiterIncident('${esc(i.id)}')">${i.statut === 'Traité' ? 'Modifier' : 'Traiter'}</button>${i.parentsInformes ? '' : `<button class="btn btn-green btn-xs" onclick="openInformerParents('${esc(i.id)}')">Informer les parents</button>`}<button class="btn btn-outline btn-xs" onclick="openConvocation({eleveId:'${esc(i.eleveId)}',cible:'parent',incidentId:'${esc(i.id)}'})">Convoquer</button>` : ''}${i.convocation?.date ? `<button class="btn btn-outline btn-xs" onclick="imprimerConvocation('${esc(i.id)}')">${icon('printer')} Convocation</button>` : ''}${(canVS() || (i.signaleParId === CU?.id && i.statut === 'Signalé')) ? `<button class="btn btn-danger btn-xs" onclick="supprimerIncident('${esc(i.id)}')">×</button>` : ''}</div></td></tr>`; });
+  renderPaginatedTable('t-incidents', rows, 'Aucun incident', 7);
+  updateVSBadges();
+}
+const convocationsIncident = id => (db.convocations || []).filter(c => c.incidentId === id && c.statut !== 'Annulée');
+const parentsInformes = message => ({ le: today(), par: CU?.label || '', ...(message ? { message } : {}) });
+// Le texte peut citer d'autres élèves : l'administration le relit avant l'envoi aux parents.
+const champInformer = (coche, texte) => `<label class="sec-check"><input type="checkbox" id="in-informer"${coche ? ' checked' : ''} onchange="g('in-msg-wrap').style.display=this.checked?'':'none'"/> Informer les parents (notification dans leur espace)</label><div class="fg" id="in-msg-wrap" style="margin-top:8px;${coche ? '' : 'display:none'}"><label class="fl">Message aux parents (ne citez pas les autres élèves)</label><textarea class="fi" rows="2" id="in-msg">${esc(texte || '')}</textarea></div>`;
+function proposerMessage(i, titre = 'Parents informés'){
+  const e = eleveById(i.eleveId), p = parentPrincipal(e); if (!p?.tel) return;
+  const msg = EC.remplir(db.reglagesEcole.modeles?.incident || EC.MODELES_MESSAGES.incident, { parent: p.nom || 'Madame, Monsieur', eleve: e.prenom + ' ' + e.nom, classe: nomClasse(e.classeId), ecole: db.settings.nom, type: i.type.toLowerCase(), date: fmtDate(i.date) });
+  ecModal(titre, `<p>La notification est dans l'espace parents. Pour être sûr qu'elle soit vue, prévenez aussi ${esc(p.nom || '')} (${esc(p.tel)}) :</p><div class="alert-box ab-blue" style="margin:10px 0"><span>✉</span><span>${esc(msg)}</span></div>${boutonsMessage(p.tel, msg)}`, () => closeM('m-ec'), 'Fermer');
+}
+function openIncident(){
+  const classes = classesPedagogie(), adm = canVS();
+  ecModal(adm ? 'Enregistrer un incident' : 'Signaler à l\'administration', `<div class="frow ec-frow"><div class="fg"><label class="fl">Classe</label><select class="fs" id="in-classe" onchange="remplirSelect(g('in-eleve'),elevesClasse(this.value).map(e=>({value:e.id,label:nomEleve(e)})))">${classes.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Élève *</label><select class="fs" id="in-eleve"></select></div></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl">Type</label><select class="fs" id="in-type" onchange="if(SCOLAIRE.INCIDENTS_SANTE.includes(this.value))g('in-urgent').checked=true">${SC.TYPES_INCIDENT.map(t => `<option${t === 'Bagarre' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="in-date" max="${today()}" value="${today()}"/></div></div>
+    <div class="fg"><label class="fl">Ce qui s'est passé *</label><textarea class="fi" rows="3" id="in-desc"${adm ? ' oninput="if(!g(\'in-msg\').dataset.modifie)g(\'in-msg\').value=this.value"' : ''}></textarea></div>
+    <label class="sec-check" style="margin-bottom:10px"><input type="checkbox" id="in-urgent"/> Urgent : l'administration doit agir tout de suite</label><br>
+    ${adm ? champInformer(true, '') : '<div class="alert-box ab-blue"><span>ℹ</span><span>L\'administration reçoit ce signalement et contacte elle-même les parents.</span></div>'}`, async () => {
+    const eleveId = gv('in-eleve'), desc = gv('in-desc').trim(); if (!eleveId || !desc){ toast('Élève et description requis', 'red'); return; }
+    const type = gv('in-type'), informer = adm && g('in-informer').checked;
+    const inc = { id: nid('IN'), date: gv('in-date') || today(), eleveId, classeId: gv('in-classe'), type, description: desc, urgent: g('in-urgent').checked, sanction: '', statut: 'Signalé', signaleParId: CU?.id, signalePar: CU?.label || '' };
+    if (informer) inc.parentsInformes = parentsInformes(gv('in-msg').trim());
+    const ok = await commitEcole(() => { db.incidents.push(inc); }, informer ? 'Incident enregistré, parents informés' : adm ? 'Incident enregistré' : 'Signalement envoyé à l\'administration');
+    if (!ok) return;
+    closeM('m-ec'); if (informer) proposerMessage(inc);
+  }, adm ? 'Enregistrer' : 'Envoyer');
+  if (adm) g('in-msg').addEventListener('input', () => { g('in-msg').dataset.modifie = '1'; });
+  g('in-classe').dispatchEvent(new Event('change'));
+}
+function openInformerParents(id){
+  const i = db.incidents.find(x => x.id === id); if (!i) return;
+  ecModal('Informer les parents — ' + nomEleve(eleveById(i.eleveId)), `<div class="sec-sub" style="margin-bottom:8px">${esc(i.type)} le ${esc(fmtDate(i.date))}, signalé par ${esc(i.signalePar || '—')}</div><div class="fg"><label class="fl">Message aux parents (ne citez pas les autres élèves)</label><textarea class="fi" rows="3" id="ip-msg">${esc(i.description || '')}</textarea></div>`, async () => {
+    const message = gv('ip-msg').trim();
+    const ok = await commitEcole(() => { db.incidents.find(x => x.id === id).parentsInformes = parentsInformes(message); }, 'Parents informés');
+    if (ok){ closeM('m-ec'); proposerMessage(i); }
+  }, 'Informer');
+}
+function traiterIncident(id){
+  const i = db.incidents.find(x => x.id === id); if (!i) return;
+  const e = eleveById(i.eleveId), conv = convocationsIncident(id)[0] || i.convocation || {};
+  ecModal('Traiter l\'incident — ' + nomEleve(e), `<div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span><strong>${esc(i.type)}</strong> le ${esc(fmtDate(i.date))} (signalé par ${esc(i.signalePar || '—')}) : ${esc(i.description || '')}</span></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl">Sanction</label><select class="fs" id="ti-sanction">${SC.SANCTIONS.map(s => `<option${i.sanction === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Nombre de jours (exclusion, retenue)</label><input class="fi" type="number" min="0" id="ti-jours" value="${esc(i.jours || '')}"/></div></div>
+    ${i.parentsInformes ? `<div class="sec-sub txt-green">Parents informés le ${esc(fmtDate(i.parentsInformes.le))} par ${esc(i.parentsInformes.par || '')}</div>` : champInformer(true, i.description)}
+    <div class="sec-subtitle">Convoquer les parents <span>facultatif</span></div><div class="frow ec-frow"><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="ti-cdate" value="${esc(conv.date || '')}"/></div><div class="fg"><label class="fl">Heure</label><input class="fi" type="time" id="ti-cheure" value="${esc(conv.heure || '')}"/></div></div>`, async () => {
+    const cdate = gv('ti-cdate'), heure = gv('ti-cheure'), informer = !i.parentsInformes && g('in-informer').checked, message = informer ? gv('in-msg').trim() : '';
+    let convoc = null;
+    const ok = await commitEcole(() => {
+      const x = db.incidents.find(y => y.id === id);
+      Object.assign(x, { sanction: gv('ti-sanction'), jours: Number(gv('ti-jours')) || 0, statut: 'Traité', traitePar: CU?.label, traiteLe: today() });
+      if (informer) x.parentsInformes = parentsInformes(message);
+      const existante = convocationsIncident(id)[0];
+      if (cdate && existante) Object.assign(existante, { date: cdate, heure });
+      else if (cdate) db.convocations.push(convoc = nouvelleConvocation({ cible: 'parent', eleveId: x.eleveId, date: cdate, heure, motif: x.type + (message || x.parentsInformes?.message ? ' : ' + (message || x.parentsInformes.message) : ''), incidentId: id }));
+    }, 'Incident traité');
+    if (!ok) return;
+    closeM('m-ec');
+    if (convoc) proposerEnvoiConvocation(convoc.id); else if (informer) proposerMessage(i);
+  });
+}
+function supprimerIncident(id){ confirmDo('Supprimer cet incident ?', () => commitEcole(() => { db.incidents = db.incidents.filter(x => x.id !== id); }, 'Incident supprimé')); }
+// Anciennes convocations, enregistrées dans l'incident lui-même.
+function imprimerConvocation(id){ const i = db.incidents.find(x => x.id === id); imprimerLettreConvocation({ ...i.convocation, cible: 'parent', eleveId: i.eleveId, motif: i.type + (i.description ? ' : ' + i.description : '') }); }
+
+/* ════════════════ EMPLOI DU TEMPS ════════════════ */
+function renderEDT(changeVue){
+  ensureEcole();
+  const vue = gv('edt-vue') || 'classe';
+  if (roleIs('professeur') && changeVue && !g('edt-vue').dataset.init){ g('edt-vue').value = 'prof'; g('edt-vue').dataset.init = '1'; return renderEDT(false); }
+  sg('edt-cible-lbl', vue === 'classe' ? 'Classe' : 'Professeur');
+  if (vue === 'classe') remplirSelect(g('edt-cible'), classesTriees().map(c => ({ value: c.id, label: c.nom })));
+  else { const profs = roleIs('professeur') ? [{ id: CU.id, nom: CU.label }] : [...new Map([...PROFS.filter(p => p.role === 'professeur'), ...(db.emploiDuTemps || []).filter(c => c.profId).map(c => ({ id: c.profId, nom: c.profNom }))].map(p => [p.id, p])).values()]; remplirSelect(g('edt-cible'), profs.map(p => ({ value: p.id, label: p.nom || p.login }))); }
+  const cible = gv('edt-cible');
+  const cours = (db.emploiDuTemps || []).filter(c => vue === 'classe' ? c.classeId === cible : c.profId === cible);
+  const edit = canVS() && vue === 'classe';
+  const slots = creneaux();
+  g('edt-grid').innerHTML = !cible ? '<div class="sec-empty">Rien à afficher</div>' : `<table class="edt"><thead><tr><th>Horaire</th>${[1, 2, 3, 4, 5, 6].map(j => `<th>${SC.JOURS[j]}</th>`).join('')}</tr></thead><tbody>${slots.map(s => { const [debut, fin] = s.split('-'); return `<tr><td class="edt-h">${esc(debut)}<br><span>${esc(fin)}</span></td>${[1, 2, 3, 4, 5, 6].map(j => { const c = cours.find(x => x.jour === j && x.debut === debut); const conflit = c && SC.conflitsCreneau(db.emploiDuTemps, c).length;
+      return `<td class="edt-c${c ? ' full' : ''}${conflit ? ' conflit' : ''}${edit ? ' edit' : ''}"${edit ? ` onclick="openCours('${esc(cible)}',${j},'${esc(debut)}','${esc(fin)}')"` : ''}>${c ? `<strong>${esc(nomMatiere(c.matiereId))}</strong><span>${esc(vue === 'classe' ? (c.profNom || '') : nomClasse(c.classeId))}</span>${c.salle ? `<em>${esc(c.salle)}</em>` : ''}` : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>` + (cours.length ? `<div class="sec-sub" style="margin-top:8px">${cours.length} séance(s) par semaine</div>` : '');
+}
+function openCours(classeId, jour, debut, fin){
+  const classe = classeById(classeId), c = db.emploiDuTemps.find(x => x.classeId === classeId && x.jour === jour && x.debut === debut);
+  const matieres = SC.matieresClasse(db, classe);
+  const profs = PROFS.filter(p => ['professeur', 'censeur'].includes(p.role));
+  ecModal(classe.nom + ' — ' + SC.JOURS[jour] + ' ' + debut + '–' + fin, `<div class="fg"><label class="fl">Matière</label><select class="fs" id="co-mat" onchange="const a=SCOLAIRE.profDe(db,'${esc(classeId)}',this.value);if(a)g('co-prof').value=a.profId;verifierCours('${esc(classeId)}',${jour},'${esc(debut)}','${esc(fin)}')"><option value="">— Pas de cours —</option>${matieres.map(m => `<option value="${esc(m.matiereId)}"${c?.matiereId === m.matiereId ? ' selected' : ''}>${esc(m.matiere.nom)}</option>`).join('')}</select></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl">Professeur</label><select class="fs" id="co-prof" onchange="verifierCours('${esc(classeId)}',${jour},'${esc(debut)}','${esc(fin)}')"><option value="">—</option>${profs.map(p => `<option value="${esc(p.id)}"${c?.profId === p.id ? ' selected' : ''}>${esc(p.nom || p.login)}</option>`).join('')}${c?.profId && !profs.some(p => p.id === c.profId) ? `<option value="${esc(c.profId)}" selected>${esc(c.profNom)}</option>` : ''}</select></div><div class="fg"><label class="fl">Salle</label><input class="fi" id="co-salle" value="${esc(c?.salle ?? classe.salle ?? '')}" oninput="verifierCours('${esc(classeId)}',${jour},'${esc(debut)}','${esc(fin)}')"/></div></div><div id="co-conflit"></div>`, async () => {
+    const matiereId = gv('co-mat');
+    const ok = await commitEcole(() => {
+      db.emploiDuTemps = db.emploiDuTemps.filter(x => !(x.classeId === classeId && x.jour === jour && x.debut === debut));
+      if (matiereId){ const p = PROFS.find(x => x.id === gv('co-prof')); db.emploiDuTemps.push({ id: c?.id || nid('ED'), classeId, jour, debut, fin, matiereId, profId: gv('co-prof') || '', profNom: p?.nom || p?.login || (gv('co-prof') === c?.profId ? c.profNom : ''), salle: gv('co-salle').trim() }); }
+    }, matiereId ? 'Cours enregistré' : 'Créneau libéré');
+    if (ok) closeM('m-ec');
+  });
+  verifierCours(classeId, jour, debut, fin);
+}
+function verifierCours(classeId, jour, debut, fin){
+  const box = g('co-conflit'); if (!box) return;
+  const c = { id: db.emploiDuTemps.find(x => x.classeId === classeId && x.jour === jour && x.debut === debut)?.id || 'nouveau', classeId, jour, debut, fin, profId: gv('co-prof'), salle: gv('co-salle').trim() };
+  const conflits = gv('co-mat') ? SC.conflitsCreneau(db.emploiDuTemps.filter(x => !(x.classeId === classeId && x.jour === jour && x.debut === debut)), c) : [];
+  box.innerHTML = conflits.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${conflits.map(x => esc(nomMatiere(x.matiereId)) + ' en ' + esc(nomClasse(x.classeId)) + (x.profNom ? ' avec ' + esc(x.profNom) : '') + (x.salle ? ' (' + esc(x.salle) + ')' : '')).join(' ; ')}.</span></div>` : '';
+}
+function openCreneaux(){
+  ecModal('Horaires des séances', `<div class="sec-sub" style="margin-bottom:8px">Une séance par ligne, au format 07:30-08:25.</div><textarea class="fi" rows="10" id="cr-liste">${esc(creneaux().join('\n'))}</textarea>`, async () => {
+    const liste = gv('cr-liste').split('\n').map(l => l.trim()).filter(Boolean);
+    if (liste.some(l => !/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(l))){ toast('Format attendu : 07:30-08:25', 'red'); return; }
+    const ok = await commitEcole(() => { db.reglagesEcole = { ...db.reglagesEcole, creneaux: liste.sort() }; }, 'Horaires enregistrés');
+    if (ok) closeM('m-ec');
+  });
+}
+function imprimerEDT(){
+  const vue = gv('edt-vue'), cible = gv('edt-cible'); if (!cible) return;
+  const titre = vue === 'classe' ? 'Classe de ' + nomClasse(cible) : 'Professeur : ' + (g('edt-cible').selectedOptions[0]?.textContent || '');
+  imprimer('Emploi du temps — ' + titre, `<h2 class="doc-title">EMPLOI DU TEMPS — ${esc(titre.toUpperCase())}</h2>${g('edt-grid').innerHTML}`, { paysage: true });
+}
+function updateVSBadges(){
+  const b = g('badge-incidents'); if (!b) return;
+  const n = canVS() ? (db.incidents || []).filter(i => i.statut === 'Signalé').length : 0;
+  b.hidden = !n; b.textContent = String(n);
+}
+const _vieBadges = updateEcoleBadges;
+window.updateEcoleBadges = function(){ _vieBadges(); updateVSBadges(); };

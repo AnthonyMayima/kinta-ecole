@@ -1,0 +1,11 @@
+node_modules/
+# Données réelles de l'école : ne jamais publier
+*.db
+*.db-*
+*.sqlite
+kinta-backend/database/fichiers-*/
+kinta-backend/database/backups/
+.env
+.env.*
+*.log
+.DS_Store

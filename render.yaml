@@ -1,0 +1,37 @@
+# Blueprint Render : démonstration de Kinta École sur l'offre gratuite.
+# Offre gratuite = pas de disque persistant : chaque redémarrage repart des données de démonstration.
+# Pour une vraie école (espace des parents et des élèves en ligne), il faut garder les données :
+#   1. remplacer « plan: free » par « plan: starter » (payant) ;
+#   2. enlever le # devant les lignes « disk », « DB_PATH » et « ALLOW_PARENTS_SYNC » ;
+#   3. pour le paiement Mobile Money en ligne, ajouter KINTA_PAIEMENT_EN_LIGNE (voir README.md).
+services:
+  - type: web
+    name: kinta-ecole
+    runtime: node
+    plan: free
+    rootDir: kinta-backend
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    # disk:
+    #   name: donnees
+    #   mountPath: /var/data
+    #   sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      # - key: DB_PATH
+      #   value: /var/data/kinta.db
+      # - key: ALLOW_PARENTS_SYNC
+      #   value: "true"
+      # - key: KINTA_PAIEMENT_EN_LIGNE
+      #   sync: false
+      # Mot de passe du compte « admin », demandé par Render à la création du service.
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: INITIAL_BOUTIQUE_NAME
+        value: Groupe scolaire Les Lauréats

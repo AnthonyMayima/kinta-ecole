@@ -1,0 +1,9 @@
+node_modules/
+*.db
+*.db-shm
+*.db-wal
+# Les bases de données et leurs sauvegardes restent en local.
+.env
+.DS_Store
+database/fichiers-*/
+database/backups/
