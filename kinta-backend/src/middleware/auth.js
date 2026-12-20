@@ -13,9 +13,12 @@ if (!JWT_SECRET) throw new Error('JWT_SECRET est obligatoire en production');
 // Mots de passe écrits dans la documentation ou trop courants : à remplacer dès la première connexion.
 const MDP_CONNUS = ['kinta2026', 'ecole2026', 'kinta-admin-2026', 'motdepasse', '12345678', '123456789', 'password', 'azertyui', 'azerty123'];
 // Sur l'école fictive ou encore vide (hors production), on peut remettre le changement à plus tard pour faire des essais.
+// MDP_FACULTATIF=true : le changement n'est plus demandé du tout (essais seulement, à retirer avant une vraie école).
+const sansChangementMdp = () => process.env.MDP_FACULTATIF === 'true';
 function mdpFacultatif(boutiqueId) {
+  if (sansChangementMdp()) return true;
   if (process.env.NODE_ENV === 'production') return false;
-  return process.env.NODE_ENV === 'test' && process.env.MDP_FACULTATIF === 'true' || !etatEcole(boutiqueId) || !!etatEcole(boutiqueId).reglagesEcole?.donneesFictives;
+  return !etatEcole(boutiqueId) || !!etatEcole(boutiqueId).reglagesEcole?.donneesFictives;
 }
 
 function generateToken(payload, expiresIn = '8h') {
@@ -44,7 +47,7 @@ function authMiddleware(req, res, next) {
   // Mot de passe connu de tous ou donné par la direction : rien d'autre n'est possible avant de le changer.
   if (user.mdp_provisoire && !mdpFacultatif(user.boutique_id) && !/^\/api\/auth\/(me|change-password)\b/.test(req.originalUrl))
     return res.status(403).json({ error: 'Choisissez d\'abord votre mot de passe personnel', code: 'MDP_PROVISOIRE' });
-  req.user = { id: user.id, login: user.login, role: user.role, nom: user.nom, boutiqueId: user.boutique_id, boutiqueNom: user.boutique_nom, mdpProvisoire: !!user.mdp_provisoire };
+  req.user = { id: user.id, login: user.login, role: user.role, nom: user.nom, boutiqueId: user.boutique_id, boutiqueNom: user.boutique_nom, mdpProvisoire: !!user.mdp_provisoire && !sansChangementMdp() };
   next();
 }
 
@@ -63,4 +66,4 @@ function accountingOnly(req, res, next) {
   next();
 }
 
-module.exports = { sceau, MDP_CONNUS, mdpFacultatif, generateToken, verifyToken, authMiddleware, adminOnly, notVendeur, accountingOnly };
+module.exports = { sceau, MDP_CONNUS, mdpFacultatif, sansChangementMdp, generateToken, verifyToken, authMiddleware, adminOnly, notVendeur, accountingOnly };

@@ -8,7 +8,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const { run, get, all, transaction } = require('../../database/schema');
-const { generateToken, authMiddleware, MDP_CONNUS, mdpFacultatif } = require('../middleware/auth');
+const { generateToken, authMiddleware, MDP_CONNUS, mdpFacultatif, sansChangementMdp } = require('../middleware/auth');
 
 const today = () => new Date().toISOString().split('T')[0];
 
@@ -74,7 +74,7 @@ router.post('/login', async (req, res) => {
     if(subscription&&new Date(subscription.fin)<new Date())return res.status(402).json({error:'Abonnement expiré. Renouvelez votre formule Kinta.'});
     if (!user.mdp_provisoire && MDP_CONNUS.includes(password)) { run('UPDATE utilisateurs SET mdp_provisoire=1 WHERE id=?', [user.id]); user.mdp_provisoire = 1; }
     const token = generateToken({ userId: user.id, boutiqueId: user.boutique_id, role: user.role });
-    res.json({ success: true, token, user: { id: user.id, login: user.login, role: user.role, nom: user.nom||user.login, boutiqueId: user.boutique_id, boutiqueNom: user.boutique_nom, mdpProvisoire: !!user.mdp_provisoire, mdpFacultatif: !!user.mdp_provisoire && mdpFacultatif(user.boutique_id) }, abonnement:subscription });
+    res.json({ success: true, token, user: { id: user.id, login: user.login, role: user.role, nom: user.nom||user.login, boutiqueId: user.boutique_id, boutiqueNom: user.boutique_nom, mdpProvisoire: !!user.mdp_provisoire && !sansChangementMdp(), mdpFacultatif: !!user.mdp_provisoire && mdpFacultatif(user.boutique_id) }, abonnement:subscription });
   } catch(e) { console.error(e); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 

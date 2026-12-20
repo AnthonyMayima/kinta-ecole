@@ -204,7 +204,9 @@ Tout se règle dans **Sécurité & services**.
 
 Un mot de passe de départ (`kinta2026`, `ecole2026`) ou donné par la direction est *provisoire* :
 Kinta demande d'en choisir un autre à la première connexion. « Plus tard » n'existe que pour les
-données fictives. Mot de passe oublié : Paramètres → Utilisateurs → bouton clé.
+données fictives. Pour des essais, `MDP_FACULTATIF=true`
+(déjà mis dans `demarrer-ecole.bat`) supprime cette demande ; à retirer avant d'entrer de vraies
+données. Mot de passe oublié : Paramètres → Utilisateurs → bouton clé.
 
 ### Sauvegarde hors de l'ordinateur
 
