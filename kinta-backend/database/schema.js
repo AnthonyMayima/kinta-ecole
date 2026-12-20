@@ -386,8 +386,8 @@ function initSchema() {
     db.run('INSERT INTO boutiques (id,nom,ville) VALUES (?,?,?)', [boutiqueId, boutiqueNom, process.env.INITIAL_BOUTIQUE_CITY || 'Pointe-Noire']);
     db.run('INSERT INTO utilisateurs (id,boutique_id,login,password_hash,role,nom) VALUES (?,?,?,?,?,?)',
       [adminId, boutiqueId, adminLogin, bcrypt.hashSync(adminPassword, 12), 'admin', 'Direction']);
-    // Comptes de démonstration (développement local uniquement) : un par rôle de l'école.
-    if (process.env.NODE_ENV !== 'production' && !process.env.INITIAL_ADMIN_PASSWORD) {
+    // Comptes de démonstration : un par rôle de l'école. En production, seulement si COMPTES_DEMO=true (site d'essai).
+    if (process.env.COMPTES_DEMO === 'true' || process.env.NODE_ENV !== 'production' && !process.env.INITIAL_ADMIN_PASSWORD) {
       const hash = bcrypt.hashSync('ecole2026', 10);
       [['demo-secretaire','secretaire','secretaire','Mme Mabiala'],['demo-censeur','censeur','censeur','M. Ngoma (censeur)'],
        ['demo-prof-maths','prof.maths','professeur','M. Samba'],['demo-prof-lettres','prof.lettres','professeur','Mme Makaya'],

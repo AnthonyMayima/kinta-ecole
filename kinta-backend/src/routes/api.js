@@ -335,10 +335,11 @@ router.get('/ecole/pouls',(req,res)=>{
 });
 
 // ══ DONNÉES FICTIVES (2024 à aujourd'hui) ══
-// Refusé en production dès qu'une école a des données : elles seraient remplacées.
+// Refusé en production dès qu'une école a des données : elles seraient remplacées. COMPTES_DEMO=true (site d'essai) l'autorise.
 router.post('/ecole/demo',adminOnly,(req,res)=>{
   const {state,archives,comptes,documents}=req.body||{},bid=req.user.boutiqueId,ligne=get('SELECT version FROM app_state WHERE boutique_id=?',[bid]);
-  if(process.env.NODE_ENV==='production'&&ligne)return res.status(403).json({error:'Données fictives désactivées sur ce serveur'});
+  const essais=process.env.NODE_ENV!=='production'||process.env.COMPTES_DEMO==='true';
+  if(!essais&&ligne)return res.status(403).json({error:'Données fictives désactivées sur ce serveur'});
   if(!state||!Array.isArray(archives)||!Array.isArray(documents||[]))return res.status(400).json({error:'Données fictives invalides'});
   const incoherence=ECOLE.validerEtat(state);if(incoherence)return res.status(400).json({error:incoherence});
   let sauvegarde=null;
@@ -346,7 +347,7 @@ router.post('/ecole/demo',adminOnly,(req,res)=>{
   const joints={};for(const d of documents||[])joints[d.cle]=fichiers.enregistrer(bid,d,'ressource','U:'+req.user.id);
   for(const r of state.ressources||[])if(r.fichier?.cle)r.fichier=joints[r.fichier.cle]||null;
   const version=(Number(ligne?.version)||0)+1;
-  const hash=process.env.NODE_ENV!=='production'&&(comptes||[]).length?bcrypt.hashSync('ecole2026',10):null;
+  const hash=essais&&(comptes||[]).length?bcrypt.hashSync('ecole2026',10):null;
   transaction(()=>{
     run("INSERT INTO app_state (boutique_id,data,updated_at,version) VALUES (?,?,datetime('now'),?) ON CONFLICT(boutique_id) DO UPDATE SET data=excluded.data,updated_at=datetime('now'),version=excluded.version",[bid,JSON.stringify(state),version]);
     run('DELETE FROM annees_archivees WHERE boutique_id=?',[bid]);

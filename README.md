@@ -264,7 +264,8 @@ toutes les données ; une copie est gardée dans `kinta-backend/database/backups
 | Censeur | `censeur` | `ecole2026` |
 | Professeurs | `prof.maths`, `prof.lettres`, `prof.sciences`, `prof.primaire` | `ecole2026` |
 
-Ce sont des mots de passe provisoires. Ces comptes ne sont créés que sur le serveur local de démonstration (jamais en production).
+Ce sont des mots de passe provisoires. Ces comptes ne sont créés que sur le serveur local de démonstration.
+En ligne, `COMPTES_DEMO=true` les crée au premier démarrage : pour un site d'essai seulement, jamais avec de vraies données.
 Les codes parents de démonstration sont visibles dans **Espace parents** (code école `LAU482`).
 
 ## Vérification automatique
