@@ -15,12 +15,12 @@ async function listeAnnees(){
 }
 const chargerArchive = async id => archivesCache[id] = archivesCache[id] || (await apiCall('GET', '/ecole/archives/' + encodeURIComponent(id))).archive;
 const oublierArchives = () => { archivesCache = {}; anneesArchivees = null; syntheseCache = null; };
-const ANNEE_VIDE = ['affectations', 'evaluations', 'emploiDuTemps', 'absences', 'incidents', 'presencesPersonnel', 'paies', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'mouvements', 'charges', 'paiements', 'eleves', 'classes'];
+const ANNEE_VIDE = ['remplacements', 'appels', 'affectations', 'evaluations', 'emploiDuTemps', 'absences', 'incidents', 'presencesPersonnel', 'paies', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'mouvements', 'charges', 'paiements', 'eleves', 'classes'];
 // Exécute un affichage (synchrone) avec les données d'une autre année, puis revient à l'année en cours.
 function avecAnnee(archive, fn){
   if (!archive) return fn(today());
   const courant = db;
-  db = { ...courant, ...Object.fromEntries(ANNEE_VIDE.map(k => [k, []])), validations: {}, conseils: {}, examens: {}, ...archive };
+  db = { ...courant, ...Object.fromEntries(ANNEE_VIDE.map(k => [k, []])), validations: {}, conseils: {}, examens: {}, bulletinsMensuels: {}, ...archive };
   try { return fn(archive.annee?.fin || today()); } finally { db = courant; }
 }
 async function remplirAnnees(sel){

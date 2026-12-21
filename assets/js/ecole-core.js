@@ -43,6 +43,8 @@
   const MODES_PAIEMENT = ['Espèces', 'Mobile Money (MTN)', 'Mobile Money (Airtel)', 'Versement bancaire', 'Chèque'];
   const TYPES_REDUCTION = ['Fratrie', 'Enfant du personnel', 'Bourse', 'Autre'];
   const STATUTS_ELEVE = ['Inscrit', 'Transféré', 'Abandon', 'Exclu', 'Sorti'];
+  // Inscription faite après la période d'inscription : elle attend la décision du directeur.
+  const ATTENTE = 'En attente', REFUSE = 'Refusé';
   const MOIS_NOMS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
   /* ── ANNÉE SCOLAIRE ET CALENDRIER ── */
@@ -69,6 +71,7 @@
     }
     return out;
   }
+  const deMois = cle => { const l = labelMois(cle); return (/^[aeiouâéo]/i.test(l) ? 'd\'' : 'de ') + l; }; // « d'octobre », « de mars »
   const labelMois = cle => { const [y, m] = String(cle).split('-').map(Number); return m ? MOIS_NOMS[m - 1] + ' ' + y : cle; };
   function calendrierParDefaut(annee){
     const y = Number(String(annee.debut).slice(0, 4)), y2 = y + 1, p = paques(y2);
@@ -227,6 +230,49 @@
     out.taux = out.attenduEchu ? Math.round(out.encaisseEchu / out.attenduEchu * 100) : 100;
     return out;
   }
+  /* ── PÉRIODE D'INSCRIPTION ──
+     La direction choisit la date de fin ; sinon, c'est la fin du 1er trimestre. */
+  function finInscriptions(state){
+    const f = state.reglagesEcole?.finInscriptions, a = state.annee || {};
+    if (f && f >= addDays(a.debut || f, -200) && f <= (a.fin || f)) return f;
+    return (state.calendrier?.trimestres || []).find(t => t.id === 'T1')?.fin || '';
+  }
+  const inscriptionTardive = (state, date) => { const f = finInscriptions(state); return !!f && !!date && date > f; };
+  const inscriptionsEnAttente = state => (state.eleves || []).filter(e => e.statut === ATTENTE);
+  /* Accord du directeur : l'élève est inscrit et ses frais sont créés d'après la demande. */
+  function approuverInscription(state, id, { aujourdhui, idGen, par }){
+    const e = (state.eleves || []).find(x => x.id === id), d = e?.demande || {}, classe = e && (state.classes || []).find(c => c.id === e.classeId);
+    if (!e || e.statut !== ATTENTE) throw new Error('Cette inscription n\'attend plus de décision');
+    if (!classe) throw new Error('Classe introuvable');
+    const charges = d.sansFrais ? [] : chargesInscription({ eleve: e, classe, annee: state.annee, bareme: state.bareme, nouveau: d.nouveau !== false, depuisMois: d.depuisMois, date: aujourdhui, idGen });
+    if (!d.sansFrais) e.abonnements = [];
+    for (const fid of d.fraisIds || []){
+      const f = (state.fraisAnnexes || []).find(x => x.id === fid); if (!f) continue;
+      charges.push(...chargesFrais({ eleve: e, frais: f, annee: state.annee, depuisMois: d.depuisMois, date: aujourdhui, idGen }));
+      if (f.periodicite === 'mensuel') e.abonnements.push({ fraisId: f.id, depuis: d.depuisMois });
+    }
+    Object.assign(e, { statut: 'Inscrit', dateInscription: aujourdhui, demande: { ...d, decision: 'Approuvée', decidePar: par, decideLe: aujourdhui } });
+    state.charges = [...(state.charges || []), ...charges];
+    return e;
+  }
+  /* Qui peut changer le statut d'un élève : seuls le directeur et le censeur général excluent
+     (ou réintègrent) ; seul le directeur accepte une inscription tardive. */
+  function refusStatut(avant, apres, role, tardive){
+    const a = avant ? avant.statut || 'Inscrit' : null, b = apres.statut || 'Inscrit', attente = [ATTENTE, REFUSE];
+    if (role === 'admin' || a === b) return null;
+    if (role === 'censeur') return !(a === 'Inscrit' && b === 'Exclu') && !(a === 'Exclu' && b === 'Inscrit') ? 'Le censeur général peut seulement exclure ou réintégrer un élève' : null;
+    if (a === 'Exclu' || b === 'Exclu') return 'Seuls le directeur et le censeur général peuvent exclure ou réintégrer un élève';
+    if (a === REFUSE && b === ATTENTE) return null;
+    if (attente.includes(a) || b === REFUSE) return 'Cette inscription attend la décision du directeur';
+    if (b === 'Inscrit' && tardive) return 'La période d\'inscription est terminée : cette inscription doit être approuvée par le directeur';
+    return null;
+  }
+
+  /* ── ESPACE ÉLÈVE : de la 4e à la Terminale ── */
+  const NIVEAU_ESPACE_ELEVE = '4e';
+  const niveauEspaceEleve = code => { const i = ordreNiveau(code); return i < 99 && i >= ordreNiveau(NIVEAU_ESPACE_ELEVE); };
+  const espaceEleve = (state, e) => !!e && niveauEspaceEleve((state.classes || []).find(c => c.id === e.classeId)?.niveau);
+
   const elevesActifs = state => (state.eleves || []).filter(e => (e.statut || 'Inscrit') === 'Inscrit');
 
   /* ── MESSAGES AUX PARENTS ── */
@@ -250,19 +296,21 @@
   const ROLES = {
     admin: 'Direction',
     secretaire: 'Secrétariat / comptabilité',
-    censeur: 'Censeur / surveillant',
+    censeur: 'Censeur général',
     professeur: 'Professeur',
     comptable: 'Comptable'
   };
   const CLES_ECOLE = ['annee', 'calendrier', 'classes', 'eleves', 'charges', 'paiements', 'bareme', 'fraisAnnexes', 'reglagesEcole',
     'matieres', 'programme', 'affectations', 'evaluations', 'validations', 'conseils', 'decisionsAnnuelles', 'examens',
     'emploiDuTemps', 'absences', 'incidents', 'presencesPersonnel', 'avances', 'paies', 'reglagesPaie', 'codesParents',
-    'codesEleves', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'demandesReouverture'];
-  const CLES_PEDAGOGIE = ['matieres', 'programme', 'affectations', 'evaluations', 'validations', 'conseils', 'decisionsAnnuelles', 'examens'];
-  const CLES_VIE_SCOLAIRE = ['emploiDuTemps', 'absences', 'incidents'];
+    'codesEleves', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'demandesReouverture', 'bulletinsMensuels', 'remplacements', 'appels'];
+  const CLES_PEDAGOGIE = ['matieres', 'programme', 'affectations', 'evaluations', 'validations', 'conseils', 'decisionsAnnuelles', 'examens', 'bulletinsMensuels'];
+  // appels : trace de chaque appel fait (45 jours) ; remplacements : cours d'un professeur absent.
+  const CLES_VIE_SCOLAIRE = ['emploiDuTemps', 'absences', 'incidents', 'remplacements', 'appels'];
+  const JOURS_APPELS = 45;
   const CLES_COMMUNICATION = ['convocations', 'notifications'];
   const CLES_RESSOURCES = ['ressources', 'cahierTextes', 'demandesReouverture'];
-  const CLES_OBJETS = ['programme', 'validations', 'conseils', 'decisionsAnnuelles', 'examens', 'codesParents', 'codesEleves', 'bareme', 'reglagesEcole', 'reglagesPaie', 'calendrier', 'annee'];
+  const CLES_OBJETS = ['programme', 'validations', 'conseils', 'bulletinsMensuels', 'decisionsAnnuelles', 'examens', 'codesParents', 'codesEleves', 'bareme', 'reglagesEcole', 'reglagesPaie', 'calendrier', 'annee'];
   // Valeur vide d'une donnée absente : une vraie école ne doit jamais hériter des données de démonstration.
   const valeurVide = k => CLES_OBJETS.includes(k) ? {} : [];
   const pick = (obj, keys) => Object.fromEntries(keys.map(k => [k, obj[k] ?? valeurVide(k)]));
@@ -327,7 +375,11 @@
         ressources: (stored.ressources || []).filter(r => r.profId === user?.id || deMesClasses(r)),
         cahierTextes: (stored.cahierTextes || []).filter(deMesClasses),
         demandesReouverture: (stored.demandesReouverture || []).filter(d => d.profId === user?.id),
-        eleves: (stored.eleves || []).filter(e => (e.statut || 'Inscrit') === 'Inscrit').map(({ id, matricule, nom, prenom, sexe, classeId }) => ({ id, matricule, nom, prenom, sexe, classeId })),
+        notifications: (stored.notifications || []).filter(n => !n.eleveId && (n.publics || []).includes('professeurs') && (!(n.classeIds || []).length || n.classeIds.some(id => mesClasses.has(id)))),
+        remplacements: (stored.remplacements || []).filter(r => r.profId === user?.id || r.absentId === user?.id),
+        appels: (stored.appels || []).filter(deMesClasses),
+        // Seulement les élèves de ses classes : les listes des autres classes ne lui sont pas utiles.
+        eleves: (stored.eleves || []).filter(e => (e.statut || 'Inscrit') === 'Inscrit' && mesClasses.has(e.classeId)).map(({ id, matricule, nom, prenom, sexe, classeId }) => ({ id, matricule, nom, prenom, sexe, classeId })),
         evaluations: (stored.evaluations || []).filter(ev => (stored.affectations || []).some(a => a.profId === user?.id && a.classeId === ev.classeId && a.matiereId === ev.matiereId)),
         absences: (stored.absences || []).filter(a => mesClasses.has(a.classeId)),
         incidents: (stored.incidents || []).filter(i => i.signaleParId === user?.id) };
@@ -359,6 +411,7 @@
       const absMoi = a => mesClasses.has(a.classeId) && a.parId === uid;
       if ((envoye.absences || []).some(a => !absMoi(a) && !(current.absences || []).some(x => x.id === a.id && memeObjet(x, a)))) return err('Appel refusé : classe non attribuée');
       out.absences = [...(current.absences || []).filter(a => !absMoi(a)), ...(envoye.absences || []).filter(absMoi)];
+      if (envoye.appels){ const limite = aujourdhui ? addDays(aujourdhui, -JOURS_APPELS) : ''; out.appels = [...(current.appels || []).filter(a => !absMoi(a)), ...envoye.appels.filter(absMoi)].filter(a => a.date >= limite); }
       const incMoi = i => i.signaleParId === uid && i.statut === 'Signalé' && !i.parentsInformes && (!i.sanction || i.sanction === 'Aucune');
       out.incidents = [...(current.incidents || []).filter(i => !incMoi(i)), ...(envoye.incidents || []).filter(incMoi)];
       return { state: out };
@@ -380,13 +433,19 @@
       const elevesAvecPaiement = new Set((current.paiements || []).map(p => p.eleveId));
       const idsEnvoyes = new Set((envoye.eleves || []).map(e => e.id));
       if ((current.eleves || []).some(e => !idsEnvoyes.has(e.id) && elevesAvecPaiement.has(e.id))) return err('Un élève qui a déjà payé ne peut pas être supprimé');
-      const idsEleves = new Set((current.eleves || []).map(e => e.id));
+      if ((current.eleves || []).some(e => e.statut === 'Exclu' && !idsEnvoyes.has(e.id))) return err('Seuls le directeur et le censeur général décident pour un élève exclu');
+      const tardive = inscriptionTardive(current, aujourdhui);
       for (const e of envoye.eleves || []){
         const avant = avantE.get(e.id);
         if (avant && CHAMPS_FINANCIERS_ELEVE.some(k => k !== 'abonnements' && !memeObjet(avant[k] || null, e[k] || null))) return err('Seule la direction peut modifier les réductions et dérogations');
         if (!avant && (e.derogation)) return err('Seule la direction peut accorder une dérogation');
+        if (avant?.statut === 'Exclu' && ['motifStatut', 'dateStatut'].some(k => (avant[k] || '') !== (e[k] || ''))) return err('Seuls le directeur et le censeur général peuvent modifier une exclusion');
+        const refus = refusStatut(avant, e, role, tardive); if (refus) return err(refus);
       }
       out.eleves = envoye.eleves || [];
+      // Tant que le directeur n'a pas accepté l'inscription, aucun frais ni paiement n'est créé.
+      const attente = new Set(out.eleves.filter(e => [ATTENTE, REFUSE].includes(e.statut)).map(e => e.id));
+      if (nouveauxPaiements.some(p => attente.has(p.eleveId)) || (envoye.charges || []).some(c => !idsCharges.has(c.id) && attente.has(c.eleveId))) return err('Cette inscription attend la décision du directeur : aucun paiement possible pour le moment');
       // Absences : le secrétariat enregistre seulement les justificatifs reçus.
       out.absences = (current.absences || []).map(a => { const r = recusA.get(a.id); if (!r || memeObjet(r, a)) return a; const maj = { ...a, justifie: !!r.justifie, motif: r.motif || '' }; if (r.fichier) maj.fichier = r.fichier; else delete maj.fichier; return maj; });
       for (const k of ['codesParents', 'codesEleves', ...CLES_COMMUNICATION]) if (envoye[k]) out[k] = envoye[k];
@@ -398,7 +457,6 @@
         if (!p || m.type !== 'in' || num(m.montant) !== num(p.montant)) return err('Mouvement de trésorerie non autorisé');
       }
       out.mouvements = [...nouveauxMouvements, ...(current.mouvements || [])];
-      void idsEleves;
       return { state: out };
     }
     if (role === 'censeur'){
@@ -406,9 +464,11 @@
       for (const k of [...CLES_PEDAGOGIE, ...CLES_VIE_SCOLAIRE, ...CLES_COMMUNICATION, ...CLES_RESSOURCES]) if (k !== 'evaluations' && envoye[k] !== undefined) out[k] = envoye[k];
       // Le censeur ne change que les notes des matières qu'il enseigne lui-même.
       if (envoye.evaluations !== undefined){ const notes = fusionnerNotes(current, envoye.evaluations, user?.id, aujourdhui); if (notes.erreur) return err(notes.erreur); out.evaluations = notes.evaluations; }
+      if (envoye.reglagesEcole?.creneaux && !memeObjet(envoye.reglagesEcole.creneaux, current.reglagesEcole?.creneaux)) out.reglagesEcole = { ...(current.reglagesEcole || {}), creneaux: envoye.reglagesEcole.creneaux };
       const avant = current.eleves || [], recus = envoye.eleves || [];
       const recusE = parId(recus);
       if (recus.length !== avant.length || avant.some(e => !recusE.has(e.id))) return err('Seuls la direction et le secrétariat inscrivent ou retirent des élèves');
+      for (const e of avant){ const refus = refusStatut(e, recusE.get(e.id), role); if (refus) return err(refus); }
       out.eleves = avant.map(e => { const r = recusE.get(e.id); const fusion = { ...r }; for (const k of CHAMPS_FINANCIERS_ELEVE){ if (e[k] !== undefined) fusion[k] = e[k]; else delete fusion[k]; } return fusion; });
       return { state: out };
     }
@@ -546,9 +606,9 @@
   }
 
   return {
-    NIVEAUX, CYCLES, niveau, ordreNiveau, CATEGORIES_FRAIS, MODES_PAIEMENT, TYPES_REDUCTION, STATUTS_ELEVE, ROLES, CLES_ECOLE, CLES_PEDAGOGIE, CLES_VIE_SCOLAIRE, valeurVide, classesDuProf,
+    NIVEAUX, CYCLES, niveau, ordreNiveau, CATEGORIES_FRAIS, MODES_PAIEMENT, TYPES_REDUCTION, STATUTS_ELEVE, ATTENTE, REFUSE, finInscriptions, inscriptionTardive, inscriptionsEnAttente, approuverInscription, refusStatut, niveauEspaceEleve, espaceEleve, JOURS_APPELS, ROLES, CLES_ECOLE, CLES_PEDAGOGIE, CLES_VIE_SCOLAIRE, valeurVide, classesDuProf,
     PUBLICS, publicsEvenement, evenementVisible, trimestreCommence, refusSaisie, refusDirection, fusionner3,
-    paques, anneeParDefaut, moisDeLAnnee, labelMois, calendrierParDefaut, jourSansCours, addDays,
+    paques, anneeParDefaut, moisDeLAnnee, labelMois, deMois, calendrierParDefaut, jourSansCours, addDays,
     baremeParDefaut, fraisAnnexesParDefaut, fraisNiveau, reductionPour, nouvelleCharge, chargesInscription, chargesFrais,
     payeParCharge, chargesOuvertes, affecterPaiement, indexFrais, situationEleve, detailPaiement, trierCharges,
     recouvrement, elevesActifs, numeroInternational, MODELES_MESSAGES, remplir, enLettres,

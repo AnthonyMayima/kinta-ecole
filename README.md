@@ -66,7 +66,9 @@ Organisation du code :
 | `assets/js/ecole-services.js` | Sécurité & services : sauvegardes, historique, alertes, paiements en ligne |
 | `kinta-backend/src/` `sauvegardes.js`, `alertes.js`, `paiements-en-ligne.js`, `publication.js`, `historique-notes.js` | Les mêmes services côté serveur |
 | `assets/js/portail.js`, `assets/js/mini-pdf.js` | Espaces parents et élèves, documents PDF |
-| `parents.html`, `eleves.html` + `kinta-backend/src/routes/parents.js` | Espace parents et publication en ligne |
+| `assets/js/ecole-bureau.js` | « Mon bureau » : direction, secrétariat, censeur général |
+| `app.html`, `app.webmanifest`, `assets/css/portail.css` | Application mobile « Kinta Famille » (parents et élèves) |
+| `kinta-backend/src/routes/parents.js` | Serveur de l'application des familles |
 | `assets/js/ecole-demo.js` | Données de démonstration |
 
 ## Démarrage
@@ -191,9 +193,9 @@ et les élèves `/eleves`. Pour qu'ils aient le même espace depuis chez eux :
 - **Justificatif d'absence** avec document facultatif (PDF, photo, Word, 10 Mo au maximum).
 - **Espace du professeur** : emploi du temps, tâches, documents et devoirs publiés, copies
   reçues, cahier de textes, suivi des classes, feuille de notes vierge.
-- **Espace parents** (`/parents`) : plusieurs enfants et plusieurs écoles d'un même serveur,
+- **Espace parents** (`/app` ou `/parents`) : plusieurs enfants et plusieurs écoles d'un même serveur,
   reçus et bulletins en PDF, justificatifs, rendez-vous, messages.
-- **Espace élève** (`/eleves`) : notes, cours à télécharger, devoirs, copies à rendre.
+- **Espace élève** (`/app` ou `/eleves`, de la 4e à la Terminale) : notes, cours à télécharger, devoirs, copies à rendre.
 - **Statistiques** en six rubriques, avec les années archivées et leur comparaison.
 
 ## Étape 6 — sécurité et services
@@ -307,3 +309,25 @@ Le déploiement Render gratuit (`render.yaml`) est dédié à la démonstration 
 configuration actuelle ne fournit pas de stockage persistant. Pour une boutique réelle,
 prévoir un volume persistant et des sauvegardes indépendantes du serveur.
 
+## Étape 7 — application des familles et espaces par métier
+
+- **Inscriptions tardives** : la date de fin se règle dans Paramètres (par défaut, la fin du
+  1er trimestre). Ensuite, une inscription du secrétariat attend l'accord du directeur dans
+  **Mon bureau**. Aucun frais n'est créé avant l'accord.
+- **Exclusion** : réservée au directeur et au censeur général. Le serveur refuse les autres rôles.
+- **Bulletins du mois** : une évaluation de type « composition mensuelle » par matière, puis
+  Bulletins & examens → Bulletins du mois : observations, impression, publication aux familles.
+- **Examens** : filtres par année, examen, classe, sexe, résultat, moyenne et nom.
+- **Emploi du temps** : le directeur et le censeur général le modifient en touchant une case ou
+  avec « + Ajouter un cours ». « Horaires des séances » change les heures.
+- **Mon bureau** : inscriptions à approuver (direction) ; documents en un clic, rappels de paiement
+  groupés, dossiers incomplets (secrétariat) ; remplacement d'un professeur absent, appels non
+  faits, absences répétées (censeur général).
+- **Professeur** : copies à corriger, note, commentaire et copie corrigée ; notes reportées dans le
+  carnet ; élèves à suivre repérés automatiquement.
+- **Communications** : texte ou document (PDF, image, Word) aux parents, élèves et professeurs.
+- **Application mobile « Kinta Famille »** (`/app`) : une application, deux espaces. Sur Android :
+  menu du navigateur → « Installer l'application ». Sur iPhone : Partager → « Sur l'écran
+  d'accueil ». L'installation demande une adresse en **HTTPS** (ou `localhost`).
+- **Paiement simulé** : avec les données fictives, le paiement Mobile Money est une simulation.
+  Un numéro qui finit par `00` montre un refus. Les vrais paiements demandent les clés MTN / Airtel (étape 6).

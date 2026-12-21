@@ -148,11 +148,13 @@
     return { lignes: out, ignorees };
   }
   /* Ajoute les élèves retenus à l'état : matricule, frais du barème à partir du mois choisi. */
-  function inscrire(state, retenus, { depuisMois, frais = true, aujourdhui, idGen }){
+  function inscrire(state, retenus, { depuisMois, frais = true, aujourdhui, idGen, demandePar }){
     const faits = [];
     for (const { eleve: e } of retenus){
       const classe = state.classes.find(c => c.id === e.classeId), eleve = { id: idGen('EL'), ...e, matricule: e.matricule || EC.prochainMatricule(state), anneeId: state.annee.id, statut: 'Inscrit', dateInscription: aujourdhui, reductions: [], abonnements: [] };
-      state.eleves.push(eleve); faits.push(eleve);
+      // Après la période d'inscription, le secrétariat envoie des demandes au directeur.
+      if (demandePar) Object.assign(eleve, { statut: 'En attente', demande: { nouveau: eleve.nouveau, depuisMois: frais ? depuisMois : '', sansFrais: !frais, fraisIds: [], le: aujourdhui, par: demandePar.label || '', parId: demandePar.id } });
+      state.eleves.push(eleve); faits.push(eleve); if (demandePar) continue;
       if (frais) state.charges.push(...EC.chargesInscription({ eleve, classe, annee: state.annee, bareme: state.bareme, nouveau: e.nouveau, depuisMois, date: aujourdhui, idGen: () => idGen('CH') }));
     }
     return faits;

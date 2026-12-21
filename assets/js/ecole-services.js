@@ -52,9 +52,9 @@ function renderSauvegardes(){
     : d && !d.ok ? alerteBloc('red', `<strong>La dernière sauvegarde a échoué</strong> (${esc(instant(d.date))}) : ${esc(d.message)}${s.reussie ? '<br>Dernière copie réussie : ' + esc(instant(s.reussie)) : ''}`)
     : alerteBloc(s.alerte ? 'amber' : 'green', `<strong>Dernière copie : ${esc(instant(s.reussie))}</strong> — ${esc(d?.nom || '')}, ${taille(d?.taille)}, relue et contrôlée. ${d?.copies || 1} copie(s) gardée(s).`);
   g('sv-sauvegarde').innerHTML = etat + `
-    <div class="fg"><label class="fl">Où copier ?</label><div class="sec-inline"><input class="fi mono" id="sv-dossier" value="${esc(s.dossier)}" placeholder="E:\\"/><button class="btn btn-green" onclick="saveSauvegarde()">${s.dossier ? 'Changer' : 'Choisir et copier'}</button></div></div>
+    <div class="fg"><label class="fl" for="sv-dossier">Dossier de copie, sur l'ordinateur qui fait tourner le serveur Kinta</label><div class="sec-sub" style="margin-bottom:6px">Ce n'est pas votre téléphone ni l'ordinateur d'où vous consultez cette page : c'est la machine du serveur de l'école (une clé USB branchée dessus, par exemple sa lettre « E: »). Sur un site hébergé en ligne, les sauvegardes sont gérées par l'hébergeur.</div><div class="sec-inline"><input class="fi mono" id="sv-dossier" value="${esc(s.dossier)}" placeholder="Lettre de la clé USB, ex. E:\\"/><button class="btn btn-green" onclick="saveSauvegarde()">${s.dossier ? 'Changer' : 'Choisir et copier'}</button></div></div>
     <div class="choix" style="margin-bottom:12px">${s.emplacements.map(e => `<button class="btn btn-outline btn-sm" onclick="g('sv-dossier').value=this.dataset.d" data-d="${esc(e.dossier)}">${esc(e.nom)}${e.libre ? ` <span class="sec-sub">${esc(Math.round(e.libre / 1e9))} Go libres</span>` : ''}</button>`).join('') || '<span class="sec-sub">Branchez une clé USB puis revenez sur cette page pour la voir ici.</span>'}</div>
-    ${s.dossier ? `<button class="btn btn-outline" onclick="sauvegarderMaintenant(this)">${icon('save')} Sauvegarder maintenant</button> <button class="btn btn-outline" onclick="confirmDo('Arrêter la sauvegarde automatique ? Les copies déjà faites ne sont pas effacées.',()=>saveSauvegarde(''))">Arrêter</button>` : ''}
+    ${s.dossier ? `<button class="btn btn-outline" onclick="sauvegarderMaintenant(this)">${icon('save')} Sauvegarder maintenant</button> <button class="btn btn-outline" onclick="confirmDo('Arrêter la sauvegarde automatique ? Les copies déjà faites ne sont pas effacées.',()=>saveSauvegarde(''),{irreversible:false,label:'Arrêter'})">Arrêter</button>` : ''}
     <p class="sec-sub" style="margin-top:14px">Kinta copie la base et les documents deux fois par jour quand la clé est branchée, et garde les 14 dernières copies et une par mois. La clé contient les données des élèves : gardez-la sous clé, de préférence hors de l'école. Avec un dossier OneDrive ou Google Drive, la copie part aussi sur internet. Pour remettre une copie en place : voir « Restaurer une sauvegarde » dans README.md.</p>`;
 }
 async function saveSauvegarde(dossier = gv('sv-dossier').trim()){
@@ -161,7 +161,7 @@ function renderImport(){
 async function validerImport(){
   const bons = (importLu?.lignes || []).filter(x => !x.erreurs.length), depuis = gv('ie-depuis'); if (!bons.length) return;
   g('ie-ok').disabled = true;
-  const ok = await commitEcole(() => { IMPORT.inscrire(db, bons, { depuisMois: depuis, frais: depuis !== 'aucun', aujourdhui: today(), idGen: nid }); }, bons.length + ' élève(s) inscrit(s)');
+  const ok = await commitEcole(() => { IMPORT.inscrire(db, bons, { depuisMois: depuis, frais: depuis !== 'aucun', aujourdhui: today(), idGen: nid, demandePar: doitDemander() ? CU : null }); }, doitDemander() ? bons.length + ' demande(s) envoyée(s) au directeur : la période d\'inscription est terminée' : bons.length + ' élève(s) inscrit(s)');
   g('ie-ok').disabled = false; if (ok) closeM('m-import-eleves');
 }
 

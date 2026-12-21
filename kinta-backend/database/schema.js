@@ -372,6 +372,10 @@ function initSchema() {
   ajouterColonne('utilisateurs', 'mdp_provisoire', 'INTEGER DEFAULT 0');
   ajouterColonne('portail_messages', 'transfere', 'INTEGER DEFAULT 0');
   ajouterColonne('portail_messages', 'fichier_nom', 'TEXT');
+  // Copie corrigée par le professeur : note sur 20, copie annotée ; le commentaire est dans « reponse ».
+  ajouterColonne('portail_messages', 'note', 'TEXT');
+  ajouterColonne('portail_messages', 'corrige_id', 'TEXT');
+  ajouterColonne('portail_messages', 'corrige_nom', 'TEXT');
   ajouterColonne('portail_lectures', 'transfere', 'INTEGER DEFAULT 0');
 
   // Compte de développement uniquement. En production, les identifiants doivent

@@ -805,6 +805,12 @@ td.red { color: #ef4444; font-weight: 600; }
 /* Mobile Money accounts */
 .treasury-accounts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
 .treasury-accounts > .card { min-width: 0; }
+/* minmax(0,…) : un montant long ne fait plus déborder la page sur la droite. */
+.tr-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tr-grid4 > * { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .tr-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tr-grid4 { grid-template-columns: 1fr; } }
+#page-tresorerie { min-width: 0; }
 .treasury-wallet, .legacy-wallet { cursor: pointer; }
 .treasury-wallet:hover, .legacy-wallet:hover { box-shadow: 0 4px 12px rgba(0,0,0,.07); }
 .wallet-heading { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-bottom: 10px; font-size: 13px; font-weight: 500; }
@@ -959,12 +965,13 @@ body[data-role="secretaire"] .ec-gestion-classes, body[data-role="professeur"] .
 body[data-role="secretaire"] .ec-cal-edit, body[data-role="professeur"] .ec-cal-edit { display: none !important; }
 #page-dashboard > *:not(#setup-guide):not(#ec-dash) { display: none !important; }
 /* Tableau de bord */
-.ec-kpis { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 12px; }
+/* auto-fit : quand des cartes sont masquées pour un rôle, les autres reprennent la place (pas de trous). */
+.ec-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .ec-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font-family: 'Inter', sans-serif; transition: border-color .15s, box-shadow .15s; }
 .ec-kpi:hover { border-color: var(--ink); box-shadow: 0 4px 14px rgba(49,66,168,.1); }
 .ec-kpi-lbl { font-size: 11.5px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .4px; }
 .ec-kpi strong { font-size: 22px; color: #0f172a; } .ec-kpi em { font-style: normal; font-size: 11.5px; color: #94a3b8; }
-.ec-dash-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.ec-dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .ec-dash-grid .card { margin: 0; }
 .ec-bar { display: grid; grid-template-columns: 82px 1fr auto; align-items: center; gap: 8px; padding: 5px 0; font-size: 12.5px; }
 .ec-bar em { grid-column: 2 / 4; font-style: normal; font-size: 11px; color: #94a3b8; margin-top: -4px; }
@@ -1029,7 +1036,7 @@ body[data-role="secretaire"] .ec-cal-edit, body[data-role="professeur"] .ec-cal-
 .lot-cycle { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; }
 #lot-niveaux { grid-template-columns: repeat(4,1fr); }
 @media (max-width: 900px) { .ec-kpis, .ctd-grid { grid-template-columns: repeat(2,1fr); } .ec-dash-grid, .ec-cal-grid, .ins-cols { grid-template-columns: 1fr; } #lot-niveaux { grid-template-columns: repeat(2,1fr); } }
-@media (max-width: 600px) { .ec-kpis, .ctd-grid { grid-template-columns: 1fr; } .ins-top, .fe-head { flex-direction: column; } }
+@media (max-width: 600px) { .ec-kpis, .ctd-grid { grid-template-columns: repeat(2,1fr); } .ec-kpi { padding: 10px 12px; } .ec-kpi strong { font-size: 18px; } .ins-top, .fe-head { flex-direction: column; } }
 [data-theme="dark"] .ec-kpi, [data-theme="dark"] .ec-total, [data-theme="dark"] .ctd-box, [data-theme="dark"] .fe-parent, [data-theme="dark"] .ins-recap, [data-theme="dark"] .enc-sit, [data-theme="dark"] .lot-cycle { background: var(--bg-card); border-color: var(--border-c); }
 [data-theme="dark"] .ec-kpi strong, [data-theme="dark"] .sec-subtitle, [data-theme="dark"] .fe-meta strong { color: var(--text-p); }
 [data-theme="dark"] .ca-row, [data-theme="dark"] .fe-abo, [data-theme="dark"] .enc-charge { border-color: var(--border-c); }
@@ -1061,6 +1068,7 @@ td.c, th.c { text-align: center; }
 .ap-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .ap-btns { display: flex; gap: 4px; }
 .ap-b { padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; background: #fff; font: 600 13px 'Inter', sans-serif; cursor: pointer; color: #64748b; }
+.ap-row.ap-vide .ap-name::after { content: 'non renseigné'; margin-left: 8px; font: 600 11px 'Inter', sans-serif; color: #b45309; background: #fef3c7; border-radius: 6px; padding: 1px 6px; }
 .ap-present.on { background: #dcfce7; border-color: #16a34a; color: #166534; } .ap-absence.on { background: #fee2e2; border-color: #ef4444; color: #991b1b; } .ap-retard.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
 .ap-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; font-size: 13px; color: #475569; flex-wrap: wrap; }
 /* Emploi du temps */
@@ -1110,3 +1118,15 @@ body:not([data-role="professeur"]) .ec-prof { display: none !important; }
 :root{--ink:#3142a8;--ink-fort:#232f80;--ink-texte:#2c3b99;--ink-doux:#eceffb;--ink-trait:#c9d0f0}
 [data-theme="dark"]{--ink:#5064d6;--ink-fort:#4153c2;--ink-texte:#b3befa;--ink-doux:#252f5c;--ink-trait:#445199}
 [data-theme="dark"] .sidebar{background:#1a2140}
+
+/* Chargement après connexion : rien n'est montré tant que les droits du rôle ne sont pas appliqués. */
+.app.is-loading .sidebar, .app.is-loading .main > * { visibility: hidden; }
+.app.is-loading .main { position: relative; }
+.app.is-loading .main::after { content: 'Chargement de votre espace…'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 15px 'Inter', sans-serif; color: #64748b; }
+
+/* Actions rapides du tableau de bord (avant les chiffres, y compris sur téléphone). */
+.ec-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+@media (max-width: 600px) { .ec-actions { display: grid; grid-template-columns: 1fr; } .ec-actions .btn { justify-content: center; padding: 12px; } }
+/* Guide de démarrage réduit : seulement le titre et la progression. */
+.setup-guide.reduit .setup-list, .setup-guide.reduit .setup-guide-foot, .setup-guide.reduit #setup-guide-message, .setup-guide.reduit .setup-eyebrow { display: none; }
+.setup-score #setup-toggle { margin-top: 6px; }

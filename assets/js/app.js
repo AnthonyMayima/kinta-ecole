@@ -211,7 +211,15 @@ function productAvatar(name,extraClass=''){
 /* ════════════════ AUTH ════════════════ */
 let curRole = 'admin';
 function selRole(r,btn){curRole=r;document.querySelectorAll('.auth-role').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
-function doLogout(){confirmDo('Se déconnecter ?',async()=>{if(!await persistServer())return;API_TOKEN='';sessionStorage.removeItem(TOKEN_KEY);CU=null;location.reload();});}
+// Montre l'application seulement avec les menus du rôle connecté, derrière un écran de chargement
+// neutre : aucun menu ni libellé d'un autre rôle n'apparaît, même un instant.
+function afficherApp(){
+  applyRolePermissions();
+  sg('tb-uname',CU?.label||'');sg('tb-shop','');
+  g('app').classList.add('is-loading');
+  g('auth-screen').style.display='none';g('app').style.display='flex';
+}
+function doLogout(){confirmDo('Se déconnecter ? Les données sont enregistrées sur le serveur avant la déconnexion.',async()=>{if(!await persistServer())return;API_TOKEN='';sessionStorage.removeItem(TOKEN_KEY);CU=null;location.reload();},{irreversible:false,label:'Se déconnecter'});}
 async function registerBoutique(){
   const boutique_nom=gv('reg-shop-name').trim(),admin_login=gv('reg-admin-login').trim(),admin_password=gv('reg-admin-password'),button=g('reg-submit');
   if(!boutique_nom||!admin_login||admin_password.length<8){toast('Nom, identifiant et mot de passe de 8 caractères minimum requis','red');return;}
@@ -220,7 +228,7 @@ async function registerBoutique(){
     const result=await apiCall('POST','/auth/register',{boutique_nom,boutique_adresse:gv('reg-shop-address').trim(),boutique_ville:gv('reg-shop-city').trim(),admin_login,admin_password,admin_nom:gv('reg-admin-name').trim()});
     API_TOKEN=result.token;sessionStorage.setItem(TOKEN_KEY,API_TOKEN);const user=result.user;
     CU={id:user.id,username:user.login,role:user.role,label:user.nom||user.login,initials:(user.nom||user.login||'U')[0].toUpperCase()};
-    closeM('m-register-shop');g('auth-screen').style.display='none';g('app').style.display='flex';resetSessionTimer();await initApp();showWelcome(boutique_nom);toast('Boutique créée avec succès','green');
+    closeM('m-register-shop');afficherApp();resetSessionTimer();await initApp();showWelcome(boutique_nom);toast('Boutique créée avec succès','green');
   }catch(e){toast(e.message,'red');}finally{if(button)button.disabled=false;}
 }
 const isLocalHost = () => ['localhost','127.0.0.1'].includes(location.hostname);
@@ -283,7 +291,7 @@ function resetSessionTimer(){
 async function initApp(){
   await loadData();
   // Utilisateur dans la barre du haut
-  sg('tb-uname',CU.label);sg('tb-ua',CU.initials);sg('tb-shop',db.settings?.nom||'Boutique');
+  sg('tb-uname',CU.label);sg('tb-ua',CU.initials);sg('tb-shop',db.settings?.nom||'');
   sg('sb-uname',CU.username);sg('sb-urole',CU.label);sg('sb-av',CU.initials);
   // Date
   g('tb-date').textContent=appNow().toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'});
@@ -315,9 +323,9 @@ const PAGE_TITLES = {
 };
 
 const ROLE_ACCESS = Object.freeze({
-  admin: Object.freeze(['dashboard','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres','messagerie']),
-  secretaire: Object.freeze(['dashboard','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services','messagerie']),
-  censeur: Object.freeze(['dashboard','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services','messagerie']),
+  admin: Object.freeze(['dashboard','bureau','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres','messagerie']),
+  secretaire: Object.freeze(['dashboard','bureau','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services','messagerie']),
+  censeur: Object.freeze(['dashboard','bureau','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services','messagerie']),
   professeur: Object.freeze(['espace','notes','appel','discipline','edt','classes','calendrier','messagerie']),
   caissier: Object.freeze(['caisse','ventes','messagerie']),
   vendeur: Object.freeze(['dashboard','produits','clients']),
@@ -597,7 +605,7 @@ function createInventorySnapshot(){
     db.inventaires=db.inventaires||[];
     db.inventaires.unshift({id:'INV'+uid(),ref:'INV-'+today().replace(/-/g,'')+'-'+String(db.inventaires.length+1).padStart(3,'0'),date:now(),user:CU?.label||'Utilisateur',articles:db.produits.length,value:db.produits.reduce((sum,p)=>sum+(Number(p.stk)||0)*(Number(p.pa)||0),0),ecarts:0});
     saveAll();renderInventories();toast('Inventaire enregistré','green');
-  });
+  },{irreversible:false,label:'Créer le relevé'});
 }
 function renderProds(){
   const cats=[...new Set(db.produits.map(p=>p.cat))];
@@ -614,7 +622,7 @@ function renderProds(){
       <td><span class="badge ${st[1]}">${st[0]}</span></td>
       <td><div style="display:flex;gap:5px">
         <button class="btn btn-outline btn-xs" onclick="ajustStk(${i})">${icon('edit')} Modifier</button>
-        <button class="btn btn-outline btn-xs" onclick="renameProd(${i})">Rename</button>
+        <button class="btn btn-outline btn-xs" onclick="renameProd(${i})">Renommer</button>
         <button class="btn btn-outline btn-xs" onclick="showProdHistory(${i})" title="Historique des mouvements" aria-label="Historique des mouvements">${icon('list')}</button>
       </div></td>
     </tr>`;
@@ -642,7 +650,7 @@ function renderStock(){
       <td><span class="badge ${st[1]}">${st[0]}</span></td>
       <td><div style="display:flex;gap:5px">
         <button class="btn btn-outline btn-xs" onclick="ajustStk(${i})">${icon('edit')} Modifier</button>
-        <button class="btn btn-outline btn-xs" onclick="renameProd(${i})">Rename</button>
+        <button class="btn btn-outline btn-xs" onclick="renameProd(${i})">Renommer</button>
         <button class="btn btn-outline btn-xs" onclick="showProdHistory(${i})" title="Historique des mouvements" aria-label="Historique des mouvements">${icon('list')}</button>
       </div></td>
     </tr>`;
@@ -1637,7 +1645,8 @@ function closeM(id){const el=g(id);if(el)el.classList.remove('open');}
 document.querySelectorAll('.modal-overlay,.confirm-wrap').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
 
 let _confirmCb=null;
-function confirmDo(msg,cb){_confirmCb=cb;sg('confirm-msg',msg);g('confirm-ok').onclick=()=>{if(_confirmCb)_confirmCb();closeM('m-confirm');};openM('m-confirm');}
+// opts.irreversible=false : pas d'avertissement rouge (déconnexion, relevé, arrêt d'un réglage…).
+function confirmDo(msg,cb,opts={}){const irr=opts.irreversible!==false,w=g('confirm-warn');if(w)w.style.display=irr?'':'none';const ok=g('confirm-ok');if(ok){ok.textContent=opts.label||'Confirmer';ok.className='btn '+(irr?'btn-danger':'btn-green');}_confirmCb=cb;sg('confirm-msg',msg);g('confirm-ok').onclick=()=>{if(_confirmCb)_confirmCb();closeM('m-confirm');};openM('m-confirm');}
 
 /* ════════════════ TOAST ════════════════ */
 function toast(msg,type='green'){
@@ -2541,7 +2550,7 @@ window.login = async function(){
     const user=result.user;
     CU={id:user.id,username:user.login,role:user.role,label:user.nom||user.login,initials:(user.nom||user.login||'U')[0].toUpperCase()};
     err.style.display='none';await imposerMotDePasse(user,p);
-    g('auth-screen').style.display='none';g('app').style.display='flex';
+    afficherApp();
     resetSessionTimer();await initApp();
   }catch(e){
     err.textContent=e.message;err.style.display='block';
@@ -2699,11 +2708,13 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 // Complète initApp pour afficher les utilisateurs
 const __origInitApp2 = initApp;
 window.initApp = async function(){
-  await loadTestClock();
-  await __origInitApp2();
-  applyRolePermissions();
-  if(CU?.role==='caissier')nav('caisse',document.querySelector('.sb-item[data-p="caisse"]'));
-  else if(!canAccessPage('dashboard'))nav(ROLE_ACCESS[CU?.role]?.[0]||'dashboard');
+  try{
+    await loadTestClock();
+    await __origInitApp2();
+    applyRolePermissions();
+    if(CU?.role==='caissier')nav('caisse',document.querySelector('.sb-item[data-p="caisse"]'));
+    else if(!canAccessPage('dashboard'))nav(ROLE_ACCESS[CU?.role]?.[0]||'dashboard');
+  }finally{g('app')?.classList.remove('is-loading');}
   await loadCashSession();
   await loadUsersServer();
   await loadMessageUnread();
@@ -2720,7 +2731,7 @@ async function restoreSession(){
     const result=await apiCall('GET','/auth/me'),user=result.user;
     await imposerMotDePasse(user);
     CU={id:user.id,username:user.login,role:user.role,label:user.nom||user.login,initials:(user.nom||user.login||'U')[0].toUpperCase()};
-    g('auth-screen').style.display='none';g('app').style.display='flex';resetSessionTimer();await initApp();
+    afficherApp();resetSessionTimer();await initApp();
   }catch(_){API_TOKEN='';sessionStorage.removeItem(TOKEN_KEY);}
 }
 window.addEventListener('DOMContentLoaded',()=>{configureAuthScreen();restoreSession();});

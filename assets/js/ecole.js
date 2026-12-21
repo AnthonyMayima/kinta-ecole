@@ -10,6 +10,11 @@ const isDir = () => roleIs('admin');
 const canFin = () => roleIs('admin', 'secretaire');
 const canClasses = () => roleIs('admin', 'censeur');
 const canCal = () => roleIs('admin', 'censeur');
+// Exclure ou réintégrer un élève : le directeur et le censeur général seulement (vérifié aussi par le serveur).
+const canExclure = () => roleIs('admin', 'censeur');
+// Après la période d'inscription, le secrétariat propose et le directeur décide.
+const doitDemander = () => !isDir() && EC.inscriptionTardive(db, today());
+const badgeStatut = s => s === EC.ATTENTE ? 'b-amber' : ['Exclu', EC.REFUSE].includes(s) ? 'b-red' : s === 'Inscrit' ? 'b-green' : 'b-gray';
 const canEditFiche = () => roleIs('admin', 'secretaire', 'censeur');
 const n0 = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const nid = prefix => prefix + Date.now().toString(36).toUpperCase() + uid();
@@ -140,7 +145,7 @@ function renderEleves(){
     const frais = !s ? '' : s.aJour ? `<span class="badge b-green">À jour</span>${s.reste > 0 ? `<div class="sec-sub">${money(s.reste)} à venir</div>` : ''}` : `<span class="badge b-red">${money(s.echu)} en retard</span>${s.moisRetard ? `<div class="sec-sub">${s.moisRetard} mois d'écolage</div>` : ''}`;
     return `<tr>
       <td class="mono">${esc(e.matricule || '')}</td>
-      <td><div class="ec-who"><span class="ec-av ${e.sexe === 'F' ? 'f' : 'm'}">${esc((e.prenom || e.nom || '?')[0])}</span><div><strong>${esc(e.nom)} ${esc(e.prenom)}</strong>${(e.statut || 'Inscrit') !== 'Inscrit' ? ` <span class="badge b-gray">${esc(e.statut)}</span>` : e.nouveau ? ' <span class="badge b-blue">Nouveau</span>' : ''}</div></div></td>
+      <td><div class="ec-who"><span class="ec-av ${e.sexe === 'F' ? 'f' : 'm'}">${esc((e.prenom || e.nom || '?')[0])}</span><div><strong>${esc(e.nom)} ${esc(e.prenom)}</strong>${(e.statut || 'Inscrit') !== 'Inscrit' ? ` <span class="badge ${badgeStatut(e.statut)}">${esc(e.statut)}</span>` : e.nouveau ? ' <span class="badge b-blue">Nouveau</span>' : ''}</div></div></td>
       <td>${esc(nomClasse(e.classeId))}</td>
       <td>${esc(fmtDate(e.dateNaissance || '')) || '—'}</td>
       <td>${p ? esc(p.nom || '') + `<div class="sec-sub mono">${esc(p.tel || '')}</div>` : '—'}</td>
@@ -151,14 +156,17 @@ function renderEleves(){
   renderPaginatedTable('t-eleves', rows, (db.classes || []).length ? 'Aucun élève ne correspond' : 'Créez d\'abord les classes, puis inscrivez les élèves', 7);
 }
 
+// Mobile Money, banque, chèque : sans référence, impossible de rapprocher le paiement du relevé.
+const refObligatoire = mode => !!mode && mode !== 'Espèces';
+
 /* ── Inscription / modification de fiche ── */
 let insEdit = null, insPhoto = undefined;
 function parentRow(p = {}){
-  return `<tr><td><input class="fi" data-f="nom" value="${esc(p.nom || '')}" placeholder="M. / Mme …"/></td>
-    <td><select class="fs" data-f="lien">${['Père', 'Mère', 'Tuteur', 'Tutrice', 'Autre'].map(l => `<option${p.lien === l ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
-    <td><input class="fi" data-f="tel" value="${esc(p.tel || '')}" placeholder="06 123 45 67"/></td>
-    <td><input class="fi" data-f="tel2" value="${esc(p.tel2 || '')}"/></td>
-    <td><input class="fi" data-f="profession" value="${esc(p.profession || '')}"/></td></tr>`;
+  return `<tr><td><input class="fi" data-f="nom" aria-label="Nom du parent" value="${esc(p.nom || '')}" placeholder="M. / Mme …"/></td>
+    <td><select class="fs" data-f="lien" aria-label="Lien avec l'élève"><option value="">— Lien —</option>${['Père', 'Mère', 'Tuteur', 'Tutrice', 'Autre'].map(l => `<option${p.lien === l ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><input class="fi" data-f="tel" type="tel" aria-label="Téléphone" value="${esc(p.tel || '')}" placeholder="06 123 45 67"/></td>
+    <td><input class="fi" data-f="tel2" type="tel" aria-label="Autre téléphone" value="${esc(p.tel2 || '')}"/></td>
+    <td><input class="fi" data-f="profession" aria-label="Profession" value="${esc(p.profession || '')}"/></td></tr>`;
 }
 function openInscription(eleveId){
   ensureEcole();
@@ -166,17 +174,20 @@ function openInscription(eleveId){
   const e = eleveId ? eleveById(eleveId) : null;
   insEdit = e ? e.id : null; insPhoto = undefined;
   sg('ins-title', e ? 'Modifier la fiche de ' + nomEleve(e) : 'Inscrire un élève');
-  g('ins-save').textContent = e ? 'Enregistrer' : 'Inscrire l\'élève';
+  const tardive = !e && doitDemander();
+  g('ins-save').textContent = e ? 'Enregistrer' : tardive ? 'Envoyer au directeur' : 'Inscrire l\'élève';
+  g('ins-tardive').innerHTML = tardive ? `<div class="alert-box ab-amber" style="margin-bottom:12px"><span>⏳</span><span>La période d'inscription s'est terminée le <strong>${esc(fmtDate(EC.finInscriptions(db)))}</strong>. Cette inscription sera envoyée au directeur : l'élève n'entre dans la classe, et ses frais ne sont créés, qu'après son accord.</span></div>` : '';
+  g('ins-paiement').style.display = tardive ? 'none' : '';
   document.querySelectorAll('#m-inscription .ins-new-only').forEach(el => el.style.display = e ? 'none' : '');
-  g('ins-nom').value = e?.nom || ''; g('ins-prenom').value = e?.prenom || ''; g('ins-sexe').value = e?.sexe || 'F';
+  g('ins-nom').value = e?.nom || ''; g('ins-prenom').value = e?.prenom || ''; g('ins-sexe').value = e?.sexe || '';
   g('ins-naissance').value = e?.dateNaissance || ''; g('ins-lieu').value = e?.lieuNaissance || ''; g('ins-quartier').value = e?.quartier || ''; g('ins-ancienne').value = e?.ancienneEcole || '';
   remplirSelectClasses(g('ins-classe'), { places: true, valeur: e?.classeId || '' });
   g('ins-classe').disabled = !!e;
   const mois = EC.moisDeLAnnee(annee()), courant = today().slice(0, 7);
-  g('ins-depuis').innerHTML = mois.map(m => `<option value="${m.cle}">${esc(m.label)}</option>`).join('');
-  // Par défaut depuis la rentrée (cas des élèves déjà présents saisis en cours d'année) ;
-  // pour un élève arrivé en cours d'année, choisir son mois d'arrivée.
-  g('ins-depuis').value = mois[0].cle; void courant;
+  // Aucun mois choisi d'avance : facturer depuis la rentrée un élève arrivé en cours d'année
+  // (ou l'inverse) est une erreur coûteuse. La personne choisit, le mois actuel est signalé.
+  g('ins-depuis').innerHTML = '<option value="">— Choisir le mois —</option>' + mois.map(m => `<option value="${m.cle}">${esc(m.label)}${m.cle === courant ? ' (mois actuel)' : m.cle === mois[0].cle ? ' (rentrée)' : ''}</option>`).join('');
+  g('ins-depuis').value = '';
   g('ins-nouveau').value = '1';
   g('ins-parents').innerHTML = [0, 1].map(i => parentRow(e?.parents?.[i])).join('');
   g('ins-services').innerHTML = (db.fraisAnnexes || []).filter(f => f.actif !== false).map(f => `<label class="sec-check ins-svc"><input type="checkbox" data-frais="${esc(f.id)}" onchange="updateInscriptionFrais()"${f.id === 'FA-ASSURANCE' ? ' checked' : ''}/> ${esc(f.nom)} <span class="sec-sub">${money(f.montant)}${f.periodicite === 'mensuel' ? ' / mois' : ''}</span></label>`).join('') || '<span class="sec-sub">Aucun autre frais défini</span>';
@@ -217,6 +228,7 @@ function updateInscriptionFrais(){
   if (cap){ const eff = classe ? effectif(classe.id) : 0; cap.innerHTML = classe && classe.capacite && eff >= classe.capacite ? `<div class="alert-box ab-amber" style="margin:6px 0 0"><span>⚠</span><span>La ${esc(classe.nom)} est complète (${eff}/${classe.capacite}). Vous pouvez quand même inscrire l'élève.</span></div>` : ''; }
   const recap = g('ins-recap'); if (!recap) return;
   if (!classe){ recap.innerHTML = '<div class="sec-sub">Choisissez la classe pour voir les frais.</div>'; return; }
+  if (!gv('ins-depuis')){ recap.innerHTML = '<div class="sec-sub">Choisissez le mois à partir duquel l\'écolage est dû pour voir les frais.</div>'; return; }
   const date = today(), charges = chargesFormulaire({ id: 'tmp', reductions: reductionsFormulaire() }, date);
   const groupes = new Map();
   charges.forEach(c => { const k = c.fraisId || c.categorie; const gr = groupes.get(k) || { libelle: c.categorie === 'ecolage' ? 'Écolage' : c.fraisId ? (db.fraisAnnexes.find(f => f.id === c.fraisId)?.nom || c.libelle) : EC.CATEGORIES_FRAIS[c.categorie], nb: 0, total: 0, remise: 0, unit: c.montant }; gr.nb++; gr.total += c.montant; gr.remise += c.remise; groupes.set(k, gr); });
@@ -231,7 +243,11 @@ function lireParents(){
 async function saveInscription(){
   const nom = gv('ins-nom').trim().toLocaleUpperCase('fr'), prenom = gv('ins-prenom').trim();
   if (!nom || !prenom){ toast('Nom et prénom requis', 'red'); return; }
+  if (!gv('ins-sexe')){ toast('Indiquez s\'il s\'agit d\'une fille ou d\'un garçon', 'red'); g('ins-sexe').focus(); return; }
+  const naissance = gv('ins-naissance');
+  if (naissance && (naissance > today() || naissance < String(new Date().getFullYear() - 30))){ toast('Vérifiez la date de naissance', 'red'); g('ins-naissance').focus(); return; }
   const parents = lireParents();
+  if (parents.some(p => !p.lien)){ toast('Indiquez le lien de chaque parent ou tuteur avec l\'élève', 'red'); return; }
   const identite = { nom, prenom, sexe: gv('ins-sexe'), dateNaissance: gv('ins-naissance'), lieuNaissance: gv('ins-lieu').trim(), quartier: gv('ins-quartier').trim(), ancienneEcole: gv('ins-ancienne').trim(), parents };
   if (insEdit){
     const id = insEdit;
@@ -242,10 +258,14 @@ async function saveInscription(){
     return;
   }
   const classe = classeById(gv('ins-classe')); if (!classe){ toast('Choisissez la classe', 'red'); return; }
+  const tardive = doitDemander(); if (tardive) g('ins-paye').value = '';
+  if (!gv('ins-depuis')){ toast('Choisissez le mois à partir duquel l\'écolage est dû', 'red'); g('ins-depuis').focus(); return; }
+  if (Math.round(n0(gv('ins-paye'))) > 0 && refObligatoire(gv('ins-mode')) && !gv('ins-ref').trim()){ toast('Référence obligatoire pour un paiement ' + gv('ins-mode'), 'red'); g('ins-ref').focus(); return; }
   if (!parents.length && !confirm('Aucun parent ni téléphone renseigné. Continuer quand même ?')) return;
   const doublon = (db.eleves || []).find(e => e.nom === nom && e.prenom.toLocaleLowerCase('fr') === prenom.toLocaleLowerCase('fr') && (e.statut || 'Inscrit') === 'Inscrit');
   if (doublon && !confirm(`${nom} ${prenom} est déjà inscrit(e) en ${nomClasse(doublon.classeId)}. Inscrire quand même ?`)) return;
   const date = today(), eleve = { id: nid('EL'), matricule: prochainMatricule(), ...identite, classeId: classe.id, anneeId: annee().id, statut: 'Inscrit', nouveau: gv('ins-nouveau') === '1', dateInscription: date, reductions: reductionsFormulaire(), abonnements: [] };
+  if (tardive) return envoyerDemandeInscription(eleve, classe);
   const charges = chargesFormulaire(eleve, date);
   document.querySelectorAll('#ins-services input[data-frais]:checked').forEach(cb => { const f = db.fraisAnnexes.find(x => x.id === cb.dataset.frais); if (f?.periodicite === 'mensuel') eleve.abonnements.push({ fraisId: f.id, depuis: gv('ins-depuis') }); });
   const montant = Math.round(n0(gv('ins-paye')));
@@ -265,6 +285,11 @@ async function saveInscription(){
   closeM('m-inscription');
   if (paiement) imprimerRecu(paiement.id);
   openFiche(eleve.id);
+}
+async function envoyerDemandeInscription(eleve, classe){
+  Object.assign(eleve, { statut: EC.ATTENTE, demande: { nouveau: eleve.nouveau, depuisMois: gv('ins-depuis'), fraisIds: [...document.querySelectorAll('#ins-services input[data-frais]:checked')].map(c => c.dataset.frais), le: today(), par: CU?.label || '', parId: CU?.id } });
+  if (!await commitEcole(() => db.eleves.push(eleve), 'Demande envoyée au directeur : ' + eleve.prenom + ' ' + eleve.nom + ' en ' + classe.nom)) return;
+  await enregistrerPhoto(eleve.id); closeM('m-inscription'); openFiche(eleve.id);
 }
 async function enregistrerPhoto(id){
   if (insPhoto === undefined) return;
@@ -314,16 +339,19 @@ async function openFiche(id){
   }
   const actions = [];
   if (canEditFiche()) actions.push(`<button class="btn btn-outline" onclick="openInscription('${esc(id)}')">${icon('edit')} Modifier</button>`, `<button class="btn btn-outline" onclick="openChangerClasse('${esc(id)}')">Changer de classe</button>`);
-  if (canFin()) actions.push(`<button class="btn btn-outline" onclick="openStatutEleve('${esc(id)}')">Statut</button>`);
+  const enAttente = [EC.ATTENTE, EC.REFUSE].includes(statut);
+  if (canExclure() && ['Inscrit', 'Exclu'].includes(statut)) actions.push(statut === 'Exclu' ? `<button class="btn btn-outline" onclick="openExclusion('${esc(id)}')">Réintégrer l'élève</button>` : `<button class="btn btn-danger" onclick="openExclusion('${esc(id)}')">Exclure</button>`);
+  if (canFin() && !enAttente && (statut !== 'Exclu' || canExclure())) actions.push(`<button class="btn btn-outline" onclick="openStatutEleve('${esc(id)}')">Statut</button>`);
   if (isDir()) actions.push(`<button class="btn btn-outline" onclick="openReduction('${esc(id)}')">Réduction</button>`, `<button class="btn btn-outline" onclick="toggleDerogation('${esc(id)}')">${e.derogation ? 'Retirer la dérogation' : 'Dérogation impayés'}</button>`, `<button class="btn btn-outline" onclick="recalculerFrais('${esc(id)}')">Recalculer les frais à venir</button>`);
   if (canCom()) actions.push(`<button class="btn btn-outline" onclick="openConvocation({eleveId:'${esc(id)}',cible:'parent'})">Convoquer un parent</button>`, `<button class="btn btn-outline" onclick="openConvocation({eleveId:'${esc(id)}',cible:'eleve'})">Convoquer l'élève</button>`, `<button class="btn btn-outline" onclick="openNotification({eleveId:'${esc(id)}'})">${icon('send')} Notifier</button>`);
-  if (canFin()) actions.push(`<button class="btn btn-outline" onclick="openCodeEleve('${esc(id)}')">${icon('key')} Accès élève</button>`);
+  if (canFin() && statut === 'Inscrit' && EC.espaceEleve(db, e)) actions.push(`<button class="btn btn-outline" onclick="openCodeEleve('${esc(id)}')">${icon('key')} Accès élève</button>`);
   const docs = `<button class="btn btn-outline" onclick="imprimerCertificat('${esc(id)}')">${icon('file')} Certificat de scolarité</button><button class="btn btn-outline" onclick="imprimerCartes(['${esc(id)}'])">${icon('card')} Carte scolaire</button>${canFin() ? `<button class="btn btn-outline" onclick="imprimerFicheInscription('${esc(id)}')">${icon('list')} Fiche d'inscription</button>` : ''}`;
-  g('fe-body').innerHTML = `
+  const d = e.demande, demande = !enAttente ? '' : `<div class="alert-box ${statut === EC.ATTENTE ? 'ab-amber' : 'ab-red'}" style="margin-bottom:12px;align-items:center"><span>${statut === EC.ATTENTE ? '⏳' : '✕'}</span><span style="flex:1"><strong>${statut === EC.ATTENTE ? 'Inscription en attente de l\'accord du directeur' : 'Inscription refusée par le directeur'}</strong><br>Demandée le ${esc(fmtDate(d?.le || ''))} par ${esc(d?.par || '—')}${d?.motif ? '. ' + esc(d.motif) : ''}</span>${statut === EC.ATTENTE && isDir() ? `<button class="btn btn-green btn-sm" onclick="approuverInscription('${esc(id)}')">Approuver</button><button class="btn btn-outline btn-sm" onclick="refuserInscription('${esc(id)}')">Refuser</button>` : statut === EC.REFUSE && canFin() ? `<button class="btn btn-outline btn-sm" onclick="redemanderInscription('${esc(id)}')">Demander de nouveau</button>` : ''}</div>`;
+  g('fe-body').innerHTML = `${demande}
     <div class="fe-head">
       <div class="fe-photo" id="fe-photo"><span>${esc((e.prenom || '?')[0])}</span></div>
       <div class="fe-id">
-        <div class="fe-name">${esc(e.nom)} ${esc(e.prenom)} <span class="badge ${statut === 'Inscrit' ? 'b-green' : 'b-gray'}">${esc(statut)}</span>${e.nouveau ? ' <span class="badge b-blue">Nouveau</span>' : ''}</div>
+        <div class="fe-name">${esc(e.nom)} ${esc(e.prenom)} <span class="badge ${badgeStatut(statut)}">${esc(statut)}</span>${e.nouveau ? ' <span class="badge b-blue">Nouveau</span>' : ''}</div>
         <div class="fe-meta"><span>Matricule <strong class="mono">${esc(e.matricule || '—')}</strong></span><span>Classe <strong>${esc(classe?.nom || '—')}</strong></span><span>${e.sexe === 'F' ? 'Née' : 'Né'} le <strong>${esc(fmtDate(e.dateNaissance || '') || '—')}</strong>${e.lieuNaissance ? ' à ' + esc(e.lieuNaissance) : ''}</span>${e.quartier ? `<span>Quartier <strong>${esc(e.quartier)}</strong></span>` : ''}<span>Inscrit(e) le <strong>${esc(fmtDate(e.dateInscription || ''))}</strong></span></div>
         <div class="fe-parents">${parents}</div>
       </div>
@@ -361,11 +389,39 @@ function openChangerClasse(id){
 }
 function openStatutEleve(id){
   const e = eleveById(id);
-  ecModal('Statut — ' + nomEleve(e), `<div class="fg"><label class="fl">Statut</label><select class="fs" id="st-statut">${EC.STATUTS_ELEVE.map(s => `<option${(e.statut || 'Inscrit') === s ? ' selected' : ''}>${s}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date et motif</label><input class="fi" id="st-motif" value="${esc(e.motifStatut || '')}" placeholder="Ex. transfert vers le lycée Victor Augagneur"/></div><div class="sec-sub">Un élève transféré, sorti ou exclu n'apparaît plus dans les listes de classe ni dans les impayés. Ses frais restent consultables dans sa fiche.</div>`, async () => {
-    const statut = gv('st-statut'), motif = gv('st-motif').trim();
-    const ok = await commitEcole(() => { e.statut = statut; e.motifStatut = motif; e.dateStatut = today(); }, 'Statut enregistré');
+  ecModal('Statut — ' + nomEleve(e), `<div class="fg"><label class="fl">Statut</label><select class="fs" id="st-statut">${EC.STATUTS_ELEVE.filter(s => ![EC.ATTENTE, EC.REFUSE].includes(s) && (s !== 'Exclu' || canExclure())).map(s => `<option${(e.statut || 'Inscrit') === s ? ' selected' : ''}>${s}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date et motif</label><input class="fi" id="st-motif" value="${esc(e.motifStatut || '')}" placeholder="Ex. transfert vers le lycée Victor Augagneur"/></div><div class="sec-sub">Un élève transféré, sorti ou exclu n'apparaît plus dans les listes de classe ni dans les impayés. Ses frais restent consultables dans sa fiche.</div>`, async () => {
+    const statut = gv('st-statut'), motif = gv('st-motif').trim(), retour = statut === 'Inscrit' && (e.statut || 'Inscrit') !== 'Inscrit' && doitDemander();
+    const ok = await commitEcole(() => {
+      const x = eleveById(id); x.statut = retour ? EC.ATTENTE : statut; x.motifStatut = motif; x.dateStatut = today();
+      if (retour) x.demande = { sansFrais: true, motif: 'Retour dans l\'école' + (motif ? ' : ' + motif : ''), le: today(), par: CU?.label || '', parId: CU?.id };
+    }, retour ? 'Retour envoyé au directeur pour accord' : 'Statut enregistré');
     if (ok){ closeM('m-ec'); openFiche(id); }
   });
+}
+/* Exclusion et retour : le directeur et le censeur général. */
+function openExclusion(id){
+  const e = eleveById(id), exclu = e.statut === 'Exclu';
+  ecModal((exclu ? 'Réintégrer ' : 'Exclure ') + nomEleve(e), `${exclu ? `<div class="sec-sub" style="margin-bottom:10px">Exclu(e) le ${esc(fmtDate(e.dateStatut || ''))}${e.motifStatut ? ' : ' + esc(e.motifStatut) : ''}</div>` : '<div class="alert-box ab-amber" style="margin-bottom:12px"><span>⚠</span><span>L\'élève quitte les listes de classe, l\'appel et les notes. La famille n\'a plus accès à son espace. Sa fiche et ses frais restent consultables.</span></div>'}<div class="fg"><label class="fl" for="xc-motif">Motif de la décision *</label><textarea class="fi" rows="3" id="xc-motif"></textarea></div>`, async () => {
+    const motif = gv('xc-motif').trim(); if (!motif){ toast('Écrivez le motif de la décision', 'red'); return; }
+    if (await commitEcole(() => { const x = eleveById(id); x.statut = exclu ? 'Inscrit' : 'Exclu'; x.motifStatut = motif + ' (décision de ' + (CU?.label || '') + ')'; x.dateStatut = today(); }, exclu ? 'Élève réintégré(e)' : 'Élève exclu(e)')){ closeM('m-ec'); openFiche(id); }
+  }, exclu ? 'Réintégrer' : 'Exclure');
+}
+/* Inscriptions tardives : la décision du directeur. */
+const ficheOuverte = () => g('m-eleve')?.classList.contains('open');
+async function approuverInscription(id){
+  const e = eleveById(id), c = classeById(e.classeId), n = effectif(e.classeId);
+  if (c?.capacite && n >= c.capacite && !confirm(`La ${c.nom} est complète (${n}/${c.capacite}). Accepter quand même ${nomEleve(e)} ?`)) return;
+  if (await commitEcole(() => EC.approuverInscription(db, id, { aujourdhui: today(), idGen: () => nid('CH'), par: CU?.label || '' }), nomEleve(e) + ' est inscrit(e) en ' + nomClasse(e.classeId)) && ficheOuverte()) openFiche(id);
+}
+function refuserInscription(id){
+  ecModal('Refuser l\'inscription de ' + nomEleve(eleveById(id)), '<div class="fg"><label class="fl" for="ri-motif">Raison, visible par le secrétariat *</label><textarea class="fi" rows="3" id="ri-motif"></textarea></div>', async () => {
+    const motif = gv('ri-motif').trim(); if (!motif){ toast('Écrivez la raison du refus', 'red'); return; }
+    const ok = await commitEcole(() => { const e = eleveById(id); e.statut = EC.REFUSE; e.demande = { ...(e.demande || {}), motif, decision: 'Refusée', decidePar: CU?.label || '', decideLe: today() }; }, 'Inscription refusée');
+    if (ok){ closeM('m-ec'); if (ficheOuverte()) openFiche(id); }
+  }, 'Refuser');
+}
+async function redemanderInscription(id){
+  if (await commitEcole(() => { const e = eleveById(id); e.statut = EC.ATTENTE; e.demande = { ...(e.demande || {}), motif: 'Nouvelle demande. Refus précédent : ' + (e.demande?.motif || ''), le: today(), par: CU?.label || '', parId: CU?.id }; }, 'Nouvelle demande envoyée au directeur')) openFiche(id);
 }
 function openReduction(id){
   const e = eleveById(id), r = (e.reductions || [])[0] || {};
@@ -490,6 +546,7 @@ async function saveEncaissement(){
   const { montant, affectations, nonAffecte } = repartitionEncaissement();
   if (montant <= 0){ toast('Indiquez le montant reçu', 'red'); return; }
   if (nonAffecte > 0){ toast('Le montant dépasse ce que l\'élève doit sur l\'année de ' + money(nonAffecte), 'red'); return; }
+  if (refObligatoire(gv('enc-mode')) && !gv('enc-ref').trim()){ toast('Référence obligatoire pour un paiement ' + gv('enc-mode') + ' (n° de transaction, de bordereau ou de chèque)', 'red'); g('enc-ref').focus(); return; }
   let p = null;
   const ok = await commitEcole(() => { p = creerPaiement(e, montant, affectations, gv('enc-mode'), gv('enc-ref').trim(), gv('enc-date') || today()); }, 'Paiement de ' + money(montant) + ' enregistré');
   if (!ok) return;
@@ -603,7 +660,8 @@ function printImpayes(){
 function renderClasses(){
   ensureEcole();
   const cycle = gv('cl-cycle');
-  const rows = classesTriees().filter(c => !cycle || EC.niveau(c.niveau)?.cycle === cycle).map(c => {
+  // Un professeur ne voit que ses classes (le serveur ne lui envoie que leurs élèves).
+  const rows = (roleIs('professeur') ? classesPedagogie() : classesTriees()).filter(c => !cycle || EC.niveau(c.niveau)?.cycle === cycle).map(c => {
     const eleves = actifs().filter(e => e.classeId === c.id), f = eleves.filter(e => e.sexe === 'F').length;
     const pct = c.capacite ? Math.min(100, Math.round(eleves.length / c.capacite * 100)) : 0, color = pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#16a34a';
     const n = EC.niveau(c.niveau);
@@ -612,8 +670,8 @@ function renderClasses(){
       <td>${esc(n?.nom || c.niveau)}<div class="sec-sub">${esc(n?.cycle || '')}</div></td>
       <td style="min-width:120px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${color}"></div></div><div class="sec-sub">${eleves.length} / ${c.capacite || '∞'}${pct >= 100 ? ' · complète' : ''}</div></td>
       <td>${f} F · ${eleves.length - f} G</td><td>${esc(c.titulaire || '—')}</td><td>${esc(c.salle || '—')}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-outline btn-xs" onclick="imprimerListeClasse('${esc(c.id)}')">Liste</button><button class="btn btn-outline btn-xs" onclick="imprimerFicheAppel('${esc(c.id)}')">Fiche d'appel</button><button class="btn btn-outline btn-xs" onclick="imprimerCartes(null,'${esc(c.id)}')">Cartes</button></div></td>
-      <td>${canClasses() ? `<div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="openClasse('${esc(c.id)}')">${icon('edit')}</button>${!(db.eleves || []).some(e => e.classeId === c.id) ? `<button class="btn btn-danger btn-xs" onclick="supprimerClasse('${esc(c.id)}')">×</button>` : ''}</div>` : `<button class="btn btn-outline btn-xs" onclick="g('el-classe').value='${esc(c.id)}';nav('eleves');g('el-classe').value='${esc(c.id)}';renderEleves()">Élèves</button>`}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-outline btn-xs" onclick="imprimerListeClasse('${esc(c.id)}')">Liste</button><button class="btn btn-outline btn-xs" onclick="imprimerFicheAppel('${esc(c.id)}')">Fiche d'appel</button>${roleIs('professeur') ? '' : `<button class="btn btn-outline btn-xs" onclick="imprimerCartes(null,'${esc(c.id)}')">Cartes</button>`}</div></td>
+      <td>${canClasses() ? `<div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="openClasse('${esc(c.id)}')">${icon('edit')}</button>${!(db.eleves || []).some(e => e.classeId === c.id) ? `<button class="btn btn-danger btn-xs" onclick="supprimerClasse('${esc(c.id)}')">×</button>` : ''}</div>` : !canAccessPage('eleves') ? '' : `<button class="btn btn-outline btn-xs" onclick="g('el-classe').value='${esc(c.id)}';nav('eleves');g('el-classe').value='${esc(c.id)}';renderEleves()">Élèves</button>`}</td>
     </tr>`;
   });
   g('t-classes').innerHTML = rows.join('') || emptyR(8, canClasses() ? 'Aucune classe. Commencez par « Créer plusieurs classes ».' : 'Aucune classe');
@@ -713,7 +771,7 @@ function renderAnnee(){
   const a = annee(), r = db.reglagesEcole;
   g('an-id').value = a.id; g('an-debut').value = a.debut; g('an-fin').value = a.fin; g('an-mois').value = a.moisEcolage || 9; g('an-jour').value = a.jourEcheance || 10;
   g('an-trimestres').innerHTML = (db.calendrier.trimestres || []).map(t => `<tr data-id="${esc(t.id)}"><td><input class="fi" data-f="nom" value="${esc(t.nom)}"/></td><td><input class="fi" type="date" data-f="debut" value="${esc(t.debut)}"/></td><td><input class="fi" type="date" data-f="fin" value="${esc(t.fin)}"/></td><td><input class="fi" type="date" data-f="compositions" value="${esc(t.compositions || '')}"/></td></tr>`).join('');
-  g('rg-prefixe').value = r.prefixeMatricule || ''; g('rg-moyenne').value = r.calculMoyenne || '50-50'; g('rg-bloquer').checked = !!r.bloquerBulletinImpaye;
+  g('rg-prefixe').value = r.prefixeMatricule || ''; g('rg-moyenne').value = r.calculMoyenne || '50-50'; g('rg-bloquer').checked = !!r.bloquerBulletinImpaye; g('rg-fin-ins').value = EC.finInscriptions(db);
   ['rappel', 'absence', 'convocation'].forEach(k => g('rg-msg-' + k).value = r.modeles?.[k] || EC.MODELES_MESSAGES[k]);
 }
 async function saveAnnee(){
@@ -725,7 +783,7 @@ async function saveAnnee(){
   await commitEcole(() => {
     db.annee = { ...annee(), id, libelle: 'Année scolaire ' + id, debut, fin, moisEcolage: Math.max(1, Math.min(12, Math.round(n0(gv('an-mois'))))), jourEcheance: Math.max(1, Math.min(28, Math.round(n0(gv('an-jour'))))) };
     db.calendrier.trimestres = trimestres;
-    db.reglagesEcole = { ...db.reglagesEcole, prefixeMatricule: gv('rg-prefixe').trim().toUpperCase(), calculMoyenne: gv('rg-moyenne'), bloquerBulletinImpaye: g('rg-bloquer').checked, modeles: { ...db.reglagesEcole.modeles, rappel: gv('rg-msg-rappel'), absence: gv('rg-msg-absence'), convocation: gv('rg-msg-convocation') } };
+    db.reglagesEcole = { ...db.reglagesEcole, prefixeMatricule: gv('rg-prefixe').trim().toUpperCase(), calculMoyenne: gv('rg-moyenne'), bloquerBulletinImpaye: g('rg-bloquer').checked, finInscriptions: gv('rg-fin-ins'), modeles: { ...db.reglagesEcole.modeles, rappel: gv('rg-msg-rappel'), absence: gv('rg-msg-absence'), convocation: gv('rg-msg-convocation') } };
   }, 'Année scolaire et réglages enregistrés');
 }
 
@@ -755,14 +813,49 @@ function renderEcoleDash(){
   g('ed-agenda').innerHTML = (sansCours ? `<div class="alert-box ab-green" style="margin-bottom:8px"><span>☀</span><span>Aujourd'hui : ${esc(sansCours)}, pas de cours.</span></div>` : '') + (prochains.map(i => `<div class="ca-row"><div><strong>${esc(i.titre)}</strong><div class="sec-sub"><span class="badge ${i.cls}">${esc(i.type)}</span></div></div><div class="ca-r"><strong>${esc(fmtDate(i.date))}</strong><span class="sec-sub">${i.date === t ? 'aujourd\'hui' : 'dans ' + Math.round((new Date(i.date) - new Date(t)) / 86400000) + ' j'}</span></div></div>`).join('') || '<div class="sec-empty">Rien de prévu dans les 45 prochains jours</div>');
 }
 const _baseRenderDash = renderDash;
-window.renderDash = function(){ try { _baseRenderDash(); } catch (e) { console.error(e); } try { renderEcoleDash(); } catch (e) { console.error(e); } updateEcoleBadges(); };
+window.renderDash = function(){ try { _baseRenderDash(); } catch (e) { console.error(e); } try { renderEcoleDash(); renderActionsRapides(); } catch (e) { console.error(e); } updateEcoleBadges(); };
 function updateEcoleBadges(){
   const b = g('badge-impayes'); if (!b) return;
   if (!canFin()){ b.hidden = true; return; }
   const n = listeImpayes(1, '', '').length; b.hidden = !n; b.textContent = String(n);
 }
 
+/* ── Actions rapides : les tâches courantes du rôle, avant les chiffres ── */
+function actionsRapides(){
+  const A = [];
+  const ajoute = (ok, libelle, action, principal) => { if (ok) A.push({ libelle, action, principal }); };
+  const attente = isDir() ? EC.inscriptionsEnAttente(db).length : 0;
+  ajoute(attente > 0, 'Inscriptions à approuver (' + attente + ')', 'nav(\'bureau\');switchBureau(\'direction\')', true);
+  ajoute(canFin() && canAccessPage('eleves'), 'Inscrire un élève', 'openInscription()', roleIs('secretaire'));
+  ajoute(canFin() && canAccessPage('scolarite'), 'Encaisser un paiement', 'nav(\'scolarite\');openEncaissement()', false);
+  ajoute(canFin() && canAccessPage('scolarite') && isDir(), 'Voir les frais en retard', 'nav(\'scolarite\');switchScolTab(\'impayes\')', isDir());
+  ajoute(roleIs('censeur') && canAccessPage('notes'), 'Valider les notes', 'nav(\'bulletins\')', true);
+  ajoute(roleIs('censeur') && canAccessPage('appel'), 'Faire le point sur les absences', 'nav(\'appel\');switchAppelTab(\'liste\')', false);
+  ajoute(roleIs('admin', 'censeur') && canAccessPage('discipline'), 'Traiter un incident', 'nav(\'discipline\')', false);
+  ajoute(canAccessPage('eleves'), 'Rechercher un élève', 'nav(\'eleves\');setTimeout(()=>g(\'el-q\')?.focus(),80)', false);
+  ajoute(roleIs('secretaire') && canAccessPage('parents'), 'Remettre un code parent', 'nav(\'parents\')', false);
+  return A;
+}
+function renderActionsRapides(){
+  const box = g('ed-actions'); if (!box) return;
+  const A = actionsRapides();
+  box.innerHTML = A.map(a => `<button type="button" class="btn ${a.principal ? 'btn-green' : 'btn-outline'}" onclick="${a.action}">${esc(a.libelle)}</button>`).join('');
+  box.hidden = !A.length;
+}
+
 /* ── Guide de démarrage ── */
+const GUIDE_REDUIT_KEY = 'kinta_guide_reduit';
+function basculerGuide(){ localStorage.setItem(GUIDE_REDUIT_KEY, localStorage.getItem(GUIDE_REDUIT_KEY) === '1' ? '0' : '1'); renderSetupGuide(); }
+const _baseRenderSetupGuide = renderSetupGuide;
+// Le guide sert à la direction ; il se réduit à sa barre de progression sans perdre l'avancement.
+window.renderSetupGuide = function(){
+  const guide = g('setup-guide'); if (!guide) return;
+  if (!isDir()){ guide.hidden = true; guide.style.display = 'none'; return; }
+  _baseRenderSetupGuide();
+  const reduit = localStorage.getItem(GUIDE_REDUIT_KEY) === '1';
+  guide.classList.toggle('reduit', reduit);
+  const b = g('setup-toggle'); if (b){ b.textContent = reduit ? 'Afficher' : 'Réduire'; b.setAttribute('aria-expanded', String(!reduit)); }
+};
 window.setupSteps = function(){
   const st = db.settings || {};
   return [

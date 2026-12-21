@@ -25,9 +25,9 @@ function reglages(id){
   try { const tout = JSON.parse(process.env.KINTA_PAIEMENT_EN_LIGNE || '{}'), code = id.slice(PUB.length); return Object.hasOwn(tout, code) ? tout[code] : {}; } catch (_) { return {}; }
 }
 const complet = (op, c) => !!c && OPERATEURS[op].champs.every(k => String(c[k] || '').trim());
-// L'école fictive (hors production) simule : aucun argent, aucun appel à un opérateur.
+// L'école fictive simule (hors production, ou sur un site d'essai COMPTES_DEMO=true) : aucun argent, aucun appel à un opérateur.
 const estFictive = id => !!etatEcole(id)?.reglagesEcole?.donneesFictives;
-const simulation = id => process.env.NODE_ENV !== 'production' && estFictive(id);
+const simulation = id => (process.env.NODE_ENV !== 'production' || process.env.COMPTES_DEMO === 'true') && estFictive(id);
 function disponibles(id){
   if (estFictive(id) && !simulation(id)) return [];
   const r = reglages(id), s = simulation(id);

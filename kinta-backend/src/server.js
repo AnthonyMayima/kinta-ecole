@@ -31,8 +31,9 @@ const apiLimiter  = rateLimit({ windowMs: 60*1000, max: 500, message: { error: '
 app.use('/assets', express.static(path.join(FRONTEND_ROOT, 'assets'), { maxAge: isProduction ? '1d' : 0 }));
 app.get('/manifest.webmanifest', (req, res) => res.sendFile(path.join(FRONTEND_ROOT, 'manifest.webmanifest')));
 app.get('/service-worker.js', (req, res) => res.sendFile(path.join(FRONTEND_ROOT, 'service-worker.js')));
-app.get(['/parents','/parents/'],(req,res)=>res.sendFile(path.join(FRONTEND_ROOT,'parents.html')));
-app.get(['/eleves','/eleves/'],(req,res)=>res.sendFile(path.join(FRONTEND_ROOT,'eleves.html')));
+// Kinta Famille : une seule application installable, deux espaces.
+app.get(['/app','/app/','/parents','/parents/','/eleves','/eleves/'],(req,res)=>res.sendFile(path.join(FRONTEND_ROOT,'app.html')));
+app.get('/app.webmanifest',(req,res)=>res.sendFile(path.join(FRONTEND_ROOT,'app.webmanifest')));
 app.get(['/kinta-admin','/kinta-admin/'],(req,res)=>res.sendFile(path.join(FRONTEND_ROOT,'kinta-admin','index.html')));
 app.use('/kinta-admin/assets',express.static(path.join(FRONTEND_ROOT,'kinta-admin')));
 

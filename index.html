@@ -107,6 +107,10 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       Tableau de bord
     </div>
+    <div class="sb-item" data-p="bureau" onclick="nav('bureau',this)">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      Mon bureau<span class="sb-badge" id="badge-bureau" hidden>0</span>
+    </div>
     <div class="sb-sec">Scolarité</div>
     <div class="sb-item" data-p="eleves" onclick="nav('eleves',this)">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -252,7 +256,7 @@
       </button>
       <div class="profile-wrap" id="profile-wrap">
         <button class="tb-user" type="button" id="profile-button" onclick="toggleProfileMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
-          <div style="text-align:right"><div class="tb-uname" id="tb-uname">Gérant</div><div class="tb-ushop" id="tb-shop">Boutique</div></div>
+          <div style="text-align:right"><div class="tb-uname" id="tb-uname"></div><div class="tb-ushop" id="tb-shop"></div></div>
           <div class="tb-ua" id="tb-ua">G</div>
           <svg class="tb-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
@@ -270,6 +274,7 @@
 
     <!-- ═══ DASHBOARD ═══ -->
     <div class="page on" id="page-dashboard">
+      <nav class="ec-actions" id="ed-actions" aria-label="Actions rapides"></nav>
       <section class="setup-guide" id="setup-guide" aria-labelledby="setup-guide-title">
         <div class="setup-guide-head">
           <div>
@@ -277,7 +282,7 @@
             <h2 id="setup-guide-title">Préparons votre école ensemble</h2>
             <p id="setup-guide-message">Suivez ces étapes dans l’ordre. Kinta valide automatiquement votre progression.</p>
           </div>
-          <div class="setup-score"><strong id="setup-percent">0%</strong><span id="setup-count">0 sur 4 étapes</span></div>
+          <div class="setup-score"><strong id="setup-percent">0%</strong><span id="setup-count">0 sur 4 étapes</span><button type="button" class="btn btn-outline btn-xs" id="setup-toggle" onclick="basculerGuide()" aria-expanded="true">Réduire</button></div>
         </div>
         <div class="setup-progress" aria-hidden="true"><span id="setup-progress-bar"></span></div>
         <div class="setup-list" id="setup-list"></div>
@@ -625,7 +630,7 @@
       <div class="search-bar">
         <div class="search-box"><svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-in" id="el-q" placeholder="Nom, prénom, matricule, téléphone du parent..." oninput="renderEleves()"/></div>
         <select class="fi" style="width:160px" id="el-classe" onchange="renderEleves()"></select>
-        <select class="fi" style="width:130px" id="el-statut" onchange="renderEleves()"><option value="Inscrit">Inscrits</option><option value="">Tous les statuts</option><option>Transféré</option><option>Abandon</option><option>Exclu</option></select>
+        <select class="fi" style="width:130px" id="el-statut" onchange="renderEleves()"><option value="Inscrit">Inscrits</option><option>En attente</option><option value="">Tous les statuts</option><option>Transféré</option><option>Abandon</option><option>Exclu</option><option>Sorti</option><option>Refusé</option></select>
         <button class="btn btn-outline ec-fin" onclick="openImportEleves()"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> Importer d'Excel</button>
         <button class="btn btn-green ec-inscrire" onclick="openInscription()">+ Inscrire un élève</button>
       </div>
@@ -705,24 +710,25 @@
         <div class="card">
           <div class="card-title" style="margin-bottom:12px">Année scolaire</div>
           <div class="frow ec-frow">
-            <div class="fg"><label class="fl">Année</label><input class="fi" id="an-id" placeholder="2026-2027"/></div>
-            <div class="fg"><label class="fl">Rentrée</label><input class="fi" type="date" id="an-debut"/></div>
-            <div class="fg"><label class="fl">Fin des cours</label><input class="fi" type="date" id="an-fin"/></div>
-            <div class="fg"><label class="fl">Nombre de mois d'écolage</label><input class="fi" type="number" min="1" max="12" id="an-mois"/></div>
-            <div class="fg"><label class="fl">Date limite de paiement (jour du mois)</label><input class="fi" type="number" min="1" max="28" id="an-jour"/></div>
+            <div class="fg"><label class="fl" for="an-id">Année</label><input class="fi" id="an-id" placeholder="2026-2027"/></div>
+            <div class="fg"><label class="fl" for="an-debut">Rentrée</label><input class="fi" type="date" id="an-debut"/></div>
+            <div class="fg"><label class="fl" for="an-fin">Fin des cours</label><input class="fi" type="date" id="an-fin"/></div>
+            <div class="fg"><label class="fl" for="an-mois">Nombre de mois d'écolage</label><input class="fi" type="number" min="1" max="12" id="an-mois"/></div>
+            <div class="fg"><label class="fl" for="an-jour">Date limite de paiement (jour du mois)</label><input class="fi" type="number" min="1" max="28" id="an-jour"/></div>
           </div>
           <div class="sec-subtitle">Trimestres</div>
           <div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Trimestre</th><th>Début</th><th>Fin</th><th>Début des compositions</th></tr></thead><tbody id="an-trimestres"></tbody></table></div>
           <div class="sec-subtitle">Réglages de l'école</div>
           <div class="frow ec-frow">
-            <div class="fg"><label class="fl">Préfixe des matricules</label><input class="fi" id="rg-prefixe" placeholder="Ex. LAU (laisser vide : E26-0001)"/></div>
-            <div class="fg"><label class="fl">Calcul de la moyenne d'une matière (bulletins, étape 2)</label><select class="fs" id="rg-moyenne"><option value="50-50">50 % devoirs, 50 % composition</option><option value="1-2">1/3 devoirs, 2/3 composition</option><option value="toutes">Moyenne de toutes les notes</option></select></div>
+            <div class="fg"><label class="fl" for="rg-prefixe">Préfixe des matricules</label><input class="fi" id="rg-prefixe" placeholder="Ex. LAU (laisser vide : E26-0001)"/></div>
+            <div class="fg"><label class="fl" for="rg-fin-ins">Fin de la période d'inscription</label><input class="fi" type="date" id="rg-fin-ins"/><div class="sec-sub">Après cette date, une inscription faite par le secrétariat attend l'accord du directeur.</div></div>
+            <div class="fg"><label class="fl" for="rg-moyenne">Calcul de la moyenne d'une matière (bulletins, étape 2)</label><select class="fs" id="rg-moyenne"><option value="50-50">50 % devoirs, 50 % composition</option><option value="1-2">1/3 devoirs, 2/3 composition</option><option value="toutes">Moyenne de toutes les notes</option></select></div>
           </div>
           <label class="sec-check"><input type="checkbox" id="rg-bloquer"/> Bloquer l'impression du bulletin des élèves en retard de paiement (la direction peut accorder une dérogation dans la fiche de l'élève)</label>
           <div class="sec-subtitle">Messages aux parents <span>{parent}, {eleve}, {classe}, {ecole}, {montant}, {details}, {date} sont remplacés automatiquement</span></div>
-          <div class="fg"><label class="fl">Rappel de paiement</label><textarea class="fi" rows="3" id="rg-msg-rappel"></textarea></div>
-          <div class="fg"><label class="fl">Absence</label><textarea class="fi" rows="2" id="rg-msg-absence"></textarea></div>
-          <div class="fg"><label class="fl">Convocation</label><textarea class="fi" rows="2" id="rg-msg-convocation"></textarea></div>
+          <div class="fg"><label class="fl" for="rg-msg-rappel">Rappel de paiement</label><textarea class="fi" rows="3" id="rg-msg-rappel"></textarea></div>
+          <div class="fg"><label class="fl" for="rg-msg-absence">Absence</label><textarea class="fi" rows="2" id="rg-msg-absence"></textarea></div>
+          <div class="fg"><label class="fl" for="rg-msg-convocation">Convocation</label><textarea class="fi" rows="2" id="rg-msg-convocation"></textarea></div>
           <div class="modal-ftr" style="border:0;padding-top:4px"><button class="btn btn-green" onclick="saveAnnee()">Enregistrer</button></div>
         </div>
       </div>
@@ -732,9 +738,9 @@
     <!-- ═══ NOTES ═══ -->
     <div class="page" id="page-notes">
       <div class="ec-filters">
-        <div class="fg"><label class="fl">Classe</label><select class="fs" id="nt-classe" onchange="renderNotes(true)"></select></div>
-        <div class="fg"><label class="fl">Matière</label><select class="fs" id="nt-matiere" onchange="renderNotes()"></select></div>
-        <div class="fg"><label class="fl">Trimestre</label><select class="fs" id="nt-tri" onchange="renderNotes()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div>
+        <div class="fg"><label class="fl" for="nt-classe">Classe</label><select class="fs" id="nt-classe" onchange="renderNotes(true)"></select></div>
+        <div class="fg"><label class="fl" for="nt-matiere">Matière</label><select class="fs" id="nt-matiere" onchange="renderNotes()"></select></div>
+        <div class="fg"><label class="fl" for="nt-tri">Trimestre</label><select class="fs" id="nt-tri" onchange="renderNotes()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div>
         <div class="fg ec-filters-btn"><button class="btn btn-green" id="nt-new" onclick="openEvaluation()">+ Nouvelle évaluation</button></div>
       </div>
       <div id="nt-demandes"></div><div id="nt-etat"></div>
@@ -746,22 +752,43 @@
     <div class="page" id="page-bulletins">
       <div class="period-tabs" style="margin-bottom:14px">
         <button class="ptab on" id="bu-tab-conseil" onclick="switchBullTab('conseil')">Conseils de classe &amp; bulletins</button>
+        <button class="ptab" id="bu-tab-mois" onclick="switchBullTab('mois')">Bulletins du mois</button>
         <button class="ptab" id="bu-tab-examens" onclick="switchBullTab('examens')">Examens (CEPE, BEPC, BAC)</button>
         <button class="ptab ec-dir" id="bu-tab-passage" onclick="switchBullTab('passage')">Fin d'année &amp; passage</button>
       </div>
       <div id="bu-pane-conseil">
         <div class="ec-filters">
-          <div class="fg"><label class="fl">Classe</label><select class="fs" id="bu-classe" onchange="renderConseil()"></select></div>
-          <div class="fg"><label class="fl">Période</label><select class="fs" id="bu-tri" onchange="renderConseil()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option><option value="AN">Année (moyenne annuelle)</option></select></div>
+          <div class="fg"><label class="fl" for="bu-classe">Classe</label><select class="fs" id="bu-classe" onchange="renderConseil()"></select></div>
+          <div class="fg"><label class="fl" for="bu-tri">Période</label><select class="fs" id="bu-tri" onchange="renderConseil()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option><option value="AN">Année (moyenne annuelle)</option></select></div>
           <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerBulletinsClasse()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Bulletins de la classe</button><button class="btn btn-outline" onclick="imprimerPV()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Procès-verbal</button></div>
         </div>
         <div id="bu-demandes"></div><div id="bu-etat"></div>
         <div class="card"><div class="tbl-wrap"><table><thead id="bu-head"></thead><tbody id="t-conseil"></tbody></table></div>
           <div class="modal-ftr ec-peda-edit" style="border:0" id="bu-actions"></div></div>
       </div>
+      <div id="bu-pane-mois" style="display:none">
+        <div class="ec-filters">
+          <div class="fg"><label class="fl" for="bm-classe">Classe</label><select class="fs" id="bm-classe" onchange="renderMensuel()"></select></div>
+          <div class="fg"><label class="fl" for="bm-mois">Mois de la composition</label><select class="fs" id="bm-mois" onchange="renderMensuel()"></select></div>
+          <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerBulletinsMois()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Bulletins de la classe</button></div>
+        </div>
+        <div id="bm-etat"></div>
+        <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Rang</th><th>Élève</th><th>Moyenne du mois</th><th>Observation</th><th></th></tr></thead><tbody id="t-mensuel"></tbody></table></div>
+          <div id="bm-actions"><div class="modal-ftr ec-peda-edit" style="border:0"><button class="btn btn-outline" onclick="enregistrerMois(false)">Enregistrer les observations</button><button class="btn btn-green" id="bm-publier" onclick="enregistrerMois(true)">Publier aux familles</button></div></div></div>
+      </div>
       <div id="bu-pane-examens" style="display:none">
+        <div class="ec-filters">
+          <div class="fg"><label class="fl" for="ex-annee">Année scolaire</label><select class="fs" id="ex-annee" onchange="renderExamens()"></select></div>
+          <div class="fg"><label class="fl" for="ex-examen">Examen</label><select class="fs" id="ex-examen" onchange="renderExamens()"></select></div>
+          <div class="fg"><label class="fl" for="ex-classe">Classe</label><select class="fs" id="ex-classe" onchange="renderExamens()"></select></div>
+          <div class="fg"><label class="fl" for="ex-sexe">Filles / garçons</label><select class="fs" id="ex-sexe" onchange="renderExamens()"><option value="">Tous</option><option value="F">Filles</option><option value="M">Garçons</option></select></div>
+          <div class="fg"><label class="fl" for="ex-resultat">Résultat</label><select class="fs" id="ex-resultat" onchange="renderExamens()"><option value="">Tous</option><option value="sans">Pas encore saisi</option><option>Admis</option><option>Ajourné</option><option>Absent</option></select></div>
+          <div class="fg"><label class="fl" for="ex-moyenne">Moyenne annuelle</label><select class="fs" id="ex-moyenne" onchange="renderExamens()"><option value="">Toutes</option><option value="oui">10 et plus</option><option value="non">Moins de 10</option></select></div>
+          <div class="fg"><label class="fl" for="ex-q">Nom ou matricule</label><input class="fi" id="ex-q" oninput="renderExamens()"/></div>
+          <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="effacerFiltresExamens()">Effacer les filtres</button></div>
+        </div>
         <div class="ec-totals" id="ex-totaux"></div>
-        <div class="card"><div class="card-hdr"><div class="card-title">Candidats et résultats</div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Liste des candidats</button><button class="btn btn-green btn-sm ec-peda-edit" onclick="saveExamens()">Enregistrer les résultats</button></div></div>
+        <div class="card"><div class="card-hdr"><div><div class="card-title">Candidats et résultats</div><div class="sec-sub" id="ex-nb"></div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Liste des candidats</button><button class="btn btn-green btn-sm ec-peda-edit" id="ex-save" onclick="saveExamens()">Enregistrer les résultats</button></div></div>
           <div class="tbl-wrap"><table><thead><tr><th>Examen</th><th>Classe</th><th>Élève</th><th>Né(e) le</th><th>Moyenne annuelle</th><th>Résultat</th><th>Mention</th></tr></thead><tbody id="t-examens"></tbody></table></div></div>
       </div>
       <div id="bu-pane-passage" style="display:none">
@@ -782,14 +809,14 @@
         <button class="ptab" id="pg-tab-matieres" onclick="switchProgTab('matieres')">Liste des matières</button>
       </div>
       <div id="pg-pane-coef">
-        <div class="ec-filters"><div class="fg"><label class="fl">Niveau (et série au lycée)</label><select class="fs" id="pg-cle" onchange="renderProgramme()"></select></div>
+        <div class="ec-filters"><div class="fg"><label class="fl" for="pg-cle">Niveau (et série au lycée)</label><select class="fs" id="pg-cle" onchange="renderProgramme()"></select></div>
           <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="reinitProgramme()">Remettre le programme proposé</button><button class="btn btn-green" onclick="saveProgramme()">Enregistrer</button></div></div>
         <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span>Programme et coefficients proposés d'après l'organisation habituelle des écoles congolaises : vérifiez-les et adaptez-les à votre école.</span></div>
         <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Matière</th><th>Coefficient</th><th></th></tr></thead><tbody id="t-programme"></tbody></table></div>
           <button class="btn btn-outline btn-sm" onclick="addProgrammeRow()" style="margin-top:8px">+ Ajouter une matière</button><div class="sec-sub" id="pg-total" style="margin-top:8px"></div></div>
       </div>
       <div id="pg-pane-profs" style="display:none">
-        <div class="ec-filters"><div class="fg"><label class="fl">Classe</label><select class="fs" id="af-classe" onchange="renderAffectations()"></select></div><div class="fg ec-filters-btn"><button class="btn btn-green" onclick="saveAffectations()">Enregistrer</button></div></div>
+        <div class="ec-filters"><div class="fg"><label class="fl" for="af-classe">Classe</label><select class="fs" id="af-classe" onchange="renderAffectations()"></select></div><div class="fg ec-filters-btn"><button class="btn btn-green" onclick="saveAffectations()">Enregistrer</button></div></div>
         <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span>Les professeurs sont les comptes de rôle « Professeur » créés dans Paramètres → Utilisateurs. Un professeur ne voit et ne note que les classes et matières qui lui sont attribuées.</span></div>
         <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Matière</th><th>Coef.</th><th>Professeur</th></tr></thead><tbody id="t-affectations"></tbody></table></div></div>
         <div class="card" style="margin-top:12px"><div class="card-title" style="margin-bottom:8px">Service de chaque professeur</div><div id="af-resume"></div></div>
@@ -808,12 +835,12 @@
       </div>
       <div id="ap-pane-appel">
         <div class="ec-filters">
-          <div class="fg"><label class="fl">Classe</label><select class="fs" id="ap-classe" onchange="renderAppel()"></select></div>
-          <div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="ap-date" onchange="renderAppel()"/></div>
-          <div class="fg"><label class="fl">Séance</label><select class="fs" id="ap-seance" onchange="renderAppel()"></select></div>
+          <div class="fg"><label class="fl" for="ap-classe">Classe</label><select class="fs" id="ap-classe" onchange="renderAppel()"></select></div>
+          <div class="fg"><label class="fl" for="ap-date">Date</label><input class="fi" type="date" id="ap-date" onchange="renderAppel()"/></div>
+          <div class="fg"><label class="fl" for="ap-seance">Séance</label><select class="fs" id="ap-seance" onchange="renderAppel()"></select></div>
         </div>
         <div id="ap-info"></div>
-        <div class="card"><div class="ap-list" id="ap-list"></div><div class="ap-foot"><span id="ap-compte"></span><button class="btn btn-green" onclick="saveAppel()">Enregistrer l'appel</button></div></div>
+        <div class="card"><div class="ap-list" id="ap-list"></div><div class="ap-foot"><span id="ap-compte" aria-live="polite"></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="toutLeMondePresent()">Tout le monde présent</button><button class="btn btn-green" onclick="saveAppel()">Enregistrer l'appel</button></div></div></div>
         <div id="ap-apres"></div>
       </div>
       <div id="ap-pane-liste" style="display:none">
@@ -849,12 +876,12 @@
     <!-- ═══ EMPLOI DU TEMPS ═══ -->
     <div class="page" id="page-edt">
       <div class="ec-filters">
-        <div class="fg" id="edt-fa"><label class="fl">Année scolaire</label><select class="fs" id="edt-annee" onchange="renderEDT()"></select></div>
-        <div class="fg"><label class="fl">Afficher</label><select class="fs" id="edt-vue" onchange="renderEDT(true)"><option value="classe">Par classe</option><option value="prof">Par professeur</option></select></div>
+        <div class="fg" id="edt-fa"><label class="fl" for="edt-annee">Année scolaire</label><select class="fs" id="edt-annee" onchange="renderEDT()"></select></div>
+        <div class="fg"><label class="fl" for="edt-vue">Afficher</label><select class="fs" id="edt-vue" onchange="renderEDT(true)"><option value="classe">Par classe</option><option value="prof">Par professeur</option></select></div>
         <div class="fg"><label class="fl" id="edt-cible-lbl">Classe</label><select class="fs" id="edt-cible" onchange="renderEDT()"></select></div>
-        <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerEDT()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer</button><button class="btn btn-outline ec-vs-edit" onclick="openCreneaux()">Horaires des séances</button></div>
+        <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerEDT()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer</button><button class="btn btn-outline ec-vs-edit" onclick="openCreneaux()">Horaires des séances</button><button class="btn btn-green ec-vs-edit" onclick="openCoursLibre()">+ Ajouter un cours</button></div>
       </div>
-      <div class="alert-box ab-blue ec-vs-edit" style="margin-bottom:12px"><span>ℹ</span><span>Cliquez sur une case pour y placer un cours. Kinta signale un professeur, une salle ou une classe déjà occupés au même moment.</span></div>
+      <div class="alert-box ab-blue ec-vs-edit" style="margin-bottom:12px"><span>ℹ</span><span><strong>Le directeur et le censeur général attribuent et modifient les heures.</strong> Les autres personnes consultent seulement. Touchez une case pour y placer, changer ou retirer un cours, ou utilisez « + Ajouter un cours » pour choisir le jour, l'heure et le professeur. « Horaires des séances » change les heures de début et de fin. Kinta signale un professeur, une salle ou une classe déjà occupés.</span></div>
       <div class="card"><div class="tbl-wrap" id="edt-grid"></div></div>
     </div>
 
@@ -867,13 +894,13 @@
         <button class="ptab" id="py-tab-reglages" onclick="switchPaieTab('reglages')">Taux CNSS et impôt</button>
       </div>
       <div id="py-pane-paie">
-        <div class="ec-filters"><div class="fg"><label class="fl">Mois</label><input class="fi" type="month" id="py-mois" onchange="renderPaie()"/></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerEtatPaie()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> État de paie</button><button class="btn btn-green" onclick="payerTout()">Payer tous les salaires restants</button></div></div>
+        <div class="ec-filters"><div class="fg"><label class="fl" for="py-mois">Mois</label><input class="fi" type="month" id="py-mois" onchange="renderPaie()"/></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerEtatPaie()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> État de paie</button><button class="btn btn-green" onclick="payerTout()">Payer tous les salaires restants</button></div></div>
         <div id="py-alerte"></div>
         <div class="ec-totals" id="py-totaux"></div>
         <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Employé</th><th>Salaire de base</th><th>Primes</th><th>Brut</th><th>CNSS</th><th>Impôt (ITS)</th><th>Avances</th><th>Net à payer</th><th>Absences du mois</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="t-paie"></tbody></table></div></div>
       </div>
       <div id="py-pane-presences" style="display:none">
-        <div class="ec-filters"><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="pp-date" onchange="renderPresences()"/></div><div class="fg ec-filters-btn"><button class="btn btn-green" onclick="savePresences()">Enregistrer</button></div></div>
+        <div class="ec-filters"><div class="fg"><label class="fl" for="pp-date">Date</label><input class="fi" type="date" id="pp-date" onchange="renderPresences()"/></div><div class="fg ec-filters-btn"><button class="btn btn-green" onclick="savePresences()">Enregistrer</button></div></div>
         <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Employé</th><th>Poste</th><th>Statut</th><th>Motif</th><th>Ce mois-ci</th></tr></thead><tbody id="t-presences"></tbody></table></div></div>
       </div>
       <div id="py-pane-avances" style="display:none">
@@ -884,10 +911,10 @@
         <div class="card">
           <div class="alert-box ab-amber" style="margin-bottom:12px"><span>⚠</span><span>Ces taux sont proposés à titre indicatif. Faites-les vérifier par un comptable ou auprès de la CNSS et des impôts avant de payer de vrais salaires, puis cochez la case ci-dessous.</span></div>
           <div class="frow ec-frow">
-            <div class="fg"><label class="fl">CNSS salarié (%)</label><input class="fi" type="number" step="0.01" id="rp-cnss"/></div>
-            <div class="fg"><label class="fl">Plafond mensuel CNSS (FCFA)</label><input class="fi" type="number" id="rp-plafond"/></div>
-            <div class="fg"><label class="fl">Charges patronales (%)</label><input class="fi" type="number" step="0.01" id="rp-employeur"/></div>
-            <div class="fg"><label class="fl">Abattement avant impôt (%)</label><input class="fi" type="number" step="0.01" id="rp-abattement"/></div>
+            <div class="fg"><label class="fl" for="rp-cnss">CNSS salarié (%)</label><input class="fi" type="number" step="0.01" id="rp-cnss"/></div>
+            <div class="fg"><label class="fl" for="rp-plafond">Plafond mensuel CNSS (FCFA)</label><input class="fi" type="number" id="rp-plafond"/></div>
+            <div class="fg"><label class="fl" for="rp-employeur">Charges patronales (%)</label><input class="fi" type="number" step="0.01" id="rp-employeur"/></div>
+            <div class="fg"><label class="fl" for="rp-abattement">Abattement avant impôt (%)</label><input class="fi" type="number" step="0.01" id="rp-abattement"/></div>
           </div>
           <div class="sec-subtitle">Barème annuel de l'impôt sur les salaires (ITS)</div>
           <div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Revenu imposable annuel jusqu'à (FCFA, vide = au-delà)</th><th>Taux (%)</th></tr></thead><tbody id="rp-tranches"></tbody></table></div>
@@ -900,7 +927,7 @@
     <!-- ═══ STATISTIQUES ═══ -->
     <div class="page" id="page-stats">
       <div class="period-tabs" style="margin-bottom:12px" id="st-tabs"></div>
-      <div class="ec-filters"><div class="fg" id="st-fa"><label class="fl">Année scolaire</label><select class="fs" id="st-annee" onchange="renderStats()"></select></div><div class="fg" id="st-ft"><label class="fl">Trimestre</label><select class="fs" id="st-tri" onchange="renderStats()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerStats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer le rapport complet</button></div></div>
+      <div class="ec-filters"><div class="fg" id="st-fa"><label class="fl" for="st-annee">Année scolaire</label><select class="fs" id="st-annee" onchange="renderStats()"></select></div><div class="fg" id="st-ft"><label class="fl" for="st-tri">Trimestre</label><select class="fs" id="st-tri" onchange="renderStats()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerStats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer le rapport complet</button></div></div>
       <div id="st-body"></div>
     </div>
 
@@ -925,7 +952,7 @@
     <div class="page" id="page-communication">
       <div class="period-tabs" style="margin-bottom:14px">
         <button class="ptab on" id="cm-tab-convocations" onclick="switchComTab('convocations')">Convocations</button>
-        <button class="ptab" id="cm-tab-notifications" onclick="switchComTab('notifications')">Notifications</button>
+        <button class="ptab" id="cm-tab-notifications" onclick="switchComTab('notifications')">Communications</button>
         <button class="ptab" id="cm-tab-demandes" onclick="switchComTab('demandes')">Demandes des familles<span id="cm-nb"></span></button>
       </div>
       <div id="cm-pane-convocations">
@@ -939,11 +966,17 @@
         <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Rendez-vous</th><th>Convoqué</th><th>Élève</th><th>Motif</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="t-convocations"></tbody></table></div><div id="t-convocations-pager"></div></div>
       </div>
       <div id="cm-pane-notifications" style="display:none">
-        <div class="card"><div class="card-hdr"><div class="card-title">Notifications envoyées</div><button class="btn btn-green btn-sm" onclick="openNotification()">+ Nouvelle notification</button></div><div class="sec-sub" style="margin-bottom:8px">Elles apparaissent dans l'espace parents et l'espace élève, selon les destinataires choisis. Pour un seul élève, ouvrez sa fiche puis « Notifier ».</div><div id="cm-notifs"></div></div>
+        <div class="card"><div class="card-hdr"><div class="card-title">Communications envoyées</div><button class="btn btn-green btn-sm" onclick="openNotification()">+ Nouvelle communication</button></div><div class="sec-sub" style="margin-bottom:8px">Un texte, un PDF ou les deux, pour toute l'école ou certaines classes. Les parents, les élèves et les professeurs choisis les reçoivent dans leur espace. Pour un seul élève, ouvrez sa fiche puis « Notifier ».</div><div id="cm-notifs"></div></div>
       </div>
       <div id="cm-pane-demandes" style="display:none">
         <div class="card"><div class="card-hdr"><div class="card-title">Messages, justificatifs et réponses des parents</div><select class="fi" style="width:160px" id="dm-filtre" onchange="renderDemandes()"><option value="">Toutes</option><option value="Nouveau">À traiter</option><option value="Traité">Traitées</option></select></div><div id="cm-demandes"></div></div>
       </div>
+    </div>
+
+    <!-- ═══ MON BUREAU ═══ -->
+    <div class="page" id="page-bureau">
+      <div class="period-tabs" style="margin-bottom:14px" id="bx-tabs"></div>
+      <div id="bx-body"></div>
     </div>
 
     <!-- ═══ ESPACE DU PROFESSEUR ═══ -->
@@ -953,21 +986,23 @@
         <button class="ptab on" id="pr-tab-accueil" onclick="switchProfTab('accueil')">Ma semaine</button>
         <button class="ptab" id="pr-tab-ressources" onclick="switchProfTab('ressources')">Cours &amp; devoirs</button>
         <button class="ptab" id="pr-tab-cahier" onclick="switchProfTab('cahier')">Cahier de textes</button>
+        <button class="ptab" id="pr-tab-suivi" onclick="switchProfTab('suivi')">Élèves à suivre</button>
         <button class="ptab" id="pr-tab-classes" onclick="switchProfTab('classes')">Suivi de mes classes</button>
       </div>
       <div id="pr-pane-accueil"></div>
       <div id="pr-pane-ressources" style="display:none"><div class="card"><div class="card-hdr"><div class="card-title">Documents pour mes élèves</div><div style="display:flex;gap:8px"><select class="fi" style="width:160px" id="re-type" onchange="renderRessources()"></select><button class="btn btn-green btn-sm" onclick="openRessource()">+ Publier</button></div></div><div class="sec-sub" style="margin-bottom:6px">Cours, livres, devoirs, exercices, fascicules… Seuls les élèves des classes choisies (et leurs parents) les voient.</div><div id="re-liste"></div></div></div>
       <div id="pr-pane-cahier" style="display:none"><div class="card"><div class="card-hdr"><div class="card-title">Cahier de textes</div><div style="display:flex;gap:8px"><select class="fi" style="width:170px" id="ct-classe" onchange="renderCahier()"></select><button class="btn btn-green btn-sm" onclick="openCahier()">+ Noter une séance</button></div></div><div id="ct-liste"></div></div></div>
-      <div id="pr-pane-classes" style="display:none"><div class="ec-filters"><div class="fg"><label class="fl">Trimestre</label><select class="fs" id="pc-tri" onchange="renderProfClasses()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div></div><div class="ec-stats-grid" id="pc-liste"></div></div>
+      <div id="pr-pane-suivi" style="display:none"></div>
+      <div id="pr-pane-classes" style="display:none"><div class="ec-filters"><div class="fg"><label class="fl" for="pc-tri">Trimestre</label><select class="fs" id="pc-tri" onchange="renderProfClasses()"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select></div></div><div class="ec-stats-grid" id="pc-liste"></div></div>
     </div>
 
     <!-- ═══ ESPACE PARENTS ═══ -->
     <div class="page" id="page-parents">
       <div class="card ec-dir">
-        <div class="card-hdr"><div class="card-title">Espace des familles</div><a class="btn btn-outline btn-sm" href="/parents" target="_blank" rel="noopener">Ouvrir l'espace parents</a></div>
+        <div class="card-hdr"><div class="card-title">Espace des familles</div><a class="btn btn-outline btn-sm" href="/parents" target="_blank" rel="noopener">Ouvrir l'application</a></div>
         <div class="frow ec-frow">
           <div class="fg"><label class="fl">Code de l'école (donné aux parents)</label><div class="sec-inline"><input class="fi" id="ep-code" placeholder="Ex. LAU26" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')"/><button class="btn btn-outline btn-sm" onclick="genererCodeEcole()">Générer</button></div></div>
-          <div class="fg"><label class="fl">Adresse du serveur en ligne</label><input class="fi" id="ep-url" placeholder="https://mon-ecole.onrender.com"/></div>
+          <div class="fg"><label class="fl" for="ep-url">Adresse du serveur en ligne</label><input class="fi" id="ep-url" placeholder="https://mon-ecole.onrender.com"/></div>
           <div class="fg"><label class="fl">Clé de synchronisation</label><div class="sec-inline"><input class="fi" id="ep-cle"/><button class="btn btn-outline btn-sm" onclick="genererCle()">Générer</button></div></div>
         </div>
         <div class="sec-sub" style="margin-bottom:10px">Sur le Wi-Fi de l'école, les familles utilisent l'adresse de cet ordinateur suivie de <strong>/parents</strong> ou <strong>/eleves</strong>. Pour qu'elles aient le même espace depuis chez elles (notes, messages, justificatifs, devoirs, paiement), mettez Kinta École en ligne avec la variable <code>ALLOW_PARENTS_SYNC=true</code> (voir README.md). Quand il a internet, cet ordinateur échange avec le serveur en ligne toutes les 3 minutes.</div>
@@ -975,14 +1010,16 @@
       </div>
       <div class="search-bar" style="margin-top:12px">
         <div class="search-box"><svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-in" id="ep-q" placeholder="Parent, téléphone, élève..." oninput="renderParents()"/></div>
-        <select class="fi" style="width:170px" id="ep-filtre" onchange="renderParents()"><option value="">Toutes les familles</option><option value="sans">Sans code</option><option value="avec">Avec code</option></select>
+        <select class="fi" style="width:180px" id="ep-vue" aria-label="Liste à afficher" onchange="renderParents()"><option value="familles">Liste des familles</option><option value="eleves">Liste des élèves</option></select>
+        <select class="fi" style="width:170px" id="ep-classe" aria-label="Classe" onchange="renderParents()"></select>
+        <select class="fi" style="width:170px" id="ep-filtre" aria-label="Code d'accès" onchange="renderParents()"><option value="">Avec ou sans code</option><option value="sans">Sans code</option><option value="avec">Avec code</option></select>
         <button class="btn btn-outline" onclick="genererTousCodes()">Créer les codes manquants</button>
         <button class="btn btn-green" onclick="imprimerCodes()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer les codes</button>
       </div>
-      <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Parent</th><th>Téléphone</th><th>Enfants</th><th>Code d'accès</th><th>Actions</th></tr></thead><tbody id="t-parents"></tbody></table></div><div id="t-parents-pager"></div></div>
+      <div class="card"><div class="tbl-wrap"><div class="sec-sub" id="ep-nb" style="margin-bottom:6px"></div><table><thead id="t-parents-tete"></thead><tbody id="t-parents"></tbody></table></div><div id="t-parents-pager"></div></div>
       <div class="card" style="margin-top:12px"><div class="card-hdr"><div class="card-title">Accès des élèves</div><a class="btn btn-outline btn-sm" href="/eleves" target="_blank" rel="noopener">Ouvrir l'espace élève</a></div>
-        <div class="sec-sub" style="margin-bottom:10px">Chaque élève se connecte avec le code de l'école, son matricule et son code : notes, cours à télécharger, devoirs, emploi du temps.</div>
-        <div class="ec-filters" style="margin-bottom:6px"><div class="fg"><label class="fl">Classe</label><select class="fs" id="ce-classe" onchange="renderCodesEleves()"></select></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="genererCodesClasse()">Créer les codes manquants</button><button class="btn btn-green" onclick="imprimerCodesEleves()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer les codes</button></div></div><div class="sec-sub" id="ce-etat"></div></div>
+        <div class="sec-sub" style="margin-bottom:10px"><strong>Ouvert de la 4e à la Terminale.</strong> Chaque élève se connecte avec le code de l'école, son matricule et son code : notes, cours à télécharger, devoirs, emploi du temps.</div>
+        <div class="ec-filters" style="margin-bottom:6px"><div class="fg"><label class="fl" for="ce-classe">Classe</label><select class="fs" id="ce-classe" onchange="renderCodesEleves()"></select></div><div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="genererCodesClasse()">Créer les codes manquants</button><button class="btn btn-green" onclick="imprimerCodesEleves()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer les codes</button></div></div><div class="sec-sub" id="ce-etat"></div></div>
     </div>
 
     <!-- ═══ PRODUITS & STOCK ═══ -->
@@ -1070,7 +1107,7 @@
       </div>
 
       <!-- 4 KPIs -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+      <div class="tr-grid4">
         <div class="card card-sm">
           <div style="display:flex;align-items:flex-start;gap:12px">
             <div style="width:40px;height:40px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
@@ -1122,7 +1159,7 @@
       </div>
 
       <!-- Actions rapides -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+      <div class="tr-grid4">
         <div onclick="openTreasuryOperation('in')" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''">
           <div style="width:38px;height:38px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="8" y2="15"/></svg></div>
           <div><div style="font-size:13px;font-weight:600;color:#0f172a">Encaisser</div><div style="font-size:11.5px;color:#64748b">Ajouter une entrée</div></div>
@@ -1545,7 +1582,7 @@
     <div class="modal-overlay messenger-overlay" id="m-messagerie">
       <div class="messenger-shell messenger-modal">
         <aside class="messenger-contacts">
-          <div class="messenger-contact-head"><div><strong>Discussions</strong><span>Équipe de la boutique</span></div><button type="button" onclick="loadMessenger(true)" title="Actualiser"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
+          <div class="messenger-contact-head"><div><strong>Discussions</strong><span>Équipe de l'école</span></div><button type="button" onclick="loadMessenger(true)" title="Actualiser"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
           <button class="messenger-contact on" id="msg-contact-general" type="button" onclick="selectMessageContact('general',this)"><span class="messenger-avatar general">#</span><span><strong>Canal général</strong><small>Toute l’équipe</small></span><b id="msg-unread-general"></b></button>
           <div class="messenger-contact-label">MESSAGES PRIVÉS</div>
           <div id="msg-contact-list"><div class="messenger-loading">Chargement…</div></div>
@@ -1615,11 +1652,11 @@
     <div class="page" id="page-parametres">
       <div class="g2">
         <div class="card">
-          <div class="card-title" style="margin-bottom:16px">Informations boutique</div>
+          <div class="card-title" style="margin-bottom:16px">Informations de l'école</div>
 
           <!-- Logo upload zone -->
           <div class="fg">
-            <label class="fl">Logo de la société (PNG, JPG — apparaît sur tous les exports)</label>
+            <label class="fl">Logo de l'école (PNG, JPG — apparaît sur les reçus, bulletins et documents)</label>
             <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
               <div id="logo-preview-wrap" style="width:80px;height:80px;border:2px dashed #e2e8f0;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;flex-shrink:0;cursor:pointer" onclick="g('logo-file').click()">
                 <img id="logo-preview" src="" alt="" style="display:none;width:100%;height:100%;object-fit:contain"/>
@@ -1637,20 +1674,20 @@
             </div>
           </div>
 
-          <div class="fg"><label class="fl">Nom de la société *</label><input class="fi" id="p-nom" placeholder="ex: Boutique Poto-Poto SARL"/></div>
-          <div class="fg"><label class="fl">Slogan / Activité</label><input class="fi" id="p-slogan" placeholder="ex: Commerce général &amp; alimentation"/></div>
-          <div class="fg"><label class="fl">Adresse</label><input class="fi" id="p-adresse" placeholder="Quartier, Ville, Pays"/></div>
-          <div class="frow"><div class="fg"><label class="fl">Téléphone</label><input class="fi" id="p-tel" placeholder="+242 06 XXX XX XX"/></div><div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="p-email"/></div></div>
-          <div class="frow"><div class="fg"><label class="fl">Site web</label><input class="fi" id="p-web" placeholder="www.monsiteweb.com"/></div><div class="fg"><label class="fl">Ville</label><input class="fi" id="p-ville" placeholder="Brazzaville"/></div></div>
-          <div class="frow"><div class="fg"><label class="fl">RCCM</label><input class="fi" id="p-rccm"/></div><div class="fg"><label class="fl">NIU</label><input class="fi" id="p-niu"/></div></div>
-          <div class="frow"><div class="fg"><label class="fl">TVA (%)</label><input class="fi" type="number" id="p-tva" value="18"/></div><div class="fg"><label class="fl">Devise</label><input class="fi" value="Franc CFA (FCFA)" readonly/></div></div>
+          <div class="fg"><label class="fl" for="p-nom">Nom de l'école *</label><input class="fi" id="p-nom" placeholder="ex: Complexe scolaire Les Palmiers"/></div>
+          <div class="fg"><label class="fl" for="p-slogan">Devise / niveaux enseignés</label><input class="fi" id="p-slogan" placeholder="ex: Maternelle, primaire et collège"/></div>
+          <div class="fg"><label class="fl" for="p-adresse">Adresse</label><input class="fi" id="p-adresse" placeholder="Quartier, Ville, Pays"/></div>
+          <div class="frow"><div class="fg"><label class="fl" for="p-tel">Téléphone</label><input class="fi" id="p-tel" placeholder="+242 06 XXX XX XX"/></div><div class="fg"><label class="fl" for="p-email">Email</label><input class="fi" type="email" id="p-email"/></div></div>
+          <div class="frow"><div class="fg"><label class="fl" for="p-web">Site web</label><input class="fi" id="p-web" placeholder="www.monsiteweb.com"/></div><div class="fg"><label class="fl" for="p-ville">Ville</label><input class="fi" id="p-ville" placeholder="Brazzaville"/></div></div>
+          <div class="frow"><div class="fg"><label class="fl" for="p-rccm">RCCM</label><input class="fi" id="p-rccm"/></div><div class="fg"><label class="fl" for="p-niu">NIU</label><input class="fi" id="p-niu"/></div></div>
+          <div class="frow"><div class="fg"><label class="fl" for="p-tva">TVA (%)</label><input class="fi" type="number" id="p-tva" value="18"/></div><div class="fg"><label class="fl">Devise</label><input class="fi" value="Franc CFA (FCFA)" readonly/></div></div>
           <div class="fg"><label class="fl">Couleur principale (apparaît sur les exports)</label>
             <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
               <input type="color" id="p-color" value="#3142a8" style="width:40px;height:34px;border-radius:8px;border:1px solid #d1d5db;cursor:pointer;padding:2px"/>
               <span style="font-size:12px;color:#64748b">Couleur d'accent pour en-têtes des rapports</span>
             </div>
           </div>
-          <div class="fg"><label class="fl">Mentions légales</label><textarea class="fta" id="p-mentions" placeholder="En cas de retard de paiement..."></textarea></div>
+          <div class="fg"><label class="fl" for="p-mentions">Mentions légales</label><textarea class="fta" id="p-mentions" placeholder="En cas de retard de paiement..."></textarea></div>
 
           <!-- Preview aperçu export -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:14px">
@@ -1703,24 +1740,24 @@
 <!-- ═══════════════ MODALS ═══════════════ -->
 <div class="modal-overlay" id="m-cli"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouveau client</div><button class="modal-close" onclick="closeM('m-cli')">×</button></div>
-  <div class="fg"><label class="fl">Nom / Entreprise *</label><input class="fi" id="c-nom" placeholder="Épicerie Mama Rose"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Téléphone</label><input class="fi" id="c-tel" placeholder="+242 06 XXX XX XX"/></div><div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="c-email"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Ville</label><input class="fi" id="c-ville" placeholder="Brazzaville"/></div><div class="fg"><label class="fl">Type</label><select class="fs" id="c-type"><option value="Détaillant">Détaillant</option><option value="Grossiste">Grossiste</option><option value="Particulier">Particulier</option></select></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Plafond de crédit (FCFA)</label><input class="fi" type="number" id="c-credit" placeholder="0"/></div><div class="fg"><label class="fl">Adresse</label><input class="fi" id="c-adr" placeholder="Quartier..."/></div></div>
+  <div class="fg"><label class="fl" for="c-nom">Nom / Entreprise *</label><input class="fi" id="c-nom" placeholder="Épicerie Mama Rose"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="c-tel">Téléphone</label><input class="fi" id="c-tel" placeholder="+242 06 XXX XX XX"/></div><div class="fg"><label class="fl" for="c-email">Email</label><input class="fi" type="email" id="c-email"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="c-ville">Ville</label><input class="fi" id="c-ville" placeholder="Brazzaville"/></div><div class="fg"><label class="fl" for="c-type">Type</label><select class="fs" id="c-type"><option value="Détaillant">Détaillant</option><option value="Grossiste">Grossiste</option><option value="Particulier">Particulier</option></select></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="c-credit">Plafond de crédit (FCFA)</label><input class="fi" type="number" id="c-credit" placeholder="0"/></div><div class="fg"><label class="fl" for="c-adr">Adresse</label><input class="fi" id="c-adr" placeholder="Quartier..."/></div></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-cli')">Annuler</button><button class="btn btn-green" onclick="saveCli()">Enregistrer</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-caisse-open"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Ouvrir la caisse</div><button class="modal-close" onclick="closeM('m-caisse-open')">×</button></div>
   <div class="alert-box ab-blue" style="margin-bottom:14px"><span>ℹ</span><span>Comptez les espèces présentes avant la première vente.</span></div>
-  <div class="fg"><label class="fl">Fonds initial (FCFA)</label><input class="fi" type="number" min="0" id="cash-opening-fund" value="0"/></div>
+  <div class="fg"><label class="fl" for="cash-opening-fund">Fonds initial (FCFA)</label><input class="fi" type="number" min="0" id="cash-opening-fund" value="0"/></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-caisse-open')">Annuler</button><button class="btn btn-green" onclick="openCashSession()">Ouvrir la session</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-caisse-close"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Clôturer la caisse</div><button class="modal-close" onclick="closeM('m-caisse-close')">×</button></div>
   <div class="alert-box ab-amber" id="cash-close-recap" style="margin-bottom:14px"></div>
-  <div class="fg"><label class="fl">Espèces réellement comptées (FCFA)</label><input class="fi" type="number" min="0" id="cash-counted"/></div>
+  <div class="fg"><label class="fl" for="cash-counted">Espèces réellement comptées (FCFA)</label><input class="fi" type="number" min="0" id="cash-counted"/></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-caisse-close')">Annuler</button><button class="btn btn-green" onclick="confirmCashClose()">Clôturer et générer le rapport Z</button></div>
 </div></div>
 
@@ -1732,8 +1769,8 @@
 
 <div class="modal-overlay" id="m-facture"><div class="modal modal-lg">
   <div class="modal-hdr"><div class="modal-title">Nouvelle vente</div><button class="modal-close" onclick="closeM('m-facture')">×</button></div>
-  <div class="frow"><div class="fg"><label class="fl">Client *</label><select class="fs" id="f-cli"><option value="">— Sélectionner —</option></select></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="f-date"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Mode paiement</label><select class="fs" id="f-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div><div class="fg"><label class="fl">Échéance</label><input class="fi" type="date" id="f-ech"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="f-cli">Client *</label><select class="fs" id="f-cli"><option value="">— Sélectionner —</option></select></div><div class="fg"><label class="fl" for="f-date">Date</label><input class="fi" type="date" id="f-date"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="f-mode">Mode paiement</label><select class="fs" id="f-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div><div class="fg"><label class="fl" for="f-ech">Échéance</label><input class="fi" type="date" id="f-ech"/></div></div>
   <div class="modal-sec">Lignes</div>
   <div id="f-lignes"></div>
   <button class="btn btn-outline btn-sm" onclick="addLigne('f-lignes','f-tot')" style="margin-top:8px">+ Ligne</button>
@@ -1746,31 +1783,31 @@
 
 <div class="modal-overlay" id="m-prod"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Ajouter un produit</div><button class="modal-close" onclick="closeM('m-prod')">×</button></div>
-  <div class="fg"><label class="fl">Nom du produit *</label><input class="fi" id="prod-nom" placeholder="ex: Riz parfumé 25kg"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Référence</label><input class="fi" id="prod-ref" placeholder="RIZ-001"/></div><div class="fg"><label class="fl">Code-barres</label><input class="fi" id="prod-bc" placeholder="EAN13..."/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Catégorie</label><select class="fs" id="prod-cat" onchange="updScat()"><option value="Alimentation">Alimentation</option><option value="Hygiène">Hygiène</option><option value="Boissons">Boissons</option><option value="Quincaillerie">Quincaillerie</option><option value="Électronique">Électronique</option><option value="Textile">Textile</option><option value="Matériaux BTP">Matériaux BTP</option><option value="Autre">Autre</option></select></div><div class="fg"><label class="fl">Sous-catégorie</label><select class="fs" id="prod-scat"></select></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Stock actuel</label><input class="fi" type="number" id="prod-stk" placeholder="0" oninput="calcMgr()"/></div><div class="fg"><label class="fl">Stock minimum</label><input class="fi" type="number" id="prod-min" placeholder="10"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Prix d'achat (FCFA)</label><input class="fi" type="number" id="prod-pa" placeholder="0" oninput="calcMgr()"/></div><div class="fg"><label class="fl">Prix vente (FCFA)</label><input class="fi" type="number" id="prod-pv" placeholder="0" oninput="calcMgr()"/></div></div>
+  <div class="fg"><label class="fl" for="prod-nom">Nom du produit *</label><input class="fi" id="prod-nom" placeholder="ex: Riz parfumé 25kg"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="prod-ref">Référence</label><input class="fi" id="prod-ref" placeholder="RIZ-001"/></div><div class="fg"><label class="fl" for="prod-bc">Code-barres</label><input class="fi" id="prod-bc" placeholder="EAN13..."/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="prod-cat">Catégorie</label><select class="fs" id="prod-cat" onchange="updScat()"><option value="Alimentation">Alimentation</option><option value="Hygiène">Hygiène</option><option value="Boissons">Boissons</option><option value="Quincaillerie">Quincaillerie</option><option value="Électronique">Électronique</option><option value="Textile">Textile</option><option value="Matériaux BTP">Matériaux BTP</option><option value="Autre">Autre</option></select></div><div class="fg"><label class="fl" for="prod-scat">Sous-catégorie</label><select class="fs" id="prod-scat"></select></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="prod-stk">Stock actuel</label><input class="fi" type="number" id="prod-stk" placeholder="0" oninput="calcMgr()"/></div><div class="fg"><label class="fl" for="prod-min">Stock minimum</label><input class="fi" type="number" id="prod-min" placeholder="10"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="prod-pa">Prix d'achat (FCFA)</label><input class="fi" type="number" id="prod-pa" placeholder="0" oninput="calcMgr()"/></div><div class="fg"><label class="fl" for="prod-pv">Prix vente (FCFA)</label><input class="fi" type="number" id="prod-pv" placeholder="0" oninput="calcMgr()"/></div></div>
   <div id="mgr-box" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;font-size:13px;color:#166534;margin-bottom:10px">Marge : <span id="mgr-val" style="font-weight:700"></span></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-prod')">Annuler</button><button class="btn btn-green" onclick="saveProd()">Enregistrer</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-fourn"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouveau fournisseur</div><button class="modal-close" onclick="closeM('m-fourn')">×</button></div>
-  <div class="fg"><label class="fl">Nom / Entreprise *</label><input class="fi" id="fo-nom"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Téléphone</label><input class="fi" id="fo-tel"/></div><div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="fo-email"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Catégorie</label><select class="fs" id="fo-cat"><option value="Alimentation">Alimentation</option><option value="Hygiène">Hygiène</option><option>Import-export</option><option value="BTP">BTP</option><option value="Électronique">Électronique</option><option value="Autre">Autre</option></select></div><div class="fg"><label class="fl">Adresse</label><input class="fi" id="fo-adr"/></div></div>
+  <div class="fg"><label class="fl" for="fo-nom">Nom / Entreprise *</label><input class="fi" id="fo-nom"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="fo-tel">Téléphone</label><input class="fi" id="fo-tel"/></div><div class="fg"><label class="fl" for="fo-email">Email</label><input class="fi" type="email" id="fo-email"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="fo-cat">Catégorie</label><select class="fs" id="fo-cat"><option value="Alimentation">Alimentation</option><option value="Hygiène">Hygiène</option><option>Import-export</option><option value="BTP">BTP</option><option value="Électronique">Électronique</option><option value="Autre">Autre</option></select></div><div class="fg"><label class="fl" for="fo-adr">Adresse</label><input class="fi" id="fo-adr"/></div></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-fourn')">Annuler</button><button class="btn btn-green" onclick="saveFourn()">Enregistrer</button></div>
 </div></div>
 
 <div class="modal-overlay" id="m-mouv"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouvelle opération</div><button class="modal-close" onclick="closeM('m-mouv')">×</button></div>
   <div class="fg"><label class="fl">Type</label><div style="display:flex;gap:8px;margin-top:4px"><button class="btn btn-success" id="mv-in" onclick="setMvT('in')" style="flex:1;justify-content:center">↑ Entrée</button><button class="btn btn-outline" id="mv-out" onclick="setMvT('out')" style="flex:1;justify-content:center">↓ Sortie</button></div><input type="hidden" id="mv-type" value="in"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="mv-date"/></div><div class="fg"><label class="fl">Montant (FCFA) *</label><input class="fi" type="number" id="mv-mont" placeholder="0"/></div></div>
-  <div class="fg"><label class="fl">Description *</label><input class="fi" id="mv-lib" placeholder="ex: Vente Facture F-041"/></div>
-  <div class="fg" id="mv-mode-wrap"><label class="fl">Mode paiement</label><select class="fs" id="mv-mode" onchange="syncTreasuryAccountFromMode()"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
-  <div class="fg" id="mv-account-wrap"><label class="fl">Compte</label><select class="fs" id="mv-account"><option value="caisse">Caisse principale</option><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="mobile">Mobile Money à reclasser</option><option value="banque">Banque</option></select></div>
-  <div class="frow" id="mv-transfer-wrap" style="display:none"><div class="fg"><label class="fl">Compte source</label><select class="fs" id="mv-source"><option value="caisse">Caisse principale</option><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="mobile">Mobile Money à reclasser</option><option value="banque">Banque</option></select></div><div class="fg"><label class="fl">Compte destination</label><select class="fs" id="mv-destination"><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="banque">Banque</option><option value="caisse">Caisse principale</option><option value="mobile">Mobile Money à reclasser</option></select></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="mv-date">Date</label><input class="fi" type="date" id="mv-date"/></div><div class="fg"><label class="fl" for="mv-mont">Montant (FCFA) *</label><input class="fi" type="number" id="mv-mont" placeholder="0"/></div></div>
+  <div class="fg"><label class="fl" for="mv-lib">Description *</label><input class="fi" id="mv-lib" placeholder="ex: Vente Facture F-041"/></div>
+  <div class="fg" id="mv-mode-wrap"><label class="fl" for="mv-mode">Mode paiement</label><select class="fs" id="mv-mode" onchange="syncTreasuryAccountFromMode()"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
+  <div class="fg" id="mv-account-wrap"><label class="fl" for="mv-account">Compte</label><select class="fs" id="mv-account"><option value="caisse">Caisse principale</option><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="mobile">Mobile Money à reclasser</option><option value="banque">Banque</option></select></div>
+  <div class="frow" id="mv-transfer-wrap" style="display:none"><div class="fg"><label class="fl" for="mv-source">Compte source</label><select class="fs" id="mv-source"><option value="caisse">Caisse principale</option><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="mobile">Mobile Money à reclasser</option><option value="banque">Banque</option></select></div><div class="fg"><label class="fl" for="mv-destination">Compte destination</label><select class="fs" id="mv-destination"><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option><option value="banque">Banque</option><option value="caisse">Caisse principale</option><option value="mobile">Mobile Money à reclasser</option></select></div></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-mouv')">Annuler</button><button class="btn btn-green" onclick="saveMouv()">Enregistrer</button></div>
 </div></div>
 
@@ -1787,11 +1824,11 @@
 
 <div class="modal-overlay" id="m-depense"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouvelle dépense</div><button class="modal-close" onclick="closeM('m-depense')">×</button></div>
-  <div class="fg"><label class="fl">Description *</label><input class="fi" id="dep-lib" placeholder="ex: Achat marchandises"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Montant (FCFA) *</label><input class="fi" type="number" id="dep-mont" placeholder="0"/></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="dep-date"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Catégorie</label><select class="fs" id="dep-cat"><option value="Achat de stock">Achat de stock</option><option value="Loyer">Loyer</option><option value="Salaires">Salaires</option><option>Transport</option><option value="Électricité">Électricité</option><option value="Autres">Autre</option></select></div><div class="fg"><label class="fl">Mode paiement</label><select class="fs" id="dep-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div></div>
+  <div class="fg"><label class="fl" for="dep-lib">Description *</label><input class="fi" id="dep-lib" placeholder="ex: Achat marchandises"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="dep-mont">Montant (FCFA) *</label><input class="fi" type="number" id="dep-mont" placeholder="0"/></div><div class="fg"><label class="fl" for="dep-date">Date</label><input class="fi" type="date" id="dep-date"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="dep-cat">Catégorie</label><select class="fs" id="dep-cat"><option value="Achat de stock">Achat de stock</option><option value="Loyer">Loyer</option><option value="Salaires">Salaires</option><option>Transport</option><option value="Électricité">Électricité</option><option value="Autres">Autre</option></select></div><div class="fg"><label class="fl" for="dep-mode">Mode paiement</label><select class="fs" id="dep-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div></div>
   <div class="fg">
-    <label class="fl">Récurrence</label>
+    <label class="fl" for="dep-recur">Récurrence</label>
     <select class="fs" id="dep-recur">
       <option value="">Pas de récurrence</option>
       <option value="mensuel">Mensuelle (même jour chaque mois)</option>
@@ -1803,10 +1840,10 @@
 
 <div class="modal-overlay" id="m-emp"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouvel employé</div><button class="modal-close" onclick="closeM('m-emp')">×</button></div>
-  <div class="frow"><div class="fg"><label class="fl">Prénom *</label><input class="fi" id="emp-pr"/></div><div class="fg"><label class="fl">Nom *</label><input class="fi" id="emp-nm"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Poste</label><input class="fi" id="emp-po" placeholder="Caissier, Magasinier..."/></div><div class="fg"><label class="fl">Salaire brut (FCFA)</label><input class="fi" type="number" id="emp-sal" oninput="showCNSS()"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="emp-pr">Prénom *</label><input class="fi" id="emp-pr"/></div><div class="fg"><label class="fl" for="emp-nm">Nom *</label><input class="fi" id="emp-nm"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="emp-po">Poste</label><input class="fi" id="emp-po" placeholder="Caissier, Magasinier..."/></div><div class="fg"><label class="fl" for="emp-sal">Salaire brut (FCFA)</label><input class="fi" type="number" id="emp-sal" oninput="showCNSS()"/></div></div>
   <div id="cnss-box" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:12.5px;color:#92400e;margin-bottom:10px">CNSS patronal (16,5%) : <span id="cnss-v" style="font-weight:700"></span></div>
-  <div class="frow"><div class="fg"><label class="fl">Téléphone</label><input class="fi" id="emp-tel"/></div><div class="fg"><label class="fl">Date embauche</label><input class="fi" type="date" id="emp-dt"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="emp-tel">Téléphone</label><input class="fi" id="emp-tel"/></div><div class="fg"><label class="fl" for="emp-dt">Date embauche</label><input class="fi" type="date" id="emp-dt"/></div></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-emp')">Annuler</button><button class="btn btn-green" onclick="saveEmp()">Enregistrer</button></div>
 </div></div>
 
@@ -1817,7 +1854,7 @@
     <div style="font-size:13px;font-weight:600;color:#374151">Cliquez pour simuler un scan</div>
     <div style="font-size:12px;color:#64748b;margin-top:4px">Branchez un lecteur USB pour un scan automatique</div>
   </div>
-  <div class="fg"><label class="fl">Ou saisir manuellement</label><input class="fi" id="bc-in" placeholder="EAN13 / référence..." oninput="lookBC(this.value)" style="font-family:'Inter',sans-serif"/></div>
+  <div class="fg"><label class="fl" for="bc-in">Ou saisir manuellement</label><input class="fi" id="bc-in" placeholder="EAN13 / référence..." oninput="lookBC(this.value)" style="font-family:'Inter',sans-serif"/></div>
   <div id="bc-res"></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-scanner')">Clôturer</button></div>
 </div></div>
@@ -1837,7 +1874,7 @@
 <div class="confirm-wrap" id="m-confirm"><div class="confirm-box">
   <div class="confirm-title">Confirmer</div>
   <div class="confirm-msg" id="confirm-msg">Êtes-vous sûr ?</div>
-  <div class="alert-box ab-red"><span><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><span>Cette action est irréversible.</span></div>
+  <div class="alert-box ab-red" id="confirm-warn"><span><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><span>Cette action est irréversible.</span></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeM('m-confirm')">Annuler</button><button class="btn btn-danger" id="confirm-ok">Confirmer</button></div>
 </div></div>
 
@@ -1845,10 +1882,10 @@
 
 <div class="modal-overlay" id="m-register-shop"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Créer ma boutique</div><button class="modal-close" onclick="closeM('m-register-shop')">×</button></div>
-  <div class="fg"><label class="fl">Nom du commerce *</label><input class="fi" id="reg-shop-name" placeholder="Ex. Boutique Centrale"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Adresse</label><input class="fi" id="reg-shop-address"/></div><div class="fg"><label class="fl">Ville</label><input class="fi" id="reg-shop-city"/></div></div>
-  <div class="fg"><label class="fl">Nom du responsable</label><input class="fi" id="reg-admin-name"/></div>
-  <div class="frow"><div class="fg"><label class="fl">Identifiant administrateur *</label><input class="fi" id="reg-admin-login" autocomplete="username"/></div><div class="fg"><label class="fl">Mot de passe *</label><input class="fi" type="password" id="reg-admin-password" minlength="8" autocomplete="new-password"/></div></div>
+  <div class="fg"><label class="fl" for="reg-shop-name">Nom du commerce *</label><input class="fi" id="reg-shop-name" placeholder="Ex. Boutique Centrale"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="reg-shop-address">Adresse</label><input class="fi" id="reg-shop-address"/></div><div class="fg"><label class="fl" for="reg-shop-city">Ville</label><input class="fi" id="reg-shop-city"/></div></div>
+  <div class="fg"><label class="fl" for="reg-admin-name">Nom du responsable</label><input class="fi" id="reg-admin-name"/></div>
+  <div class="frow"><div class="fg"><label class="fl" for="reg-admin-login">Identifiant administrateur *</label><input class="fi" id="reg-admin-login" autocomplete="username"/></div><div class="fg"><label class="fl" for="reg-admin-password">Mot de passe *</label><input class="fi" type="password" id="reg-admin-password" minlength="8" autocomplete="new-password"/></div></div>
   <div class="alert-box ab-blue"><span>ℹ</span><span>La boutique sera créée vide. Vous pourrez ensuite renseigner le téléphone, le RCCM, le NIU, les produits et les utilisateurs.</span></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-register-shop')">Annuler</button><button class="btn btn-green" id="reg-submit" onclick="registerBoutique()">Créer et commencer</button></div>
 </div></div>
@@ -1887,19 +1924,19 @@
 <!-- Modal Utilisateur -->
 <div class="modal-overlay" id="m-user"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Gérer un utilisateur</div><button class="modal-close" onclick="closeM('m-user')">×</button></div>
-  <div class="fg"><label class="fl">Identifiant *</label><input class="fi" id="u-login" placeholder="ex: vendeur2"/></div>
-  <div class="fg"><label class="fl">Mot de passe *</label><input class="fi" type="password" id="u-pass" placeholder="8 caractères au minimum"/></div>
-  <div class="fg"><label class="fl">Rôle</label><select class="fs" id="u-role"><option value="secretaire">Secrétariat / comptabilité (inscriptions, encaissements)</option><option value="censeur">Censeur / surveillant (classes, élèves, calendrier)</option><option value="professeur">Professeur (ses classes, calendrier)</option><option value="admin">Direction (accès complet)</option><option value="comptable">Comptable (comptabilité uniquement)</option></select></div>
-  <div class="fg"><label class="fl">Nom affiché</label><input class="fi" id="u-nom" placeholder="Ex. Mme Mabiala"/></div>
+  <div class="fg"><label class="fl" for="u-login">Identifiant *</label><input class="fi" id="u-login" placeholder="ex: vendeur2"/></div>
+  <div class="fg"><label class="fl" for="u-pass">Mot de passe *</label><input class="fi" type="password" id="u-pass" placeholder="8 caractères au minimum"/></div>
+  <div class="fg"><label class="fl" for="u-role">Rôle</label><select class="fs" id="u-role"><option value="secretaire">Secrétariat / comptabilité (inscriptions, encaissements)</option><option value="censeur">Censeur / surveillant (classes, élèves, calendrier)</option><option value="professeur">Professeur (ses classes, calendrier)</option><option value="admin">Direction (accès complet)</option><option value="comptable">Comptable (comptabilité uniquement)</option></select></div>
+  <div class="fg"><label class="fl" for="u-nom">Nom affiché</label><input class="fi" id="u-nom" placeholder="Ex. Mme Mabiala"/></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-user')">Annuler</button><button class="btn btn-green" onclick="saveUser()">Enregistrer</button></div>
 </div></div>
 
 <!-- Modal Changer MDP -->
 <div class="modal-overlay" id="m-chg-mdp"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Changer mon mot de passe</div><button class="modal-close" onclick="closeM('m-chg-mdp')">×</button></div>
-  <div class="fg"><label class="fl">Ancien mot de passe</label><input class="fi" type="password" id="mdp-old"/></div>
-  <div class="fg"><label class="fl">Nouveau mot de passe</label><input class="fi" type="password" id="mdp-new" placeholder="8 caractères au minimum"/></div>
-  <div class="fg"><label class="fl">Confirmer</label><input class="fi" type="password" id="mdp-conf"/></div>
+  <div class="fg"><label class="fl" for="mdp-old">Ancien mot de passe</label><input class="fi" type="password" id="mdp-old"/></div>
+  <div class="fg"><label class="fl" for="mdp-new">Nouveau mot de passe</label><input class="fi" type="password" id="mdp-new" placeholder="8 caractères au minimum"/></div>
+  <div class="fg"><label class="fl" for="mdp-conf">Confirmer</label><input class="fi" type="password" id="mdp-conf"/></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-chg-mdp')">Annuler</button><button class="btn btn-green" onclick="changeMDP()">Changer</button></div>
 </div></div>
 
@@ -1907,16 +1944,16 @@
 <!-- Modal Congé -->
 <div class="modal-overlay" id="m-conge"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouvelle demande de congé</div><button class="modal-close" onclick="closeM('m-conge')">×</button></div>
-  <div class="fg"><label class="fl">Employé *</label><select class="fs" id="cg-emp"></select></div>
+  <div class="fg"><label class="fl" for="cg-emp">Employé *</label><select class="fs" id="cg-emp"></select></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Type</label><select class="fs" id="cg-type"><option value="Congé payé">Congé payé</option><option>Absence</option><option value="Maladie">Maladie</option><option value="Maternité">Maternité</option><option value="Sans solde">Sans solde</option></select></div>
-    <div class="fg"><label class="fl">Statut</label><select class="fs" id="cg-statut"><option value="Approuvé">Approuvé</option><option value="En attente">En attente</option><option value="Refusé">Refusé</option></select></div>
+    <div class="fg"><label class="fl" for="cg-type">Type</label><select class="fs" id="cg-type"><option value="Congé payé">Congé payé</option><option>Absence</option><option value="Maladie">Maladie</option><option value="Maternité">Maternité</option><option value="Sans solde">Sans solde</option></select></div>
+    <div class="fg"><label class="fl" for="cg-statut">Statut</label><select class="fs" id="cg-statut"><option value="Approuvé">Approuvé</option><option value="En attente">En attente</option><option value="Refusé">Refusé</option></select></div>
   </div>
   <div class="frow">
-    <div class="fg"><label class="fl">Date de début *</label><input class="fi" type="date" id="cg-debut"/></div>
-    <div class="fg"><label class="fl">Date de fin *</label><input class="fi" type="date" id="cg-fin"/></div>
+    <div class="fg"><label class="fl" for="cg-debut">Date de début *</label><input class="fi" type="date" id="cg-debut"/></div>
+    <div class="fg"><label class="fl" for="cg-fin">Date de fin *</label><input class="fi" type="date" id="cg-fin"/></div>
   </div>
-  <div class="fg"><label class="fl">Motif</label><textarea class="fta" id="cg-motif" rows="2" placeholder="Motif du congé..."></textarea></div>
+  <div class="fg"><label class="fl" for="cg-motif">Motif</label><textarea class="fta" id="cg-motif" rows="2" placeholder="Motif du congé..."></textarea></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-conge')">Annuler</button><button class="btn btn-green" onclick="saveConge()">Enregistrer</button></div>
 </div></div>
 
@@ -1929,7 +1966,7 @@
     <a onclick="downloadCSVTemplate()" style="color:#1e40af;cursor:pointer;font-weight:600"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Télécharger le modèle CSV</a></div>
   </div>
   <div class="fg">
-    <label class="fl">Fichier CSV</label>
+    <label class="fl" for="csv-file">Fichier CSV</label>
     <input type="file" id="csv-file" accept=".csv,.txt" class="fi" onchange="previewCSV(this)"/>
   </div>
   <div id="csv-preview" style="display:none;margin-bottom:12px">
@@ -1948,21 +1985,21 @@
 <div class="modal-overlay" id="m-retour"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouveau retour</div><button class="modal-close" onclick="closeM('m-retour')">×</button></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Type de retour</label><select class="fs" id="ret-type" disabled><option value="Client">Client</option></select></div>
-    <div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="ret-date"/></div>
+    <div class="fg"><label class="fl" for="ret-type">Type de retour</label><select class="fs" id="ret-type" disabled><option value="Client">Client</option></select></div>
+    <div class="fg"><label class="fl" for="ret-date">Date</label><input class="fi" type="date" id="ret-date"/></div>
   </div>
   <div class="frow">
-    <div class="fg"><label class="fl">N° Ticket / Facture original(e)</label><input class="fi" id="ret-ticket" placeholder="TK-2026-00001" oninput="scheduleRetourTicketLookup()"/></div>
-    <div class="fg"><label class="fl">Client</label><input class="fi" id="ret-nom" placeholder="Rempli depuis le ticket" readonly/></div>
+    <div class="fg"><label class="fl" for="ret-ticket">N° Ticket / Facture original(e)</label><input class="fi" id="ret-ticket" placeholder="TK-2026-00001" oninput="scheduleRetourTicketLookup()"/></div>
+    <div class="fg"><label class="fl" for="ret-nom">Client</label><input class="fi" id="ret-nom" placeholder="Rempli depuis le ticket" readonly/></div>
   </div>
-  <div class="fg"><label class="fl">Produit retourné *</label><select class="fs" id="ret-prod" onchange="updateRetourAmount()"><option value="">Entrez d’abord le numéro du ticket</option></select></div>
+  <div class="fg"><label class="fl" for="ret-prod">Produit retourné *</label><select class="fs" id="ret-prod" onchange="updateRetourAmount()"><option value="">Entrez d’abord le numéro du ticket</option></select></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Quantité retournée *</label><input class="fi" type="number" id="ret-qty" value="1" min="1" oninput="updateRetourAmount()"/></div>
-    <div class="fg"><label class="fl">Montant remboursé (FCFA) — calculé automatiquement</label><input class="fi" type="number" id="ret-montant" value="0" readonly/></div>
+    <div class="fg"><label class="fl" for="ret-qty">Quantité retournée *</label><input class="fi" type="number" id="ret-qty" value="1" min="1" oninput="updateRetourAmount()"/></div>
+    <div class="fg"><label class="fl" for="ret-montant">Montant remboursé (FCFA) — calculé automatiquement</label><input class="fi" type="number" id="ret-montant" value="0" readonly/></div>
   </div>
-  <div class="fg"><label class="fl">Motif du retour</label><select class="fs" id="ret-motif"><option value="Produit défectueux">Produit défectueux</option><option value="Mauvais produit livré">Mauvais produit livré</option><option value="Produit périmé">Produit périmé</option><option value="Erreur de quantité">Erreur de quantité</option><option value="Insatisfaction client">Insatisfaction client</option><option value="Autre">Autre</option></select></div>
-  <div class="fg"><label class="fl">Action</label><select class="fs" id="ret-action"><option value="Remboursé">Remboursement</option><option value="Échangé">Échange produit</option><option value="En attente">Mettre en attente</option><option value="Refusé">Refuser le retour</option></select></div>
-  <div class="fg"><label class="fl">Notes</label><textarea class="fta" id="ret-notes" placeholder="Observations..."></textarea></div>
+  <div class="fg"><label class="fl" for="ret-motif">Motif du retour</label><select class="fs" id="ret-motif"><option value="Produit défectueux">Produit défectueux</option><option value="Mauvais produit livré">Mauvais produit livré</option><option value="Produit périmé">Produit périmé</option><option value="Erreur de quantité">Erreur de quantité</option><option value="Insatisfaction client">Insatisfaction client</option><option value="Autre">Autre</option></select></div>
+  <div class="fg"><label class="fl" for="ret-action">Action</label><select class="fs" id="ret-action"><option value="Remboursé">Remboursement</option><option value="Échangé">Échange produit</option><option value="En attente">Mettre en attente</option><option value="Refusé">Refuser le retour</option></select></div>
+  <div class="fg"><label class="fl" for="ret-notes">Notes</label><textarea class="fta" id="ret-notes" placeholder="Observations..."></textarea></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-retour')">Annuler</button><button class="btn btn-green" onclick="saveRetour()">Enregistrer</button></div>
 </div></div>
 
@@ -1970,12 +2007,12 @@
 <div class="modal-overlay" id="m-commande"><div class="modal modal-lg">
   <div class="modal-hdr"><div class="modal-title">Nouvelle commande fournisseur</div><button class="modal-close" onclick="closeM('m-commande')">×</button></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Fournisseur *</label><select class="fs" id="cmd-fourn"><option value="">— Sélectionner —</option></select></div>
-    <div class="fg"><label class="fl">Date de commande</label><input class="fi" type="date" id="cmd-date"/></div>
+    <div class="fg"><label class="fl" for="cmd-fourn">Fournisseur *</label><select class="fs" id="cmd-fourn"><option value="">— Sélectionner —</option></select></div>
+    <div class="fg"><label class="fl" for="cmd-date">Date de commande</label><input class="fi" type="date" id="cmd-date"/></div>
   </div>
   <div class="frow">
-    <div class="fg"><label class="fl">Livraison prévue le</label><input class="fi" type="date" id="cmd-livraison"/></div>
-    <div class="fg"><label class="fl">Statut</label><select class="fs" id="cmd-statut"><option value="Brouillon">Brouillon</option><option value="Envoyée">Envoyée</option><option value="Confirmée">Confirmée</option></select></div>
+    <div class="fg"><label class="fl" for="cmd-livraison">Livraison prévue le</label><input class="fi" type="date" id="cmd-livraison"/></div>
+    <div class="fg"><label class="fl" for="cmd-statut">Statut</label><select class="fs" id="cmd-statut"><option value="Brouillon">Brouillon</option><option value="Envoyée">Envoyée</option><option value="Confirmée">Confirmée</option></select></div>
   </div>
   <div class="modal-sec">Articles commandés</div>
   <div id="cmd-lignes"></div>
@@ -1984,7 +2021,7 @@
     <div style="font-size:12px;color:#64748b">TOTAL ESTIMÉ</div>
     <div style="font-size:20px;font-weight:700;color:#16a34a" id="cmd-tot">0&nbsp;FCFA</div>
   </div>
-  <div class="fg" style="margin-top:12px"><label class="fl">Notes / Instructions de livraison</label><textarea class="fta" id="cmd-notes" placeholder="Ex: Livrer au magasin principal..."></textarea></div>
+  <div class="fg" style="margin-top:12px"><label class="fl" for="cmd-notes">Notes / Instructions de livraison</label><textarea class="fta" id="cmd-notes" placeholder="Ex: Livrer au magasin principal..."></textarea></div>
   <div class="modal-ftr">
     <button class="btn btn-outline" onclick="closeM('m-commande')">Annuler</button>
     <button class="btn btn-outline" onclick="saveCommande('Brouillon')"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg> Brouillon</button>
@@ -1996,9 +2033,9 @@
   <div class="modal-hdr"><div class="modal-title">Réceptionner la commande</div><button class="modal-close" onclick="closeM('m-reception-achat')">×</button></div>
   <div class="alert-box ab-blue" id="recap-reception" style="margin-bottom:14px"></div>
   <input type="hidden" id="rec-cmd-index"/>
-  <div class="frow"><div class="fg"><label class="fl">N° facture fournisseur *</label><input class="fi" id="rec-facture" placeholder="FAC-FOUR-001"/></div><div class="fg"><label class="fl">Réception</label><input class="fi" type="date" id="rec-date"/></div></div>
-  <div class="frow"><div class="fg"><label class="fl">Frais annexes (transport, douane…)</label><input class="fi" type="number" min="0" id="rec-frais" value="0" oninput="updateReceptionTotal()"/></div><div class="fg"><label class="fl">Montant payé maintenant</label><input class="fi" type="number" min="0" id="rec-paye" value="0" oninput="updateReceptionTotal()"/></div></div>
-  <div class="fg"><label class="fl">Mode paiement</label><select class="fs" id="rec-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
+  <div class="frow"><div class="fg"><label class="fl" for="rec-facture">N° facture fournisseur *</label><input class="fi" id="rec-facture" placeholder="FAC-FOUR-001"/></div><div class="fg"><label class="fl" for="rec-date">Réception</label><input class="fi" type="date" id="rec-date"/></div></div>
+  <div class="frow"><div class="fg"><label class="fl" for="rec-frais">Frais annexes (transport, douane…)</label><input class="fi" type="number" min="0" id="rec-frais" value="0" oninput="updateReceptionTotal()"/></div><div class="fg"><label class="fl" for="rec-paye">Montant payé maintenant</label><input class="fi" type="number" min="0" id="rec-paye" value="0" oninput="updateReceptionTotal()"/></div></div>
+  <div class="fg"><label class="fl" for="rec-mode">Mode paiement</label><select class="fs" id="rec-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
   <div class="alert-box ab-amber" id="rec-solde" style="margin-top:8px"></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-reception-achat')">Annuler</button><button class="btn btn-green" onclick="confirmReceptionAchat()">Réceptionner et comptabiliser</button></div>
 </div></div>
@@ -2007,8 +2044,8 @@
   <div class="modal-hdr"><div class="modal-title">Payer une dette fournisseur</div><button class="modal-close" onclick="closeM('m-paiement-achat')">×</button></div>
   <input type="hidden" id="pay-ach-index"/>
   <div class="alert-box ab-amber" id="pay-ach-recap" style="margin-bottom:14px"></div>
-  <div class="frow"><div class="fg"><label class="fl">Montant à payer *</label><input class="fi" type="number" min="1" id="pay-ach-montant"/></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="pay-ach-date"/></div></div>
-  <div class="fg"><label class="fl">Mode paiement</label><select class="fs" id="pay-ach-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
+  <div class="frow"><div class="fg"><label class="fl" for="pay-ach-montant">Montant à payer *</label><input class="fi" type="number" min="1" id="pay-ach-montant"/></div><div class="fg"><label class="fl" for="pay-ach-date">Date</label><input class="fi" type="date" id="pay-ach-date"/></div></div>
+  <div class="fg"><label class="fl" for="pay-ach-mode">Mode paiement</label><select class="fs" id="pay-ach-mode"><option value="Espèces">Espèces</option><option>Mobile Money (MTN)</option><option>Mobile Money (Airtel)</option><option value="Virement">Virement</option></select></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-paiement-achat')">Annuler</button><button class="btn btn-green" onclick="savePaiementAchat()">Enregistrer le paiement</button></div>
 </div></div>
 
@@ -2038,12 +2075,12 @@
 <div class="modal-overlay" id="m-ecriture"><div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nouvelle écriture comptable</div><button class="modal-close" onclick="closeM('m-ecriture')">×</button></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="ecr-date"/></div>
-    <div class="fg"><label class="fl">N° Pièce</label><input class="fi" id="ecr-piece" placeholder="FAC-001, DEVIS-001..."/></div>
+    <div class="fg"><label class="fl" for="ecr-date">Date</label><input class="fi" type="date" id="ecr-date"/></div>
+    <div class="fg"><label class="fl" for="ecr-piece">N° Pièce</label><input class="fi" id="ecr-piece" placeholder="FAC-001, DEVIS-001..."/></div>
   </div>
-  <div class="fg"><label class="fl">Libellé *</label><input class="fi" id="ecr-lib" placeholder="Ex: Vente Facture F-128"/></div>
+  <div class="fg"><label class="fl" for="ecr-lib">Libellé *</label><input class="fi" id="ecr-lib" placeholder="Ex: Vente Facture F-128"/></div>
   <div class="frow">
-    <div class="fg"><label class="fl">Compte (numéro OHADA)</label><select class="fs" id="ecr-compte">
+    <div class="fg"><label class="fl" for="ecr-compte">Compte (numéro OHADA)</label><select class="fs" id="ecr-compte">
       <option value="70">70 — Ventes de marchandises</option>
       <option value="60">60 — Achats de marchandises</option>
       <option value="61">61 — Charges d'exploitation</option>
@@ -2057,9 +2094,9 @@
       <option value="41">41 — Créances clients</option>
       <option value="40">40 — Dettes fournisseurs</option>
     </select></div>
-    <div class="fg"><label class="fl">Type</label><select class="fs" id="ecr-type"><option value="debit">Débit</option><option value="credit">Crédit</option></select></div>
+    <div class="fg"><label class="fl" for="ecr-type">Type</label><select class="fs" id="ecr-type"><option value="debit">Débit</option><option value="credit">Crédit</option></select></div>
   </div>
-  <div class="fg"><label class="fl">Montant (FCFA) *</label><input class="fi" type="number" id="ecr-montant" placeholder="0"/></div>
+  <div class="fg"><label class="fl" for="ecr-montant">Montant (FCFA) *</label><input class="fi" type="number" id="ecr-montant" placeholder="0"/></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-ecriture')">Annuler</button><button class="btn btn-green" onclick="saveEcriture()">Enregistrer</button></div>
 </div></div>
 
@@ -2112,27 +2149,28 @@
 <!-- ═══════════════ KINTA ÉCOLE : FENÊTRES ═══════════════ -->
 <div class="modal-overlay" id="m-inscription"><div class="modal modal-xl">
   <div class="modal-hdr"><div class="modal-title" id="ins-title">Inscrire un élève</div><button class="modal-close" onclick="closeM('m-inscription')">×</button></div>
+  <div id="ins-tardive"></div>
   <div class="ins-top">
     <div class="ins-photo"><div class="ins-photo-box" id="ins-photo-box"><span>Photo</span></div><label class="btn btn-outline btn-xs">Choisir<input type="file" accept="image/*" capture="environment" id="ins-photo-file" onchange="loadInscriptionPhoto(this)" hidden/></label><button type="button" class="btn btn-outline btn-xs" onclick="clearInscriptionPhoto()">Retirer</button></div>
     <div style="flex:1">
       <div class="frow ec-frow">
-        <div class="fg"><label class="fl">Nom *</label><input class="fi" id="ins-nom" placeholder="MAKOSSO" oninput="this.value=this.value.toLocaleUpperCase('fr')"/></div>
-        <div class="fg"><label class="fl">Prénom(s) *</label><input class="fi" id="ins-prenom" placeholder="Grâce"/></div>
-        <div class="fg"><label class="fl">Sexe *</label><select class="fs" id="ins-sexe"><option value="F">Fille</option><option value="M">Garçon</option></select></div>
+        <div class="fg"><label class="fl" for="ins-nom">Nom *</label><input class="fi" id="ins-nom" placeholder="MAKOSSO" oninput="this.value=this.value.toLocaleUpperCase('fr')"/></div>
+        <div class="fg"><label class="fl" for="ins-prenom">Prénom(s) *</label><input class="fi" id="ins-prenom" placeholder="Grâce"/></div>
+        <div class="fg"><label class="fl" for="ins-sexe">Sexe *</label><select class="fs" id="ins-sexe" required><option value="">— Choisir —</option><option value="F">Fille</option><option value="M">Garçon</option></select></div>
       </div>
       <div class="frow ec-frow">
-        <div class="fg"><label class="fl">Date de naissance</label><input class="fi" type="date" id="ins-naissance"/></div>
-        <div class="fg"><label class="fl">Lieu de naissance</label><input class="fi" id="ins-lieu" placeholder="Pointe-Noire"/></div>
-        <div class="fg"><label class="fl">Quartier / adresse</label><input class="fi" id="ins-quartier" placeholder="Loandjili"/></div>
+        <div class="fg"><label class="fl" for="ins-naissance">Date de naissance</label><input class="fi" type="date" id="ins-naissance"/></div>
+        <div class="fg"><label class="fl" for="ins-lieu">Lieu de naissance</label><input class="fi" id="ins-lieu" placeholder="Pointe-Noire"/></div>
+        <div class="fg"><label class="fl" for="ins-quartier">Quartier / adresse</label><input class="fi" id="ins-quartier" placeholder="Loandjili"/></div>
       </div>
     </div>
   </div>
   <div class="sec-subtitle">Scolarité</div>
   <div class="frow ec-frow">
-    <div class="fg"><label class="fl">Classe *</label><select class="fs" id="ins-classe" onchange="updateInscriptionFrais()"></select></div>
-    <div class="fg ins-new-only"><label class="fl">Élève</label><select class="fs" id="ins-nouveau" onchange="updateInscriptionFrais()"><option value="1">Nouveau (inscription)</option><option value="0">Ancien (réinscription)</option></select></div>
-    <div class="fg ins-new-only"><label class="fl">Écolage dû à partir de</label><select class="fs" id="ins-depuis" onchange="updateInscriptionFrais()"></select></div>
-    <div class="fg"><label class="fl">Ancienne école</label><input class="fi" id="ins-ancienne" placeholder="Si l'élève vient d'ailleurs"/></div>
+    <div class="fg"><label class="fl" for="ins-classe">Classe *</label><select class="fs" id="ins-classe" onchange="updateInscriptionFrais()"></select></div>
+    <div class="fg ins-new-only"><label class="fl" for="ins-nouveau">Élève</label><select class="fs" id="ins-nouveau" onchange="updateInscriptionFrais()"><option value="1">Nouveau (inscription)</option><option value="0">Ancien (réinscription)</option></select></div>
+    <div class="fg ins-new-only"><label class="fl" for="ins-depuis">Écolage dû à partir de *</label><select class="fs" id="ins-depuis" onchange="updateInscriptionFrais()"></select></div>
+    <div class="fg"><label class="fl" for="ins-ancienne">Ancienne école</label><input class="fi" id="ins-ancienne" placeholder="Si l'élève vient d'ailleurs"/></div>
   </div>
   <div id="ins-capacite"></div>
   <div class="sec-subtitle">Parents ou tuteurs</div>
@@ -2146,19 +2184,19 @@
       <div class="ec-dir-block">
         <div class="sec-subtitle">Réduction <span>Fratrie, enfant du personnel, bourse</span></div>
         <div class="frow ec-frow">
-          <div class="fg"><label class="fl">Type</label><select class="fs" id="ins-red-type" onchange="updateInscriptionFrais()"><option value="">Aucune</option><option>Fratrie</option><option>Enfant du personnel</option><option>Bourse</option><option>Autre</option></select></div>
+          <div class="fg"><label class="fl" for="ins-red-type">Type</label><select class="fs" id="ins-red-type" onchange="updateInscriptionFrais()"><option value="">Aucune</option><option>Fratrie</option><option>Enfant du personnel</option><option>Bourse</option><option>Autre</option></select></div>
           <div class="fg"><label class="fl">Valeur</label><div class="sec-inline"><input class="fi" type="number" min="0" id="ins-red-val" oninput="updateInscriptionFrais()"/><select class="fs" id="ins-red-mode" onchange="updateInscriptionFrais()" style="max-width:90px"><option value="pct">%</option><option value="montant">FCFA</option></select></div></div>
-          <div class="fg"><label class="fl">Sur</label><select class="fs" id="ins-red-sur" onchange="updateInscriptionFrais()"><option value="ecolage">L'écolage</option><option value="tout">Tous les frais</option></select></div>
+          <div class="fg"><label class="fl" for="ins-red-sur">Sur</label><select class="fs" id="ins-red-sur" onchange="updateInscriptionFrais()"><option value="ecolage">L'écolage</option><option value="tout">Tous les frais</option></select></div>
         </div>
       </div>
     </div>
     <div class="ins-recap" id="ins-recap"></div>
-    <div class="sec-subtitle">Paiement à l'inscription</div>
+    <div id="ins-paiement"><div class="sec-subtitle">Paiement à l'inscription</div>
     <div class="frow ec-frow">
-      <div class="fg"><label class="fl">Montant versé aujourd'hui (FCFA)</label><input class="fi" type="number" min="0" id="ins-paye" placeholder="0"/></div>
-      <div class="fg"><label class="fl">Mode</label><select class="fs" id="ins-mode"></select></div>
-      <div class="fg"><label class="fl">Référence</label><input class="fi" id="ins-ref" placeholder="N° de transaction, de bordereau…"/></div>
-    </div>
+      <div class="fg"><label class="fl" for="ins-paye">Montant versé aujourd'hui (FCFA)</label><input class="fi" type="number" min="0" id="ins-paye" placeholder="0"/></div>
+      <div class="fg"><label class="fl" for="ins-mode">Mode</label><select class="fs" id="ins-mode"></select></div>
+      <div class="fg"><label class="fl" for="ins-ref">Référence</label><input class="fi" id="ins-ref" placeholder="N° de transaction, de bordereau…"/></div>
+    </div></div>
   </div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-inscription')">Annuler</button><button class="btn btn-green" id="ins-save" onclick="saveInscription()">Inscrire l'élève</button></div>
 </div></div>
@@ -2170,13 +2208,13 @@
 
 <div class="modal-overlay" id="m-encaisser"><div class="modal modal-lg">
   <div class="modal-hdr"><div class="modal-title">Encaisser un paiement</div><button class="modal-close" onclick="closeM('m-encaisser')">×</button></div>
-  <div class="fg"><label class="fl">Élève *</label><input class="fi" id="enc-eleve" list="enc-eleves-list" placeholder="Tapez le nom ou le matricule…" oninput="pickEncaissementEleve()" autocomplete="off"/><datalist id="enc-eleves-list"></datalist></div>
+  <div class="fg"><label class="fl" for="enc-eleve">Élève *</label><input class="fi" id="enc-eleve" list="enc-eleves-list" placeholder="Tapez le nom ou le matricule…" oninput="pickEncaissementEleve()" autocomplete="off"/><datalist id="enc-eleves-list"></datalist></div>
   <div id="enc-situation"></div>
   <div class="frow ec-frow">
-    <div class="fg"><label class="fl">Montant reçu (FCFA) *</label><input class="fi" type="number" min="1" id="enc-montant" oninput="updateEncaissement()"/></div>
-    <div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="enc-date"/></div>
-    <div class="fg"><label class="fl">Mode</label><select class="fs" id="enc-mode"></select></div>
-    <div class="fg"><label class="fl">Référence</label><input class="fi" id="enc-ref"/></div>
+    <div class="fg"><label class="fl" for="enc-montant">Montant reçu (FCFA) *</label><input class="fi" type="number" min="1" id="enc-montant" oninput="updateEncaissement()"/></div>
+    <div class="fg"><label class="fl" for="enc-date">Date</label><input class="fi" type="date" id="enc-date"/></div>
+    <div class="fg"><label class="fl" for="enc-mode">Mode</label><select class="fs" id="enc-mode"></select></div>
+    <div class="fg"><label class="fl" for="enc-ref">Référence <span class="sec-sub">(obligatoire sauf espèces)</span></label><input class="fi" id="enc-ref" placeholder="N° de transaction, de bordereau, de chèque…"/></div>
   </div>
   <div id="enc-repartition"></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-encaisser')">Annuler</button><button class="btn btn-green" onclick="saveEncaissement()">Encaisser et imprimer le reçu</button></div>
@@ -2185,15 +2223,15 @@
 <div class="modal-overlay" id="m-classe"><div class="modal">
   <div class="modal-hdr"><div class="modal-title" id="cl-title">Nouvelle classe</div><button class="modal-close" onclick="closeM('m-classe')">×</button></div>
   <div class="frow ec-frow">
-    <div class="fg"><label class="fl">Niveau *</label><select class="fs" id="clf-niveau" onchange="syncClasseForm()"></select></div>
-    <div class="fg" id="clf-serie-wrap"><label class="fl">Série</label><select class="fs" id="clf-serie" onchange="syncClasseForm(true)"></select></div>
-    <div class="fg"><label class="fl">Division</label><input class="fi" id="clf-lettre" placeholder="A, B, C…" oninput="syncClasseForm(true)"/></div>
+    <div class="fg"><label class="fl" for="clf-niveau">Niveau *</label><select class="fs" id="clf-niveau" onchange="syncClasseForm()"></select></div>
+    <div class="fg" id="clf-serie-wrap"><label class="fl" for="clf-serie">Série</label><select class="fs" id="clf-serie" onchange="syncClasseForm(true)"></select></div>
+    <div class="fg"><label class="fl" for="clf-lettre">Division</label><input class="fi" id="clf-lettre" placeholder="A, B, C…" oninput="syncClasseForm(true)"/></div>
   </div>
-  <div class="fg"><label class="fl">Nom de la classe</label><input class="fi" id="clf-nom"/></div>
+  <div class="fg"><label class="fl" for="clf-nom">Nom de la classe</label><input class="fi" id="clf-nom"/></div>
   <div class="frow ec-frow">
-    <div class="fg"><label class="fl">Effectif maximum</label><input class="fi" type="number" min="1" id="clf-capacite" value="50"/></div>
-    <div class="fg"><label class="fl">Titulaire / professeur principal</label><input class="fi" id="clf-titulaire"/></div>
-    <div class="fg"><label class="fl">Salle</label><input class="fi" id="clf-salle"/></div>
+    <div class="fg"><label class="fl" for="clf-capacite">Effectif maximum</label><input class="fi" type="number" min="1" id="clf-capacite" value="50"/></div>
+    <div class="fg"><label class="fl" for="clf-titulaire">Titulaire / professeur principal</label><input class="fi" id="clf-titulaire"/></div>
+    <div class="fg"><label class="fl" for="clf-salle">Salle</label><input class="fi" id="clf-salle"/></div>
   </div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-classe')">Annuler</button><button class="btn btn-green" onclick="saveClasse()">Enregistrer</button></div>
 </div></div>
@@ -2202,7 +2240,7 @@
   <div class="modal-hdr"><div class="modal-title">Créer plusieurs classes</div><button class="modal-close" onclick="closeM('m-classes-lot')">×</button></div>
   <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span>Cochez les niveaux de l'école et le nombre de divisions : par exemple 2 divisions en 6e créent la 6e A et la 6e B. Au lycée, une classe est créée par série.</span></div>
   <div id="lot-niveaux" class="lot-grid"></div>
-  <div class="frow ec-frow" style="margin-top:12px"><div class="fg"><label class="fl">Divisions par niveau</label><input class="fi" type="number" min="1" max="8" id="lot-divisions" value="1"/></div><div class="fg"><label class="fl">Effectif maximum par classe</label><input class="fi" type="number" min="1" id="lot-capacite" value="50"/></div></div>
+  <div class="frow ec-frow" style="margin-top:12px"><div class="fg"><label class="fl" for="lot-divisions">Divisions par niveau</label><input class="fi" type="number" min="1" max="8" id="lot-divisions" value="1"/></div><div class="fg"><label class="fl" for="lot-capacite">Effectif maximum par classe</label><input class="fi" type="number" min="1" id="lot-capacite" value="50"/></div></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-classes-lot')">Annuler</button><button class="btn btn-green" onclick="saveClassesLot()">Créer les classes</button></div>
 </div></div>
 
@@ -2210,9 +2248,9 @@
 <div class="modal-overlay" id="m-notes"><div class="modal modal-lg">
   <div class="modal-hdr"><div class="modal-title" id="mn-title">Saisie des notes</div><button class="modal-close" onclick="closeM('m-notes')">×</button></div>
   <div class="frow ec-frow">
-    <div class="fg"><label class="fl">Évaluation *</label><input class="fi" id="mn-libelle" placeholder="Devoir n°1, Interrogation…"/></div>
-    <div class="fg"><label class="fl">Type</label><select class="fs" id="mn-type"><option value="devoir">Devoir / interrogation</option><option value="composition">Composition</option></select></div>
-    <div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="mn-date"/></div>
+    <div class="fg"><label class="fl" for="mn-libelle">Évaluation *</label><input class="fi" id="mn-libelle" placeholder="Devoir n°1, Interrogation…"/></div>
+    <div class="fg"><label class="fl" for="mn-type">Type</label><select class="fs" id="mn-type"><option value="devoir">Devoir / interrogation</option><option value="mensuelle">Composition du mois</option><option value="composition">Composition du trimestre</option></select></div>
+    <div class="fg"><label class="fl" for="mn-date">Date</label><input class="fi" type="date" id="mn-date"/></div>
   </div>
   <div class="sec-sub" id="mn-aide" style="margin-bottom:8px">Tapez la note puis Entrée pour passer à l'élève suivant. « abs » = absent (la note ne compte pas).</div>
   <div class="mn-list" id="mn-list"></div>
@@ -2255,5 +2293,6 @@
 <script src="assets/js/ecole-espace.js"></script>
 <script src="assets/js/ecole-import.js"></script>
 <script src="assets/js/ecole-services.js"></script>
+<script src="assets/js/ecole-bureau.js"></script>
 </body>
 </html>

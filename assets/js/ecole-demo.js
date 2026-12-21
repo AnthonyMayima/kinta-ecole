@@ -179,6 +179,7 @@
     const affectations = [], evaluations = [], validations = {}, conseils = {}, etat = { ...base, classes, eleves, matieres, programme, affectations, evaluations, validations, conseils };
     classes.forEach(c => S.matieresClasse(etat, c).forEach(m => { const p = profPour(c, m.matiereId); affectations.push({ id: id('AF'), classeId: c.id, matiereId: m.matiereId, profId: p.id, profNom: p.nom }); }));
     const emploiDuTemps = emploiDuTempsDemo(classes, programme, matieres, 31 + decalage), force = Object.fromEntries(pop.map(p => [p.id, p.force]));
+    const hasardMois = aleatoire(4211), bulletinsMensuels = {};
     for (const t of cal.trimestres){
       if (aujourdhui < t.debut) continue;
       const duree = Math.round((new Date(t.compositions) - new Date(t.debut)) / 86400000), fini = aujourdhui > t.fin;
@@ -198,6 +199,12 @@
             });
             evaluations.push({ id: id('EV'), classeId: c.id, matiereId: m.matiereId, trimestre: t.id, type, libelle, date, sur: 20, notes, parId: p.id, parNom: p.nom });
           });
+          // Une composition par mois en octobre et en novembre, pour les bulletins du mois.
+          if (!archive && !mat && t.id === 'T1') [['10', 'd\'octobre', '27'], ['11', 'de novembre', '24']].forEach(([mm, nom, jj]) => {
+            const date = jourClasse(annee.id.slice(0, 4) + '-' + mm + '-' + jj); if (date > aujourdhui || date < t.debut) return;
+            const notes = Object.fromEntries(elevesC.map(e => [e.id, Math.round(Math.max(2, Math.min(20, force[e.id] + ecart + (hasardMois.rnd() - 0.45) * 5)) * 2) / 2]));
+            evaluations.push({ id: id('EV'), classeId: c.id, matiereId: m.matiereId, trimestre: t.id, type: 'mensuelle', libelle: 'Composition ' + nom, date, sur: 20, notes, parId: p.id, parNom: p.nom });
+          });
         });
         // Année en cours : deux classes restent ouvertes pour que leurs professeurs puissent encore corriger.
         if (!fini || (!archive && t.id === 'T1' && ['6e B', 'Tle D'].includes(c.nom) && aujourdhui < cal.trimestres[1].debut)) return;
@@ -211,6 +218,12 @@
         };
       });
     }
+
+    // Bulletins du mois publiés, sauf novembre en 6e B : la direction peut essayer de le publier.
+    if (!archive) classes.filter(c => !S.estMaternelle(c)).forEach(c => ['10', '11'].forEach(mm => {
+      const mois = annee.id.slice(0, 4) + '-' + mm, le = E.addDays(mois + '-28', 5);
+      if (le <= aujourdhui && !(mm === '11' && c.nom === '6e B') && evaluations.some(v => v.classeId === c.id && v.type === 'mensuelle' && v.date.startsWith(mois))) bulletinsMensuels[c.id + '|' + mois] = { publie: true, publieLe: le, par: 'Direction', observations: {} };
+    }));
 
     /* ── Absences, incidents, convocations ── */
     const absences = [], incidents = [], convocations = [], notifications = [];
@@ -269,7 +282,8 @@
     }
     const exo = (...l) => l.map((x, i) => ['Exercice ' + (i + 1), x]), rendre = E.addDays(t2.debut, 4) > aujourdhui ? E.addDays(t2.debut, 4) : E.addDays(aujourdhui, 10);
     publier(['6e A', '6e B', '5e'], 'MATH', 'Fascicule', 'Fascicule de calcul : fractions et décimaux', 'À garder toute l\'année.', 48, { contenu: [['1. Simplifier une fraction', 'On divise le numérateur et le dénominateur par un même nombre. Exemple : 12/18 = 2/3.'], ['2. Comparer', 'Au même dénominateur, la plus grande fraction a le plus grand numérateur.'], ...exo('Simplifier 15/25, 18/24 et 42/56.', 'Ranger dans l\'ordre croissant : 1/2, 2/3, 3/8.')] });
-    publier(['6e A', '6e B'], 'MATH', 'Devoir à faire', 'Devoir de vacances : fractions', 'À rendre en ligne (photo ou PDF) ou sur papier.', 4, { dateLimite: rendre, rendu: true, contenu: exo('Calculer 1/4 + 3/8, puis 5/6 - 1/3.', 'Une mangue coûte 150 FCFA. Combien coûtent 2 douzaines ?', 'Tracer un rectangle de 6 cm sur 4 cm et calculer son aire.') });
+    publier(['6e A', '6e B'], 'MATH', 'Devoir à faire', 'Devoir de vacances : fractions', 'À rendre sur papier à la rentrée.', 4, { dateLimite: rendre, contenu: exo('Calculer 1/4 + 3/8, puis 5/6 - 1/3.', 'Une mangue coûte 150 FCFA. Combien coûtent 2 douzaines ?', 'Tracer un rectangle de 6 cm sur 4 cm et calculer son aire.') });
+    publier(['4e'], 'MATH', 'Devoir à faire', 'Devoir de vacances : calcul littéral', 'À rendre en ligne (photo ou PDF).', 4, { dateLimite: rendre, rendu: true, contenu: exo('Développer et réduire 3(2x + 5) - 4(x - 1).', 'Factoriser 6x + 18 puis 5x - 35.', 'Résoudre 4x - 7 = 2x + 9.') });
     publier(['3e'], 'MATH', 'Exercices', 'Préparation BEPC : théorème de Thalès', 'Série corrigée en classe à la rentrée.', 12, { contenu: exo('ABC est un triangle, M sur [AB], N sur [AC], (MN) parallèle à (BC). AM = 3, AB = 9, AC = 12. Calculer AN.', 'Démontrer que deux droites sont parallèles avec la réciproque.') });
     publier(['Tle D'], 'MATH', 'Cours', 'Limites et continuité', 'Cours complet avec exemples.', 35, { contenu: [['Définition', 'Une fonction f est continue en a si la limite de f(x) quand x tend vers a est égale à f(a).'], ['Théorème des valeurs intermédiaires', 'Si f est continue sur [a ; b] et k compris entre f(a) et f(b), alors il existe c dans [a ; b] tel que f(c) = k.']] });
     publier(['Tle D'], 'MATH', 'Devoir à faire', 'Devoir maison n°2 : étude de fonction', 'Soigner la rédaction.', 6, { dateLimite: rendre, rendu: true, contenu: exo('Étudier les variations de f(x) = x^3 - 3x + 1.', 'Montrer que l\'équation f(x) = 0 a trois solutions réelles.') });
@@ -290,9 +304,9 @@
     }
 
     /* ── Messages de l'école et accès ── */
-    const demandesReouverture = [];
+    const demandesReouverture = [], remplacements = [];
     if (!archive){
-      const sixA = eleves.filter(e => e.classeId === cl('6e A')[0]), troisieme = cl('3e')[0], dir = { par: 'Direction', parId: 'demo-direction' };
+      const sixA = eleves.filter(e => e.classeId === cl('4e')[0]), troisieme = cl('3e')[0], dir = { par: 'Direction', parId: 'demo-direction' };
       convocations.push(
         { id: id('CV'), cible: 'eleve', eleveId: sixA[0].id, classeId: sixA[0].classeId, date: rendre, heure: '09:20', lieu: 'Bureau du censeur', motif: 'Remise du prix de la meilleure progression.', statut: 'Envoyée', creeLe: passe(2), ...dir },
         { id: id('CV'), cible: 'parent', eleveId: sixA[1].id, classeId: sixA[1].classeId, date: rendre, heure: '10:00', lieu: 'Bureau du directeur', motif: 'Point sur les absences du trimestre.', statut: 'Envoyée', creeLe: passe(3), ...dir });
@@ -301,15 +315,27 @@
       info(6, 'Autorisation de sortie à signer', 'Merci de retourner l\'autorisation pour la sortie au Musée de Diosso.', ['parents'], cl('CM1', 'CM2', '6e A', '6e B'), 'Secrétariat');
       info(9, 'Bibliothèque ouverte le mercredi', 'La bibliothèque est ouverte chaque mercredi de 11 h 30 à 13 h.', ['eleves'], [], 'M. Ngoma');
       info(3, 'Objet retrouvé', 'Ta trousse a été retrouvée, passe au secrétariat.', ['eleves'], [], 'Secrétariat', { eleveId: sixA[2].id });
+      const rentree = 'com-rentree';
+      documents.push({ cle: rentree, nom: 'Consignes de la rentree du 2e trimestre.pdf', contenu: ['COMMUNICATION DE LA DIRECTION', 'Rentrée du 2e trimestre', [['Horaires', 'Les cours reprennent le ' + PDF.dateFr(t2.debut) + ' à 7 h 30. Le portail ferme à 7 h 45.'], ['Tenue', 'La tenue scolaire est obligatoire pour tous les élèves.'], ['Fournitures', 'Chaque élève apporte ses cahiers du 1er trimestre et une boîte de géométrie.'], ['Contact', 'Le secrétariat répond du lundi au vendredi, de 8 h à 15 h.']]] });
+      info(2, 'Consignes pour la rentrée du 2e trimestre', 'Le document joint donne les horaires et les fournitures.', ['parents', 'eleves', 'professeurs'], [], 'Direction', { fichier: { cle: rentree } });
+      // Un professeur absent à la prochaine journée de cours, remplacé par un collègue libre.
+      let j = E.addDays(aujourdhui, 1); for (let i = 0; i < 60 && (jourClasse(j) !== j || jourSem(j) > 5 || jourSem(j) < 1); i++) j = E.addDays(j, 1);
+      const manque = emploiDuTemps.find(c => c.profId === prof('okemba').id && c.jour === jourSem(j));
+      if (manque){
+        const libre = ENSEIGNANTS.find(p => affectations.some(a => a.profId === p.id && a.classeId === manque.classeId) && p.id !== manque.profId && !emploiDuTemps.some(c => c.profId === p.id && c.jour === manque.jour && c.debut === manque.debut));
+        remplacements.push({ id: id('RP'), date: j, creneauId: manque.id, classeId: manque.classeId, debut: manque.debut, fin: manque.fin, matiereId: manque.matiereId, absentId: manque.profId, absentNom: prof('okemba').nom, profId: libre?.id || '', profNom: libre?.nom || '', motif: '' });
+      }
+      // Une inscription faite après la période : elle attend l'accord du directeur.
+      if (E.inscriptionTardive({ ...etat, annee, calendrier: cal, reglagesEcole: base.reglagesEcole }, aujourdhui)) eleves.push({ id: id('EL'), matricule: 'E' + annee.id.slice(2, 4) + '-0900', nom: 'BANZOUZI', prenom: 'Orline', sexe: 'F', dateNaissance: (Number(annee.id.slice(0, 4)) - 14) + '-03-12', lieuNaissance: 'Dolisie', quartier: 'Mpaka', ancienneEcole: 'Collège de Dolisie', parents: [{ nom: 'BANZOUZI Albert', lien: 'Père', tel: '06 990 14 27', metier: 'Commerçant(e)' }], classeId: cl('4e')[0], anneeId: annee.id, statut: E.ATTENTE, nouveau: true, dateInscription: passe(1), reductions: [], abonnements: [], demande: { nouveau: true, depuisMois: '', fraisIds: [], le: passe(1), par: 'Secrétariat', parId: 'demo-secretaire' } });
       if (validations[troisieme + '|T1']) demandesReouverture.push({ id: id('DR'), classeId: troisieme, trimestre: 'T1', matiereId: 'MATH', profId: 'demo-prof-maths', profNom: 'M. Samba', motif: 'Erreur de saisie sur la composition d\'un élève.', statut: 'En attente', date: passe(2) });
     }
     const parId = new Map(pop.map(p => [p.id, p])), codesEleves = {}, codesParents = {};
-    eleves.forEach(e => {
-      codesEleves[e.id] = { code: parId.get(e.id).codeEleve, creeLe: annee.debut };
+    eleves.filter(e => parId.has(e.id)).forEach(e => {
+      if (E.niveauEspaceEleve(classes.find(c => c.id === e.classeId)?.niveau)) codesEleves[e.id] = { code: parId.get(e.id).codeEleve, creeLe: annee.debut };
       const tel = S.telCle(e.parents[0].tel);
       if (!codesParents[tel]) codesParents[tel] = { code: parId.get(e.id).codeParent, creeLe: annee.debut };
     });
-    return { documents, state: { ...etat, reglagesEcole: { ...base.reglagesEcole, codeEcole: 'LAU482', donneesFictives: 2 }, charges, paiements, mouvements, decisionsAnnuelles, examens, absences, incidents, convocations, notifications, ressources, cahierTextes, demandesReouverture, emploiDuTemps, codesParents, codesEleves, reglagesPaie: S.reglagesPaieParDefaut() } };
+    return { documents, state: { ...etat, reglagesEcole: { ...base.reglagesEcole, codeEcole: 'LAU482', donneesFictives: 2 }, charges, paiements, mouvements, decisionsAnnuelles, examens, absences, incidents, convocations, notifications, ressources, cahierTextes, demandesReouverture, bulletinsMensuels, remplacements, appels: [], emploiDuTemps, codesParents, codesEleves, reglagesPaie: S.reglagesPaieParDefaut() } };
   }
 
   const ANNEES_PASSEES = 2;

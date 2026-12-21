@@ -31,7 +31,9 @@ const JOURS_ENVOIS = '-200 days', JOURS_LECTURES = '-60 days';
 function etatPublie(state){
   const codeEcole = String(state.reglagesEcole?.codeEcole || '').toUpperCase(), actifs = ECOLE.elevesActifs(state);
   const codes = (liste) => Object.fromEntries(Object.entries(liste || {}).filter(([, c]) => c?.code).map(([id, c]) => [id, { h: empreinte(codeEcole, id, c.code) }]));
-  const codesParents = codes(state.codesParents), codesEleves = codes(state.codesEleves);
+  // Espace élève : de la 4e à la Terminale seulement.
+  const ouverts = new Set(actifs.filter(e => ECOLE.espaceEleve(state, e)).map(e => e.id));
+  const codesParents = codes(state.codesParents), codesEleves = codes(Object.fromEntries(Object.entries(state.codesEleves || {}).filter(([id]) => ouverts.has(id))));
   const telephones = e => (e.parents || []).flatMap(p => [p.tel, p.tel2]).map(SCOLAIRE.telCle).filter(Boolean);
   const vus = new Set(actifs.filter(e => codesEleves[e.id] || telephones(e).some(t => codesParents[t])).map(e => e.id));
   const de = liste => (liste || []).filter(x => vus.has(x.eleveId)), choisir = (o, cles) => Object.fromEntries(cles.filter(k => o?.[k] !== undefined).map(k => [k, o[k]]));
@@ -47,16 +49,20 @@ function etatPublie(state){
     charges: de(state.charges), paiements: de(state.paiements).filter(p => !p.annule),
     evaluations: (state.evaluations || []).filter(ev => ev.publiee !== false),
     conseils: Object.fromEntries(Object.entries(state.conseils || {}).filter(([, c]) => c?.publie).map(([k, c]) => [k, { ...c, decisions: seulement(c.decisions), observations: seulement(c.observations) }])),
+    bulletinsMensuels: Object.fromEntries(Object.entries(state.bulletinsMensuels || {}).filter(([, b]) => b?.publie).map(([k, b]) => [k, { publie: true, publieLe: b.publieLe, observations: seulement(b.observations) }])),
+    remplacements: (state.remplacements || []).filter(r => r.date >= today()).map(r => choisir(r, ['id', 'date', 'debut', 'fin', 'classeId', 'matiereId', 'absentNom', 'profNom'])),
     absences: de(state.absences).map(a => choisir(a, ['id', 'eleveId', 'classeId', 'date', 'seance', 'type', 'justifie', 'motif', 'heures'])),
     // Un incident n'est publié que s'il a été transmis aux parents ou sanctionné.
     incidents: de(state.incidents).filter(i => i.parentsInformes || (i.statut === 'Traité' && i.sanction && i.sanction !== 'Aucune')).map(i => ({ ...choisir(i, ['id', 'eleveId', 'date', 'type', 'statut', 'sanction', 'jours', 'parentsInformes']), ...(i.parentsInformes ? { description: i.description || '' } : {}) })),
     convocations: de(state.convocations).filter(c => c.statut !== 'Annulée'),
-    notifications: (state.notifications || []).filter(n => !n.eleveId || vus.has(n.eleveId)),
+    notifications: (state.notifications || []).filter(n => (!n.eleveId || vus.has(n.eleveId)) && (n.publics || ['parents']).some(p => p !== 'professeurs')),
     ressources: state.ressources || [], cahierTextes: (state.cahierTextes || []).filter(c => c.date >= cahierDepuis || c.pourLe >= today())
   };
 }
+// Documents que les familles peuvent ouvrir : cours, devoirs et communications.
+const fichiersPublies = s => [...(s?.ressources || []), ...(s?.notifications || [])].map(x => x.fichier?.id).filter(Boolean);
 // Réponses et envois faits à l'école, pour que les familles les retrouvent aussi en ligne.
-const envoisPublies = id => all(`SELECT m.id,m.auteur,m.auteur_nom,m.eleve_id,m.type,m.ref_id,m.texte,m.statut,m.reponse,m.traite_le,m.cree_le,COALESCE(f.nom,m.fichier_nom) AS fichier_nom
+const envoisPublies = id => all(`SELECT m.id,m.auteur,m.auteur_nom,m.eleve_id,m.type,m.ref_id,m.texte,m.statut,m.reponse,m.traite_le,m.cree_le,m.note,m.corrige_id,m.corrige_nom,COALESCE(f.nom,m.fichier_nom) AS fichier_nom
   FROM portail_messages m LEFT JOIN fichiers f ON f.id=m.fichier_id WHERE m.boutique_id=? AND m.cree_le>datetime('now','${JOURS_ENVOIS}')`, [id]);
 const lecturesRecentes = id => all(`SELECT destinataire,notification_id,lu_le FROM portail_lectures WHERE boutique_id=? AND lu_le>datetime('now','${JOURS_LECTURES}') LIMIT 50000`, [id]);
 
@@ -106,10 +112,12 @@ async function echanger(id, complet){
     throw e;
   }
 }
-const TYPES_RECUS = ['message', 'rendezvous', 'justificatif', 'reponse', 'rendu'];
+const TYPES_RECUS = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence', 'rendu'];
 async function recevoirMessage(id, m, lireFichier){
   if (get('SELECT id FROM portail_messages WHERE id=?', [m.id])) return true; // déjà reçu : l'accusé s'était perdu
   if (!UUID.test(m.id) || !TYPES_RECUS.includes(m.type) || !/^[PE]:/.test(m.auteur) || !(etatEcole(id).eleves || []).some(e => e.id === m.eleve_id)) return true; // sans objet ici : ne plus le proposer
+  // Le professeur a déjà corrigé : la copie envoyée après ne remplace rien.
+  if (m.type === 'rendu' && get("SELECT 1 AS ok FROM portail_messages WHERE boutique_id=? AND auteur=? AND type='rendu' AND ref_id=? AND statut='Corrigé'", [id, m.auteur, m.ref_id])) return true;
   if (m.fichier_id && UUID.test(m.fichier_id) && !fichiers.infos(id, m.fichier_id)){
     const contenu = await lireFichier();
     try { fichiers.recevoir(id, { id: m.fichier_id, nom: m.fichier_nom, contenu, contexte: m.type === 'rendu' ? 'rendu' : 'portail', auteur: m.auteur }); } catch (_) { m.fichier_id = null; }
@@ -167,11 +175,11 @@ function createSyncRouter(){
       if (Array.isArray(envois)){
         // Ce que l'école connaît fait foi ; ce qu'elle n'a pas encore reçu est gardé.
         const gardes = new Set(envois.map(e => e.id)), attente = all('SELECT id,auteur,ref_id,type FROM portail_messages WHERE boutique_id=? AND transfere=0', [id]);
-        for (const m of all('SELECT id,fichier_id FROM portail_messages WHERE boutique_id=? AND transfere=1', [id])) if (!gardes.has(m.id)){ if (m.fichier_id) fichiers.supprimer(id, m.fichier_id); run('DELETE FROM portail_messages WHERE id=?', [m.id]); }
+        for (const m of all('SELECT id,fichier_id,corrige_id FROM portail_messages WHERE boutique_id=? AND transfere=1', [id])) if (!gardes.has(m.id)){ for (const f of [m.fichier_id, m.corrige_id]) if (f) fichiers.supprimer(id, f); run('DELETE FROM portail_messages WHERE id=?', [m.id]); }
         for (const e of envois){
           if (e.type === 'rendu' && attente.some(a => a.type === 'rendu' && a.auteur === e.auteur && a.ref_id === e.ref_id)) continue; // une copie plus récente attend
-          run(`INSERT INTO portail_messages (id,boutique_id,auteur,auteur_nom,eleve_id,type,ref_id,texte,fichier_nom,statut,reponse,traite_le,cree_le,transfere) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)
-            ON CONFLICT(id) DO UPDATE SET statut=excluded.statut,reponse=excluded.reponse,traite_le=excluded.traite_le,transfere=1`, [e.id, id, e.auteur, e.auteur_nom || null, e.eleve_id, e.type, e.ref_id || null, e.texte || null, e.fichier_nom || null, e.statut, e.reponse || null, e.traite_le || null, e.cree_le]);
+          run(`INSERT INTO portail_messages (id,boutique_id,auteur,auteur_nom,eleve_id,type,ref_id,texte,fichier_nom,statut,reponse,traite_le,cree_le,note,corrige_id,corrige_nom,transfere) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)
+            ON CONFLICT(id) DO UPDATE SET statut=excluded.statut,reponse=excluded.reponse,traite_le=excluded.traite_le,note=excluded.note,corrige_id=excluded.corrige_id,corrige_nom=excluded.corrige_nom,transfere=1`, [e.id, id, e.auteur, e.auteur_nom || null, e.eleve_id, e.type, e.ref_id || null, e.texte || null, e.fichier_nom || null, e.statut, e.reponse || null, e.traite_le || null, e.cree_le, e.note || null, UUID.test(e.corrige_id || '') ? e.corrige_id : null, e.corrige_nom || null]);
         }
       }
       for (const l of Array.isArray(lectures) ? lectures : []) run('INSERT OR IGNORE INTO portail_lectures (boutique_id,destinataire,notification_id,lu_le,transfere) VALUES (?,?,?,?,1)', [id, l.destinataire, l.notification_id, l.lu_le]);
@@ -184,9 +192,9 @@ function createSyncRouter(){
       run("INSERT INTO reglages_serveur (boutique_id,cle,valeur) VALUES (?,'publie_le',?) ON CONFLICT(boutique_id,cle) DO UPDATE SET valeur=excluded.valeur", [id, JSON.stringify(maintenant)]);
     });
     oublier(id);
-    const s = etatEcole(id), utiles = new Set((s?.ressources || []).map(r => r.fichier?.id).filter(Boolean));
+    const s = etatEcole(id), utiles = new Set(fichiersPublies(s)), corriges = all('SELECT corrige_id FROM portail_messages WHERE boutique_id=? AND corrige_id IS NOT NULL', [id]).map(x => x.corrige_id);
     if (etat) for (const f of all("SELECT id FROM fichiers WHERE boutique_id=? AND contexte='ressource'", [id])) if (!utiles.has(f.id)) fichiers.supprimer(id, f.id);
-    res.json({ success: true, familles: Object.keys(s?.codesParents || {}).length, eleves: Object.keys(s?.codesEleves || {}).length, manquants: [...utiles].filter(f => UUID.test(f) && !fichiers.infos(id, f)) });
+    res.json({ success: true, familles: Object.keys(s?.codesParents || {}).length, eleves: Object.keys(s?.codesEleves || {}).length, manquants: [...utiles, ...corriges].filter(f => UUID.test(f) && !fichiers.infos(id, f)) });
   });
   router.get('/:codeEcole/fichiers/:id', (req, res) => {
     const f = fichiers.infos(req.ecole.id, req.params.id);
@@ -194,10 +202,10 @@ function createSyncRouter(){
     res.setHeader('X-Kinta-Fichier', '1'); fichiers.envoyer(res, f);
   });
   router.put('/:codeEcole/fichiers/:id', (req, res) => {
-    const s = etatEcole(req.ecole.id), attendu = (s?.ressources || []).some(r => r.fichier?.id === req.params.id);
+    const s = etatEcole(req.ecole.id), corrige = !!get('SELECT 1 AS ok FROM portail_messages WHERE boutique_id=? AND corrige_id=?', [req.ecole.id, req.params.id]), attendu = corrige || fichiersPublies(s).includes(req.params.id);
     if (!attendu || !UUID.test(req.params.id)) return res.status(400).json({ error: 'Document inattendu' });
     if (fichiers.infos(req.ecole.id, req.params.id)) return res.json({ success: true });
-    try { fichiers.recevoir(req.ecole.id, { id: req.params.id, nom: req.body?.nom, contenu: Buffer.from(String(req.body?.data || '').split(',')[1] || '', 'base64'), contexte: 'ressource', auteur: 'école' }); res.json({ success: true }); }
+    try { fichiers.recevoir(req.ecole.id, { id: req.params.id, nom: req.body?.nom, contenu: Buffer.from(String(req.body?.data || '').split(',')[1] || '', 'base64'), contexte: corrige ? 'corrige' : 'ressource', auteur: 'école' }); res.json({ success: true }); }
     catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Enregistrement impossible' }); }
   });
   return router;

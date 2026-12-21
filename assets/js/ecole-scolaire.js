@@ -97,10 +97,19 @@
   /* Résultats d'une classe pour un trimestre : moyenne par matière, moyenne générale
      pondérée par les coefficients, rangs et statistiques de la classe. */
   function resultatsClasse(state, classe, trimestre, mode){
-    mode = mode || state.reglagesEcole?.calculMoyenne || '50-50';
+    return calculResultats(state, classe, (state.evaluations || []).filter(e => e.classeId === classe.id && e.trimestre === trimestre), mode || state.reglagesEcole?.calculMoyenne || '50-50', { trimestre });
+  }
+  /* ── BULLETIN DU MOIS ──
+     Dans les écoles congolaises, chaque mois se termine par une composition. Le bulletin du
+     mois compte seulement les compositions de ce mois (« mensuelle » ou de fin de trimestre).
+     Dans la moyenne du trimestre, une composition mensuelle compte avec les devoirs. */
+  const estCompo = ev => ev.type === 'composition' || ev.type === 'mensuelle';
+  const evalsDuMois = (state, classe, mois) => (state.evaluations || []).filter(ev => ev.classeId === classe.id && String(ev.date).slice(0, 7) === mois && (estCompo(ev) || estMaternelle(classe)));
+  const resultatsMois = (state, classe, mois) => calculResultats(state, classe, evalsDuMois(state, classe, mois), 'toutes', { mois });
+  const moisComposes = (state, classe) => [...new Set((state.evaluations || []).filter(ev => ev.classeId === classe.id && ev.date && (estCompo(ev) || estMaternelle(classe))).map(ev => String(ev.date).slice(0, 7)))].sort();
+  function calculResultats(state, classe, evals, mode, periode){
     const eleves = EC.elevesActifs(state).filter(e => e.classeId === classe.id);
     const matieres = matieresClasse(state, classe);
-    const evals = (state.evaluations || []).filter(e => e.classeId === classe.id && e.trimestre === trimestre);
     const maternelle = estMaternelle(classe);
     const parEleve = eleves.map(e => {
       const lignes = matieres.map(m => {
@@ -130,7 +139,7 @@
       reussite: moyennes.length ? Math.round(moyennes.filter(m => m >= 10).length / moyennes.length * 100) : null
     };
     const parMatiere = matieres.map(m => { const ms = parEleve.map(x => x.lignes.find(l => l.matiereId === m.matiereId)?.moyenne).filter(v => v !== null && v !== undefined); return { matiereId: m.matiereId, nom: m.matiere.nom, coef: m.coef, moyenne: ms.length ? r2(ms.reduce((s, v) => s + v, 0) / ms.length) : null, prof: profDe(state, classe.id, m.matiereId)?.profNom || '' }; });
-    return { classe, trimestre, maternelle, eleves: parEleve, stats, parMatiere };
+    return { classe, ...periode, maternelle, eleves: parEleve, stats, parMatiere };
   }
   // Moyenne annuelle : moyenne des trimestres qui ont des notes.
   function resultatsAnnuels(state, classe, mode){
@@ -213,25 +222,26 @@
   const telCle = tel => EC.numeroInternational(tel) || String(tel || '').replace(/\D/g, '');
   /* Notifications d'un élève, pour ses parents ou pour lui-même. Les incidents n'y apparaissent
      qu'une fois transmis par l'administration : un professeur ne contacte pas les parents. */
+  // Une communication de l'école concerne-t-elle cet élève (ou ses parents) ?
+  const communicationPour = (n, e, public_) => (n.publics || ['parents']).includes(public_) && (n.eleveId ? n.eleveId === e.id : !(n.classeIds || []).length || n.classeIds.includes(e.classeId));
   function notificationsEleve(state, e, public_, aujourdhui){
     const out = [], prenom = e.prenom || '';
     if (public_ === 'parents') for (const i of state.incidents || []){
       if (i.eleveId !== e.id || !i.parentsInformes) continue;
-      out.push({ id: 'INC-' + i.id, type: 'incident', date: i.parentsInformes.le, titre: i.type + ' — ' + prenom, texte: (i.parentsInformes.message || i.description || '') + (i.sanction && i.sanction !== 'Aucune' ? ' Sanction : ' + i.sanction + (i.jours ? ' (' + i.jours + ' j)' : '') + '.' : '') });
+      out.push({ id: 'INC-' + i.id, type: 'incident', date: i.parentsInformes.le, titre: i.type + ' — ' + prenom, lien: { page: 'vie' }, texte: (i.parentsInformes.message || i.description || '') + (i.sanction && i.sanction !== 'Aucune' ? ' Sanction : ' + i.sanction + (i.jours ? ' (' + i.jours + ' j)' : '') + '.' : '') });
     }
     for (const c of state.convocations || []){
       if (c.eleveId !== e.id || c.statut === 'Annulée') continue;
       if (public_ === 'eleves' ? c.cible !== 'eleve' : !(c.cible === 'parent' || c.parentsInformes)) continue;
-      out.push({ id: 'CONV-' + c.id, type: 'convocation', date: c.creeLe, convocationId: c.id, cible: c.cible, statut: c.statut, rdv: c.date, heure: c.heure || '', lieu: c.lieu || '', titre: c.cible === 'parent' ? 'Convocation à l\'école' : 'Convocation de l\'élève', texte: c.motif || '' });
+      out.push({ id: 'CONV-' + c.id, type: 'convocation', date: c.creeLe, convocationId: c.id, cible: c.cible, statut: c.statut, rdv: c.date, heure: c.heure || '', lieu: c.lieu || '', lien: { page: 'vie' }, titre: c.cible === 'parent' ? 'Convocation à l\'école' : 'Convocation de l\'élève', texte: c.motif || '' });
     }
     for (const n of state.notifications || []){
-      const p = n.publics || ['parents'];
-      if (!p.includes(public_)) continue;
-      if (n.eleveId ? n.eleveId !== e.id : (n.classeIds || []).length && !n.classeIds.includes(e.classeId)) continue;
-      out.push({ id: n.id, type: n.type || 'information', date: n.date, titre: n.titre, texte: n.texte || '' });
+      if (!communicationPour(n, e, public_)) continue;
+      out.push({ id: n.id, type: n.type || 'information', date: n.date, titre: n.titre, texte: n.texte || '', ...(n.lien ? { lien: n.lien } : {}), ...(n.fichier ? { fichier: { id: n.fichier.id, nom: n.fichier.nom, taille: n.fichier.taille } } : {}) });
     }
-    for (const t of TRIMESTRES){ const c = state.conseils?.[e.classeId + '|' + t]; if (c?.publie) out.push({ id: 'BUL-' + e.id + '-' + (state.annee?.id || '') + t, type: 'bulletin', date: c.publieLe || c.date || '', titre: 'Bulletin disponible — ' + ({ T1: '1er', T2: '2e', T3: '3e' })[t] + ' trimestre', texte: 'Les résultats de ' + prenom + ' sont publiés.' }); }
-    if (public_ === 'eleves') for (const r of state.ressources || []) if ((r.classeIds || []).includes(e.classeId)) out.push({ id: 'RES-' + r.id, type: 'ressource', date: r.publieLe, titre: r.type + ' : ' + r.titre, texte: r.profNom + (r.dateLimite ? ' · à rendre avant le ' + r.dateLimite.split('-').reverse().join('/') : '') });
+    for (const t of TRIMESTRES){ const c = state.conseils?.[e.classeId + '|' + t]; if (c?.publie) out.push({ id: 'BUL-' + e.id + '-' + (state.annee?.id || '') + t, type: 'bulletin', lien: { page: 'bulletin', trimestre: t }, date: c.publieLe || c.date || '', titre: 'Bulletin disponible — ' + ({ T1: '1er', T2: '2e', T3: '3e' })[t] + ' trimestre', texte: 'Les résultats de ' + prenom + ' sont publiés.' }); }
+    for (const [cle, b] of Object.entries(state.bulletinsMensuels || {})){ const [classeId, mois] = cle.split('|'); if (b?.publie && classeId === e.classeId) out.push({ id: 'BUL-' + e.id + '-' + mois, type: 'bulletin', lien: { page: 'bulletin', mois }, date: b.publieLe || '', titre: 'Bulletin ' + EC.deMois(mois) + ' disponible', texte: 'Les résultats de la composition du mois de ' + prenom + ' sont publiés.' }); }
+    if (public_ === 'eleves') for (const r of state.ressources || []) if ((r.classeIds || []).includes(e.classeId)) out.push({ id: 'RES-' + r.id, type: 'ressource', lien: { page: 'matiere', matiereId: r.matiereId, ressourceId: r.id }, date: r.publieLe, titre: r.type + ' : ' + r.titre, texte: r.profNom + (r.dateLimite ? ' · à rendre avant le ' + r.dateLimite.split('-').reverse().join('/') : '') });
     void aujourdhui;
     return out.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60);
   }
@@ -249,18 +259,26 @@
       return { trimestre: t, maternelle: r.maternelle, moyenne: x.moyenne, rang: x.rang, effectif: r.stats.effectif, moyenneClasse: r.stats.moyenneClasse, plusForte: r.stats.plusForte, plusFaible: r.stats.plusFaible, decision: c?.decisions?.[e.id] || '', observation: c?.observations?.[e.id] || '', absences: a.absences, retards: a.retards,
         lignes: x.lignes.map(l => ({ nom: l.nom, coef: l.coef, devoirs: l.devoirs ?? null, composition: l.composition ?? null, moyenne: l.moyenne ?? null, rang: l.rang || null, competence: l.competence || null, appreciation: l.appreciation || '', prof: profDe(state, classe.id, l.matiereId)?.profNom || '' })) };
     }).filter(Boolean) : [];
+    const mensuels = classe && !bulletinBloque ? Object.entries(state.bulletinsMensuels || {}).filter(([k, b]) => b?.publie && k.startsWith(classe.id + '|')).map(([k, b]) => {
+      const mois = k.split('|')[1], r = resultatsMois(state, classe, mois), x = r.eleves.find(y => y.id === e.id); if (!x) return null;
+      return { mois, label: EC.labelMois(mois), maternelle: r.maternelle, moyenne: x.moyenne, rang: x.rang, effectif: r.stats.effectif, moyenneClasse: r.stats.moyenneClasse, plusForte: r.stats.plusForte, plusFaible: r.stats.plusFaible, observation: b.observations?.[e.id] || appreciation(x.moyenne),
+        lignes: x.lignes.filter(l => l.competence || (l.moyenne ?? null) !== null).map(l => ({ nom: l.nom, coef: l.coef, moyenne: l.moyenne ?? null, rang: l.rang || null, competence: l.competence || null, appreciation: l.appreciation || '', prof: profDe(state, classe.id, l.matiereId)?.profNom || '' })) };
+    }).filter(Boolean).sort((a, b) => b.mois.localeCompare(a.mois)) : [];
     const notesRecentes = (state.evaluations || []).filter(ev => ev.classeId === e.classeId && ev.notes?.[e.id] !== undefined && ev.publiee !== false).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40)
-      .map(ev => { const v = ev.notes[e.id], n = Number(String(v).replace(',', '.')); return { date: ev.date, trimestre: ev.trimestre, matiere: nomMat(ev.matiereId), libelle: ev.libelle, type: ev.type, note: Number.isFinite(n) && v !== '' ? r2(surVingt(n, ev.sur)) : v, sur: 20 }; });
+      .map(ev => { const v = ev.notes[e.id], n = Number(String(v).replace(',', '.')); return { date: ev.date, trimestre: ev.trimestre, matiereId: ev.matiereId, matiere: nomMat(ev.matiereId), libelle: ev.libelle, type: ev.type, note: Number.isFinite(n) && v !== '' ? r2(surVingt(n, ev.sur)) : v, sur: 20 }; });
     const abs = absencesEleve(state, e.id);
     const debutCahier = EC.addDays(aujourdhui, -21);
     const vue = {
       id: e.id, nom: e.nom, prenom: e.prenom, sexe: e.sexe, matricule: e.matricule, classe: classe?.nom || '', salle: classe?.salle || '', titulaire: classe?.titulaire || '', trimestreEnCours: trimestreDeLaDate(state.calendrier, aujourdhui),
-      bulletins, bulletinBloque: public_ === 'parents' && bulletinBloque, notesRecentes,
+      niveau: classe?.niveau || '', maternelle: estMaternelle(classe), calculMoyenne: state.reglagesEcole?.calculMoyenne || '50-50',
+      matieres: classe ? matieresClasse(state, classe).map(m => ({ id: m.matiereId, nom: m.matiere.nom, coef: num(m.coef), prof: profDe(state, classe.id, m.matiereId)?.profNom || '' })) : [],
+      bulletins, bulletinsMensuels: mensuels, bulletinBloque: public_ === 'parents' && bulletinBloque, notesRecentes,
       absences: { total: abs.absences, justifiees: abs.absencesJustifiees, retards: abs.retards, dernieres: abs.liste.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(a => ({ id: a.id, date: a.date, seance: a.seance || '', type: a.type, justifie: !!a.justifie, motif: a.motif || '' })) },
       discipline: (state.incidents || []).filter(i => i.eleveId === e.id && i.statut === 'Traité' && i.sanction && i.sanction !== 'Aucune').map(i => ({ date: i.date, type: i.type, sanction: i.sanction + (i.jours ? ' (' + i.jours + ' j)' : '') })),
-      emploiDuTemps: (state.emploiDuTemps || []).filter(c => c.classeId === e.classeId).map(c => ({ jour: c.jour, debut: c.debut, fin: c.fin, matiere: nomMat(c.matiereId), prof: c.profNom || '', salle: c.salle || '' })),
-      cahier: (state.cahierTextes || []).filter(c => c.classeId === e.classeId && (c.date >= debutCahier || (c.pourLe && c.pourLe >= aujourdhui))).sort((a, b) => b.date.localeCompare(a.date)).map(c => ({ id: c.id, date: c.date, matiere: nomMat(c.matiereId), prof: c.profNom || '', contenu: c.contenu || '', devoirs: c.devoirs || '', pourLe: c.pourLe || '' })),
-      ressources: (state.ressources || []).filter(r => (r.classeIds || []).includes(e.classeId)).sort((a, b) => String(b.publieLe).localeCompare(String(a.publieLe))).map(r => ({ id: r.id, titre: r.titre, type: r.type, matiere: nomMat(r.matiereId), prof: r.profNom || '', description: r.description || '', dateLimite: r.dateLimite || '', publieLe: r.publieLe, lien: r.lien || '', rendu: !!r.rendu, fichier: r.fichier ? { id: r.fichier.id, nom: r.fichier.nom, taille: r.fichier.taille } : null })),
+      emploiDuTemps: (state.emploiDuTemps || []).filter(c => c.classeId === e.classeId).map(c => ({ jour: c.jour, debut: c.debut, fin: c.fin, matiereId: c.matiereId, matiere: nomMat(c.matiereId), prof: c.profNom || '', salle: c.salle || '' })),
+      remplacements: (state.remplacements || []).filter(r => r.classeId === e.classeId && r.date >= aujourdhui).map(r => ({ date: r.date, debut: r.debut, fin: r.fin, matiere: nomMat(r.matiereId), absent: r.absentNom || '', prof: r.profNom || '' })),
+      cahier: (state.cahierTextes || []).filter(c => c.classeId === e.classeId && (c.date >= debutCahier || (c.pourLe && c.pourLe >= aujourdhui))).sort((a, b) => b.date.localeCompare(a.date)).map(c => ({ id: c.id, date: c.date, matiereId: c.matiereId, matiere: nomMat(c.matiereId), prof: c.profNom || '', contenu: c.contenu || '', devoirs: c.devoirs || '', pourLe: c.pourLe || '' })),
+      ressources: (state.ressources || []).filter(r => (r.classeIds || []).includes(e.classeId)).sort((a, b) => String(b.publieLe).localeCompare(String(a.publieLe))).map(r => ({ id: r.id, titre: r.titre, type: r.type, matiereId: r.matiereId, matiere: nomMat(r.matiereId), prof: r.profNom || '', description: r.description || '', dateLimite: r.dateLimite || '', publieLe: r.publieLe, lien: r.lien || '', rendu: !!r.rendu, fichier: r.fichier ? { id: r.fichier.id, nom: r.fichier.nom, taille: r.fichier.taille } : null })),
       evenements: (state.calendrier?.evenements || []).filter(ev => EC.evenementVisible(ev, public_, [e.classeId])).map(ev => ({ id: ev.id, date: ev.date, heure: ev.heure || '', titre: ev.titre, type: ev.type || '', lieu: ev.lieu || '', description: ev.description || '' })),
       notifications: notificationsEleve(state, e, public_, aujourdhui)
     };
@@ -309,7 +327,7 @@
   return {
     TRIMESTRES, MATIERES_DEFAUT, programmeParDefaut, cleProgramme, estMaternelle, matieresClasse, profDe,
     COMPETENCES, moyenneMatiere, competenceMatiere, appreciation, DECISIONS_CONSEIL, decisionProposee, rangs,
-    resultatsClasse, resultatsAnnuels, avancementSaisie, trimestreDeLaDate,
+    resultatsClasse, resultatsMois, moisComposes, evalsDuMois, estCompo, communicationPour, resultatsAnnuels, avancementSaisie, trimestreDeLaDate,
     absencesEleve, joursDeClasse, tauxAssiduite, TYPES_INCIDENT, SANCTIONS, JOURS, minutes, conflitsCreneau,
     reglagesPaieParDefaut, calculPaie, telCle, vueEnfant, vueParents, vueEleve, notificationsEleve, syntheseAnnee, TYPES_RESSOURCE, INCIDENTS_SANTE
   };

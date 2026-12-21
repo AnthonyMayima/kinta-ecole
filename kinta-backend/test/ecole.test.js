@@ -133,9 +133,16 @@ test('chaque rôle de l\'école reçoit et enregistre seulement ce qui le concer
   refus = await request('/api/state', { method: 'PUT', headers: cen, body: JSON.stringify({ state: s5.state, base_version: s5.version }) });
   assert.equal(refus.response.status, 403);
 
-  // Le professeur lit seulement les noms et les classes, sans aucun montant,
-  // et ne peut pas noter une matière qui ne lui est pas attribuée.
+  // Le professeur ne reçoit que les élèves de ses classes ; pour eux, seulement les noms
+  // et les classes, sans aucun montant. Il ne peut pas noter une matière qui ne lui est pas attribuée.
   st = await request('/api/state', { headers: prof });
+  assert.equal(st.data.state.eleves.length, 0, 'aucune classe attribuée : aucun élève');
+  const profId = (await request('/api/auth/me', { headers: prof })).data.user.id;
+  const sd = (await request('/api/state', { headers: dir })).data;
+  sd.state.affectations = [...(sd.state.affectations || []), { id: 'AF-T', profId, classeId: 'CL2', matiereId: 'FR' }];
+  assert.equal((await request('/api/state', { method: 'PUT', headers: dir, body: JSON.stringify({ state: sd.state, base_version: sd.version }) })).response.status, 200);
+  st = await request('/api/state', { headers: prof });
+  assert.deepEqual(st.data.state.eleves.map(e => e.id), ['EL1']);
   assert.deepEqual(Object.keys(st.data.state.eleves[0]).sort(), ['classeId', 'id', 'matricule', 'nom', 'prenom', 'sexe']);
   assert.equal(st.data.state.paiements, undefined);
   st.data.state.evaluations = [{ id: 'EV1', classeId: 'CL2', matiereId: 'MATH', trimestre: 'T1', type: 'devoir', sur: 20, notes: { EL1: 12 } }];

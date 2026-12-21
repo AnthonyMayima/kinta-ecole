@@ -12,13 +12,16 @@ const creneaux = () => (db.reglagesEcole?.creneaux?.length ? db.reglagesEcole.cr
 const jourSemaine = date => new Date(date + 'T12:00:00').getDay(); // 0 = dimanche
 
 /* ════════════════ APPEL ════════════════ */
-let appelTab = 'appel', appelEtat = {};
+// appelEtat : absences et retards ; appelPresents : présents confirmés. Un élève absent des deux
+// est « non renseigné » : l'appel ne s'enregistre pas tant qu'il en reste.
+let appelTab = 'appel', appelEtat = {}, appelPresents = new Set();
 function switchAppelTab(tab){
   if (tab === 'stats' && !canVS()) tab = 'appel';
   appelTab = tab; ensureEcole();
   ['appel', 'liste', 'stats'].forEach(t => { g('ap-tab-' + t)?.classList.toggle('on', t === tab); const p = g('ap-pane-' + t); if (p) p.style.display = t === tab ? '' : 'none'; });
   if (tab === 'appel') renderAppel(); else if (tab === 'liste') renderAbsences(); else renderAssiduite();
 }
+const appelFait = (classeId, date, seance) => (db.appels || []).some(a => a.classeId === classeId && a.date === date && (a.seance || '') === seance);
 function renderAppel(){
   const classes = classesPedagogie();
   remplirSelect(g('ap-classe'), classes.map(c => ({ value: c.id, label: c.nom })));
@@ -32,34 +35,50 @@ function renderAppel(){
   const seance = gv('ap-seance');
   const sansCours = EC.jourSansCours(db.calendrier, date) || (jour === 0 ? 'Dimanche' : null);
   const existants = (db.absences || []).filter(a => a.classeId === classe.id && a.date === date && (a.seance || '') === seance);
-  g('ap-info').innerHTML = (sansCours ? `<div class="alert-box ab-amber" style="margin-bottom:10px"><span>⚠</span><span>${esc(fmtDate(date))} : ${esc(sansCours)}, normalement pas de cours.</span></div>` : '') + (existants.length || (db.reglagesEcole?.appelsFaits || {})[classe.id + '|' + date + '|' + seance] ? `<div class="sec-sub" style="margin-bottom:8px">Appel déjà enregistré pour cette séance : vous pouvez le corriger.</div>` : '');
-  appelEtat = {};
+  g('ap-info').innerHTML = (sansCours ? `<div class="alert-box ab-amber" style="margin-bottom:10px"><span>⚠</span><span>${esc(fmtDate(date))} : ${esc(sansCours)}, normalement pas de cours.</span></div>` : '') + (existants.length || appelFait(classe.id, date, seance) ? `<div class="sec-sub" style="margin-bottom:8px">Appel déjà enregistré pour cette séance : vous pouvez le corriger.</div>` : '');
+  appelEtat = {}; appelPresents = new Set();
   existants.forEach(a => { appelEtat[a.eleveId] = { type: a.type, minutes: a.minutes, id: a.id, orig: a, parId: a.parId }; });
   const eleves = elevesClasse(classe.id);
-  g('ap-list').innerHTML = eleves.map((e, i) => `<div class="ap-row" data-eleve="${esc(e.id)}"><span class="mn-n">${i + 1}</span><span class="ap-name"><span class="ec-av ${e.sexe === 'F' ? 'f' : 'm'}">${esc((e.prenom || '?')[0])}</span>${esc(nomEleve(e))}</span><div class="ap-btns">${['present', 'absence', 'retard'].map(t => `<button type="button" class="ap-b ap-${t}" onclick="marquer('${esc(e.id)}','${t}')">${t === 'present' ? 'Présent' : t === 'absence' ? 'Absent' : 'Retard'}</button>`).join('')}</div></div>`).join('') || '<div class="sec-empty">Aucun élève</div>';
+  // Appel déjà enregistré : les élèves non signalés avaient été confirmés présents.
+  const dejaFait = existants.length || appelFait(classe.id, date, seance);
+  if (dejaFait) eleves.forEach(e => { if (!appelEtat[e.id]) appelPresents.add(e.id); });
+  g('ap-list').innerHTML = eleves.map((e, i) => `<div class="ap-row" data-eleve="${esc(e.id)}"><span class="mn-n">${i + 1}</span><span class="ap-name"><span class="ec-av ${e.sexe === 'F' ? 'f' : 'm'}">${esc((e.prenom || '?')[0])}</span>${esc(nomEleve(e))}</span><div class="ap-btns" role="group" aria-label="${esc('Présence de ' + nomEleve(e))}">${['present', 'absence', 'retard'].map(t => `<button type="button" class="ap-b ap-${t}" aria-pressed="false" onclick="marquer('${esc(e.id)}','${t}')">${t === 'present' ? 'Présent' : t === 'absence' ? 'Absent' : 'Retard'}</button>`).join('')}</div></div>`).join('') || '<div class="sec-empty">Aucun élève</div>';
   eleves.forEach(e => majLigneAppel(e.id));
   g('ap-apres').innerHTML = '';
 }
 function marquer(eleveId, type){
-  if (type === 'present') delete appelEtat[eleveId];
-  else appelEtat[eleveId] = { ...(appelEtat[eleveId] || {}), type };
+  if (type === 'present'){ delete appelEtat[eleveId]; appelPresents.add(eleveId); }
+  else { appelEtat[eleveId] = { ...(appelEtat[eleveId] || {}), type }; appelPresents.delete(eleveId); }
   majLigneAppel(eleveId);
 }
+// Geste volontaire : seuls les élèves encore non renseignés deviennent présents.
+function toutLeMondePresent(){
+  document.querySelectorAll('#ap-list .ap-row').forEach(r => { const id = r.dataset.eleve; if (!appelEtat[id]) appelPresents.add(id); majLigneAppel(id); });
+}
+const nonRenseignes = () => [...document.querySelectorAll('#ap-list .ap-row')].map(r => r.dataset.eleve).filter(id => !appelEtat[id] && !appelPresents.has(id));
 function majLigneAppel(eleveId){
   const row = document.querySelector(`#ap-list .ap-row[data-eleve="${CSS.escape(eleveId)}"]`); if (!row) return;
-  const t = appelEtat[eleveId]?.type || 'present';
-  row.querySelectorAll('.ap-b').forEach(b => b.classList.toggle('on', b.classList.contains('ap-' + t)));
-  const n = Object.values(appelEtat), total = document.querySelectorAll('#ap-list .ap-row').length;
-  sg('ap-compte', (total - n.filter(x => x.type === 'absence').length) + ' présent(s) · ' + n.filter(x => x.type === 'absence').length + ' absent(s) · ' + n.filter(x => x.type === 'retard').length + ' retard(s)');
+  const t = appelEtat[eleveId]?.type || (appelPresents.has(eleveId) ? 'present' : '');
+  row.classList.toggle('ap-vide', !t);
+  row.querySelectorAll('.ap-b').forEach(b => { const on = !!t && b.classList.contains('ap-' + t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const n = Object.values(appelEtat), reste = nonRenseignes().length;
+  sg('ap-compte', appelPresents.size + ' présent(s) · ' + n.filter(x => x.type === 'absence').length + ' absent(s) · ' + n.filter(x => x.type === 'retard').length + ' retard(s)' + (reste ? ' · ' + reste + ' non renseigné(s)' : ''));
 }
 async function saveAppel(){
   const classe = classeById(gv('ap-classe')), date = gv('ap-date'), seance = gv('ap-seance');
   if (!classe || !date) return;
   if (date > today()){ toast('On ne fait pas l\'appel d\'un jour à venir', 'red'); return; }
+  const reste = nonRenseignes().length;
+  if (reste){ toast(reste + ' élève(s) non renseigné(s) : marquez-les, ou cliquez sur « Tout le monde présent »', 'red'); return; }
+  const nA = Object.values(appelEtat).filter(a => a.type === 'absence').length, nR = Object.values(appelEtat).filter(a => a.type === 'retard').length;
+  if (!confirm(`Enregistrer l'appel de ${classe.nom} — ${fmtDate(date)}${seance ? ' (' + seance + ')' : ''} ?\n\n${appelPresents.size} présent(s) · ${nA} absent(s) · ${nR} retard(s)`)) return;
   const nouvelles = Object.entries(appelEtat).map(([eleveId, a]) => ({ ...(a.orig || {}), id: a.id || nid('AB'), date, classeId: classe.id, eleveId, type: a.type, seance, justifie: !!a.orig?.justifie, motif: a.orig?.motif || '', parId: a.parId || CU?.id, parNom: CU?.label || '' }));
   const ok = await commitEcole(() => {
     // Remplace l'appel de cette séance (pour un professeur : seulement ses propres saisies).
     db.absences = [...db.absences.filter(a => !(a.classeId === classe.id && a.date === date && (a.seance || '') === seance && (!roleIs('professeur') || a.parId === CU.id))), ...nouvelles];
+    // Trace de l'appel, même sans absent : le censeur voit ainsi les appels qui manquent.
+    const limite = EC.addDays(today(), -EC.JOURS_APPELS);
+    db.appels = [...(db.appels || []).filter(a => a.date >= limite && !(a.classeId === classe.id && a.date === date && (a.seance || '') === seance && a.parId === CU?.id)), { id: nid('AP'), classeId: classe.id, date, seance, parId: CU?.id, parNom: CU?.label || '' }];
   }, 'Appel enregistré : ' + nouvelles.filter(a => a.type === 'absence').length + ' absent(s), ' + nouvelles.filter(a => a.type === 'retard').length + ' retard(s)');
   if (!ok) return;
   const absents = nouvelles.filter(a => a.type === 'absence');
@@ -124,14 +143,18 @@ function proposerMessage(i, titre = 'Parents informés'){
 }
 function openIncident(){
   const classes = classesPedagogie(), adm = canVS();
-  ecModal(adm ? 'Enregistrer un incident' : 'Signaler à l\'administration', `<div class="frow ec-frow"><div class="fg"><label class="fl">Classe</label><select class="fs" id="in-classe" onchange="remplirSelect(g('in-eleve'),elevesClasse(this.value).map(e=>({value:e.id,label:nomEleve(e)})))">${classes.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Élève *</label><select class="fs" id="in-eleve"></select></div></div>
-    <div class="frow ec-frow"><div class="fg"><label class="fl">Type</label><select class="fs" id="in-type" onchange="if(SCOLAIRE.INCIDENTS_SANTE.includes(this.value))g('in-urgent').checked=true">${SC.TYPES_INCIDENT.map(t => `<option${t === 'Bagarre' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="in-date" max="${today()}" value="${today()}"/></div></div>
-    <div class="fg"><label class="fl">Ce qui s'est passé *</label><textarea class="fi" rows="3" id="in-desc"${adm ? ' oninput="if(!g(\'in-msg\').dataset.modifie)g(\'in-msg\').value=this.value"' : ''}></textarea></div>
+  ecModal(adm ? 'Enregistrer un incident' : 'Signaler à l\'administration', `<div class="frow ec-frow"><div class="fg"><label class="fl" for="in-classe">Classe *</label><select class="fs" id="in-classe" onchange="remplirSelect(g('in-eleve'),[{value:'',label:'— Choisir l\'élève —'},...elevesClasse(this.value).map(e=>({value:e.id,label:nomEleve(e)}))],'')">${classes.length > 1 ? '<option value="">— Choisir la classe —</option>' : ''}${classes.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl" for="in-eleve">Élève *</label><select class="fs" id="in-eleve"></select></div></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl" for="in-type">Type *</label><select class="fs" id="in-type" onchange="if(SCOLAIRE.INCIDENTS_SANTE.includes(this.value))g('in-urgent').checked=true"><option value="">— Choisir le type —</option>${SC.TYPES_INCIDENT.map(t => `<option>${esc(t)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="in-date" max="${today()}" value="${today()}"/></div></div>
+    <div class="fg"><label class="fl" for="in-desc">Ce qui s'est passé *</label><textarea class="fi" rows="3" id="in-desc"${adm ? ' oninput="if(!g(\'in-msg\').dataset.modifie)g(\'in-msg\').value=this.value"' : ''}></textarea></div>
     <label class="sec-check" style="margin-bottom:10px"><input type="checkbox" id="in-urgent"/> Urgent : l'administration doit agir tout de suite</label><br>
     ${adm ? champInformer(true, '') : '<div class="alert-box ab-blue"><span>ℹ</span><span>L\'administration reçoit ce signalement et contacte elle-même les parents.</span></div>'}`, async () => {
-    const eleveId = gv('in-eleve'), desc = gv('in-desc').trim(); if (!eleveId || !desc){ toast('Élève et description requis', 'red'); return; }
-    const type = gv('in-type'), informer = adm && g('in-informer').checked;
-    const inc = { id: nid('IN'), date: gv('in-date') || today(), eleveId, classeId: gv('in-classe'), type, description: desc, urgent: g('in-urgent').checked, sanction: '', statut: 'Signalé', signaleParId: CU?.id, signalePar: CU?.label || '' };
+    const eleveId = gv('in-eleve'), desc = gv('in-desc').trim(), type = gv('in-type');
+    if (!eleveId || !type || !desc){ toast('Choisissez l\'élève et le type, puis décrivez ce qui s\'est passé', 'red'); return; }
+    const urgent = g('in-urgent').checked;
+    // Relecture avant envoi : un signalement touche un élève et peut être lu par sa famille.
+    if (!confirm(`${adm ? 'Enregistrer' : 'Envoyer à l\'administration'} ce signalement ?\n\nÉlève : ${nomEleve(eleveById(eleveId))} (${nomClasse(gv('in-classe'))})\nType : ${type}${urgent ? ' — URGENT' : ''}\nDate : ${fmtDate(gv('in-date') || today())}\n\n${desc}`)) return;
+    const informer = adm && g('in-informer').checked;
+    const inc = { id: nid('IN'), date: gv('in-date') || today(), eleveId, classeId: gv('in-classe'), type, description: desc, urgent, sanction: '', statut: 'Signalé', signaleParId: CU?.id, signalePar: CU?.label || '' };
     if (informer) inc.parentsInformes = parentsInformes(gv('in-msg').trim());
     const ok = await commitEcole(() => { db.incidents.push(inc); }, informer ? 'Incident enregistré, parents informés' : adm ? 'Incident enregistré' : 'Signalement envoyé à l\'administration');
     if (!ok) return;
@@ -187,7 +210,53 @@ function renderEDT(changeVue){
   const edit = canVS() && vue === 'classe';
   const slots = creneaux();
   g('edt-grid').innerHTML = !cible ? '<div class="sec-empty">Rien à afficher</div>' : `<table class="edt"><thead><tr><th>Horaire</th>${[1, 2, 3, 4, 5, 6].map(j => `<th>${SC.JOURS[j]}</th>`).join('')}</tr></thead><tbody>${slots.map(s => { const [debut, fin] = s.split('-'); return `<tr><td class="edt-h">${esc(debut)}<br><span>${esc(fin)}</span></td>${[1, 2, 3, 4, 5, 6].map(j => { const c = cours.find(x => x.jour === j && x.debut === debut); const conflit = c && SC.conflitsCreneau(db.emploiDuTemps, c).length;
-      return `<td class="edt-c${c ? ' full' : ''}${conflit ? ' conflit' : ''}${edit ? ' edit' : ''}"${edit ? ` onclick="openCours('${esc(cible)}',${j},'${esc(debut)}','${esc(fin)}')"` : ''}>${c ? `<strong>${esc(nomMatiere(c.matiereId))}</strong><span>${esc(vue === 'classe' ? (c.profNom || '') : nomClasse(c.classeId))}</span>${c.salle ? `<em>${esc(c.salle)}</em>` : ''}` : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>` + (cours.length ? `<div class="sec-sub" style="margin-top:8px">${cours.length} séance(s) par semaine</div>` : '');
+      return `<td class="edt-c${c ? ' full' : ''}${conflit ? ' conflit' : ''}${edit || (canVS() && c) ? ' edit' : ''}"${canVS() && c && !edit ? ` onclick="openCoursLibre('${esc(c.id)}')"` : ''}${edit ? ` onclick="openCours('${esc(cible)}',${j},'${esc(debut)}','${esc(fin)}')"` : ''}>${c ? `<strong>${esc(nomMatiere(c.matiereId))}</strong><span>${esc(vue === 'classe' ? (c.profNom || '') : nomClasse(c.classeId))}</span>${c.salle ? `<em>${esc(c.salle)}</em>` : ''}` : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>` + horsHoraires(cours, slots, vue) + (cours.length ? bilanHeures(vue, cours) : '');
+}
+/* Cours dont l'heure n'existe plus dans « Horaires des séances » : ils ne tiennent dans aucune case. */
+function horsHoraires(cours, slots, vue){
+  const l = cours.filter(c => !slots.some(s => s.split('-')[0] === c.debut)); if (!l.length) return '';
+  return `<div class="sec-subtitle">Cours hors des horaires du tableau</div>${l.map(c => `<div class="ca-row"><span><strong>${esc(nomMatiere(c.matiereId))}</strong> · ${SC.JOURS[c.jour]} ${esc(c.debut)}–${esc(c.fin)} · ${esc(vue === 'classe' ? c.profNom || '' : nomClasse(c.classeId))}</span>${canVS() ? `<button class="btn btn-outline btn-xs" onclick="openCoursLibre('${esc(c.id)}')">Modifier</button>` : ''}</div>`).join('')}`;
+}
+/* Heures placées dans la semaine : par matière pour une classe, par classe pour un professeur. */
+const heuresParSemaine = cours => cours.reduce((s, c) => s + SC.minutes(c.fin) - SC.minutes(c.debut), 0) / 60;
+function bilanHeures(vue, cours){
+  const m = new Map(), h = n => String(Math.round(n * 10) / 10).replace('.', ',') + ' h';
+  cours.forEach(c => { const k = vue === 'classe' ? nomMatiere(c.matiereId) : nomClasse(c.classeId); m.set(k, [...(m.get(k) || []), c]); });
+  const classe = vue === 'classe' && classeById(gv('edt-cible')), manque = classe ? SC.matieresClasse(db, classe).filter(x => !cours.some(c => c.matiereId === x.matiereId)).map(x => x.matiere.nom) : [];
+  return `<div class="sec-subtitle">Heures par semaine : ${h(heuresParSemaine(cours))} en ${cours.length} séance(s)</div><div class="ev-publics">${[...m].sort((a, b) => b[1].length - a[1].length).map(([k, l]) => `<span class="badge b-blue">${esc(k)} : ${h(heuresParSemaine(l))}</span>`).join(' ')} ${manque.map(x => `<span class="badge b-amber">${esc(x)} : pas encore placé</span>`).join(' ')}</div>`;
+}
+/* Ajouter un cours, ou en déplacer un : classe, jour, heure, professeur et salle au choix. */
+function openCoursLibre(id){
+  if (gv('edt-annee')){ toast('Revenez à l\'année en cours pour modifier l\'emploi du temps', 'amber'); return; }
+  const s0 = (creneaux()[0] || '07:30-08:25').split('-'), vue = gv('edt-vue');
+  const c = (id && db.emploiDuTemps.find(x => x.id === id)) || { classeId: vue === 'classe' ? gv('edt-cible') : '', profId: vue === 'prof' ? gv('edt-cible') : '', jour: 1, debut: s0[0], fin: s0[1] };
+  const profs = PROFS.filter(p => ['professeur', 'censeur'].includes(p.role));
+  ecModal(id ? 'Modifier le cours' : 'Ajouter un cours', `<div class="frow ec-frow"><div class="fg"><label class="fl" for="cl-classe">Classe</label><select class="fs" id="cl-classe" onchange="majCoursLibre(true)">${classesTriees().map(x => `<option value="${esc(x.id)}"${x.id === c.classeId ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl" for="cl-mat">Matière</label><select class="fs" id="cl-mat" data-choix="${esc(c.matiereId || '')}" onchange="majCoursLibre(true)"></select></div></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl" for="cl-jour">Jour</label><select class="fs" id="cl-jour" onchange="verifierCoursLibre()">${[1, 2, 3, 4, 5, 6].map(j => `<option value="${j}"${j === c.jour ? ' selected' : ''}>${SC.JOURS[j]}</option>`).join('')}</select></div><div class="fg"><label class="fl" for="cl-seance">Séance</label><select class="fs" id="cl-seance" onchange="verifierCoursLibre()">${[...new Set([...creneaux(), c.debut + '-' + c.fin])].sort().map(s => `<option${s === c.debut + '-' + c.fin ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+    <div class="frow ec-frow"><div class="fg"><label class="fl" for="cl-prof">Professeur</label><select class="fs" id="cl-prof" onchange="verifierCoursLibre()"><option value="">—</option>${profs.map(p => `<option value="${esc(p.id)}"${p.id === c.profId ? ' selected' : ''}>${esc(p.nom || p.login)}</option>`).join('')}${c.profId && !profs.some(p => p.id === c.profId) ? `<option value="${esc(c.profId)}" selected>${esc(c.profNom || 'Professeur')}</option>` : ''}</select></div><div class="fg"><label class="fl" for="cl-salle">Salle</label><input class="fi" id="cl-salle" value="${esc(c.salle || '')}" oninput="verifierCoursLibre()"/></div></div>
+    <input type="hidden" id="cl-id" value="${esc(id || nid('ED'))}"/><div id="cl-conflit"></div>${id ? `<button class="btn btn-outline btn-xs" style="margin-top:10px" onclick="retirerCours('${esc(id)}')">Retirer ce cours</button>` : ''}`, async () => {
+    const x = lireCoursLibre(); if (!x.matiereId){ toast('Choisissez la matière', 'red'); return; }
+    if (conflitsCoursLibre(x).length && !confirm('Ce cours tombe en même temps qu\'un autre. Enregistrer quand même ?')) return;
+    if (await commitEcole(() => { db.emploiDuTemps = [...db.emploiDuTemps.filter(y => y.id !== x.id), x]; }, 'Cours enregistré')) closeM('m-ec');
+  });
+  majCoursLibre(!id && !c.profId);
+}
+async function retirerCours(id){ if (await commitEcole(() => { db.emploiDuTemps = db.emploiDuTemps.filter(x => x.id !== id); }, 'Cours retiré')) closeM('m-ec'); }
+const conflitsCoursLibre = x => SC.conflitsCreneau(db.emploiDuTemps.filter(y => y.id !== x.id), x);
+function lireCoursLibre(){
+  const [debut, fin] = gv('cl-seance').split('-'), profId = gv('cl-prof');
+  return { id: gv('cl-id'), classeId: gv('cl-classe'), jour: Number(gv('cl-jour')), debut, fin, matiereId: gv('cl-mat'), profId, profNom: profId ? g('cl-prof').selectedOptions[0].textContent : '', salle: gv('cl-salle').trim() };
+}
+function majCoursLibre(profAuto){
+  const classe = classeById(gv('cl-classe')), s = g('cl-mat');
+  remplirSelect(s, SC.matieresClasse(db, classe).map(m => ({ value: m.matiereId, label: m.matiere.nom })), s.value || s.dataset.choix);
+  const a = SC.profDe(db, gv('cl-classe'), gv('cl-mat')); if (profAuto && a) g('cl-prof').value = a.profId;
+  if (!gv('cl-salle')) g('cl-salle').value = classe?.salle || '';
+  verifierCoursLibre();
+}
+function verifierCoursLibre(){
+  const x = lireCoursLibre(), l = conflitsCoursLibre(x);
+  g('cl-conflit').innerHTML = l.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${l.map(y => esc(nomMatiere(y.matiereId)) + ' en ' + esc(nomClasse(y.classeId)) + (y.profNom ? ' avec ' + esc(y.profNom) : '')).join(' ; ')}.</span></div>` : x.matiereId ? '<div class="alert-box ab-green" style="margin-top:8px"><span>✓</span><span>La classe, le professeur et la salle sont libres à cette heure.</span></div>' : '';
 }
 function openCours(classeId, jour, debut, fin){
   const classe = classeById(classeId), c = db.emploiDuTemps.find(x => x.classeId === classeId && x.jour === jour && x.debut === debut);

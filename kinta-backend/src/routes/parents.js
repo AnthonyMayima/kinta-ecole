@@ -54,13 +54,16 @@ function marquerLues(boutiqueId, dest, ids){
   const neuves = [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).slice(0, 120)))].filter(x => !deja.has(x)).slice(0, 200);
   if (neuves.length) run('INSERT OR IGNORE INTO portail_lectures (boutique_id,destinataire,notification_id) VALUES ' + neuves.map(() => '(?,?,?)').join(','), neuves.flatMap(x => [boutiqueId, dest, x]));
 }
-const envoisDe = (boutiqueId, auteur) => all(`SELECT m.id,m.eleve_id,m.type,m.ref_id,m.texte,m.statut,m.reponse,m.traite_le,m.cree_le,COALESCE(f.nom,m.fichier_nom) AS fichier_nom,f.id AS fichier_id
+const envoisDe = (boutiqueId, auteur) => all(`SELECT m.id,m.eleve_id,m.type,m.ref_id,m.texte,m.statut,m.reponse,m.traite_le,m.cree_le,m.note,m.corrige_id,m.corrige_nom,COALESCE(f.nom,m.fichier_nom) AS fichier_nom,f.id AS fichier_id
   FROM portail_messages m LEFT JOIN fichiers f ON f.id=m.fichier_id WHERE m.boutique_id=? AND m.auteur=? ORDER BY m.cree_le DESC LIMIT 60`, [boutiqueId, auteur]);
 const commun = s => ({ enLigne: s.boutiqueId.startsWith(PUB), publieLe: s.boutiqueId.startsWith(PUB) ? lireReglage(s.boutiqueId, 'publie_le', null) : new Date().toISOString(), lues: lectures(s.boutiqueId, s.auteur), envois: envoisDe(s.boutiqueId, s.auteur) });
 const garderMessage = (s, m) => run('INSERT INTO portail_messages (id,boutique_id,auteur,auteur_nom,eleve_id,type,ref_id,texte,fichier_id,fichier_nom) VALUES (?,?,?,?,?,?,?,?,?,?)', [uuidv4(), s.boutiqueId, s.auteur, m.nom, m.eleveId, m.type, m.refId || null, m.texte, m.fichier?.id || null, m.fichier?.nom || null]);
-// Un élève (ou un parent) télécharge les documents publiés pour sa classe et ses propres envois.
-function telechargement(req, res, s, classes){
-  const publie = (s.state.ressources || []).some(r => r.fichier?.id === req.params.id && (r.classeIds || []).some(c => classes.includes(c))), f = fichiers.infos(s.boutiqueId, req.params.id);
+// Un élève (ou un parent) télécharge les documents publiés pour sa classe, les communications qui
+// le concernent, ses propres envois et ses copies corrigées.
+function telechargement(req, res, s, eleves, public_){
+  const id = req.params.id, publie = (s.state.ressources || []).some(r => r.fichier?.id === id && (r.classeIds || []).some(c => eleves.some(e => e.classeId === c)))
+    || (s.state.notifications || []).some(n => n.fichier?.id === id && eleves.some(e => SCOLAIRE.communicationPour(n, e, public_)))
+    || !!get("SELECT 1 AS ok FROM portail_messages WHERE boutique_id=? AND auteur=? AND corrige_id=?", [s.boutiqueId, s.auteur, id]), f = fichiers.infos(s.boutiqueId, req.params.id);
   if (!f || (!publie && f.auteur !== s.auteur)) return res.status(404).json({ error: publie ? 'Document bientôt disponible : l\'école est en train de l\'envoyer' : 'Document introuvable' });
   fichiers.envoyer(res, f);
 }
@@ -90,13 +93,15 @@ function createRouter(){
     res.json({ ecole: vue.ecole, calendrier: vue.calendrier, famille: vue.familles[s.tel] || { enfants: [] }, actions: true, ...commun(s), paiement: paiements.disponibles(s.boutiqueId), paiementsEnLigne: paiements.deLAuteur(s.boutiqueId, s.auteur) });
   }));
   router.post('/lu', envelopper((req, res) => { const s = session(req); marquerLues(s.boutiqueId, s.auteur, req.body?.ids); res.json({ success: true }); }));
-  const TYPES_ENVOI = ['message', 'rendezvous', 'justificatif', 'reponse'];
+  const TYPES_ENVOI = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence'];
   router.post('/messages', envelopper((req, res) => {
     const s = session(req), { type, eleveId, refId, fichier } = req.body || {}, texte = String(req.body?.texte || '').trim().slice(0, 2000), enfant = enfantDe(s, eleveId);
     if (!TYPES_ENVOI.includes(type)) throw erreur(400, 'Envoi invalide');
     if (!texte && !fichier) throw erreur(400, 'Écrivez un message ou joignez un document');
     if (type === 'justificatif' && !(s.state.absences || []).some(a => a.id === refId && a.eleveId === enfant.id)) throw erreur(400, 'Absence introuvable');
     if (type === 'reponse' && !(s.state.convocations || []).some(c => c.id === refId && c.eleveId === enfant.id)) throw erreur(400, 'Convocation introuvable');
+    // Absence prévue : « du|au ».
+    if (type === 'absence'){ const m = /^(\d{4}-\d{2}-\d{2})\|(\d{4}-\d{2}-\d{2})$/.exec(String(refId || '')); if (!m || m[2] < m[1] || m[2] < today()) throw erreur(400, 'Vérifiez les dates de l\'absence'); }
     if (Number(get("SELECT COUNT(*) n FROM portail_messages WHERE boutique_id=? AND auteur=? AND cree_le>datetime('now','-1 day')", [s.boutiqueId, s.auteur])?.n) >= 30) throw erreur(429, 'Trop d\'envois aujourd\'hui. Appelez le secrétariat.');
     const f = fichier ? fichiers.enregistrer(s.boutiqueId, fichier, 'portail', s.auteur) : null;
     const parent = (enfant.parents || []).find(x => [x.tel, x.tel2].some(t => SCOLAIRE.telCle(t) === s.tel));
@@ -112,11 +117,12 @@ function createRouter(){
     if (!p || p.auteur !== s.auteur || p.boutique_id !== s.boutiqueId) throw erreur(404, 'Paiement introuvable');
     res.json({ paiement: paiements.pourParent(await paiements.verifier(req.params.id)) });
   }));
-  router.get('/fichiers/:id', envelopper((req, res) => { const s = session(req); telechargement(req, res, s, s.enfants.map(e => e.classeId)); }));
+  router.get('/fichiers/:id', envelopper((req, res) => { const s = session(req); telechargement(req, res, s, s.enfants, 'parents'); }));
   return router;
 }
 
-/* ── ESPACE ÉLÈVE ── */
+/* ── ESPACE ÉLÈVE : de la 4e à la Terminale ── */
+const HORS_NIVEAU = 'L\'espace élève est réservé aux classes de la 4e à la Terminale. Tes parents peuvent tout suivre dans l\'espace parents.';
 function createElevesRouter(){
   const router = express.Router();
   router.post('/connexion', limiteConnexion(), envelopper((req, res) => {
@@ -126,6 +132,7 @@ function createElevesRouter(){
     if (!locale) throw erreur(404, 'École inconnue. Vérifie le code de l\'école.');
     const e = ECOLE.elevesActifs(locale.state).find(x => String(x.matricule || '').toUpperCase() === matricule), acces = e && locale.state.codesEleves?.[e.id];
     entrer(locale, codeEcole, e?.id || matricule, code, acces, 'Matricule ou code incorrect');
+    if (!ECOLE.espaceEleve(locale.state, e)) throw erreur(403, HORS_NIVEAU);
     res.json({ token: generateToken({ eleve: true, boutiqueId: locale.boutiqueId, eleveId: e.id, ch: signature(acces) }, DUREE_SESSION) });
   }));
   router.use(limiteEspace());
@@ -133,9 +140,16 @@ function createElevesRouter(){
     const p = lireJeton(req); if (!p?.eleve) throw erreur(401, 'Session expirée — reconnecte-toi');
     const state = etatEcole(p.boutiqueId), sig = signature(state?.codesEleves?.[p.eleveId]), eleve = state && ECOLE.elevesActifs(state).find(e => e.id === p.eleveId);
     if (!eleve || !sig || sig !== p.ch) throw erreur(401, 'Accès retiré par l\'école');
+    if (!ECOLE.espaceEleve(state, eleve)) throw erreur(401, HORS_NIVEAU);
     return { boutiqueId: p.boutiqueId, state, eleve, auteur: 'E:' + p.eleveId };
   }
-  router.get('/espace', envelopper((req, res) => { const s = session(req); res.json({ ...SCOLAIRE.vueEleve(s.state, s.eleve.id, today()), ...commun(s) }); }));
+  router.get('/espace', envelopper((req, res) => {
+    const s = session(req), vue = SCOLAIRE.vueEleve(s.state, s.eleve.id, today()), c = commun(s);
+    // Copies corrigées : une notification chacune.
+    for (const m of c.envois) if (m.type === 'rendu' && m.statut === 'Corrigé'){ const r = (s.state.ressources || []).find(x => x.id === m.ref_id); if (r) vue.eleve.notifications.push({ id: 'COR-' + m.id, type: 'correction', date: String(m.traite_le || '').slice(0, 10), titre: 'Devoir corrigé : ' + r.titre, texte: (m.note ? 'Note : ' + String(m.note).replace('.', ',') + '/20. ' : '') + (m.reponse || ''), lien: { page: 'matiere', matiereId: r.matiereId, ressourceId: r.id } }); }
+    vue.eleve.notifications.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    res.json({ ...vue, ...c });
+  }));
   router.post('/lu', envelopper((req, res) => { const s = session(req); marquerLues(s.boutiqueId, s.auteur, req.body?.ids); res.json({ success: true }); }));
   // Copie rendue : un nouvel envoi remplace le précédent tant que la date limite n'est pas passée.
   router.post('/rendus', envelopper((req, res) => {
@@ -143,12 +157,13 @@ function createElevesRouter(){
     if (!r || !r.rendu) throw erreur(400, 'Ce travail ne se rend pas en ligne');
     if (r.dateLimite && today() > r.dateLimite) throw erreur(400, 'La date limite est passée. Vois avec ton professeur.');
     if (!req.body?.fichier) throw erreur(400, 'Joins ton travail');
+    if (get("SELECT 1 AS ok FROM portail_messages WHERE boutique_id=? AND auteur=? AND type='rendu' AND ref_id=? AND statut='Corrigé'", [s.boutiqueId, s.auteur, r.id])) throw erreur(400, 'Ton professeur a déjà corrigé cette copie.');
     const f = fichiers.enregistrer(s.boutiqueId, req.body.fichier, 'rendu', s.auteur);
     for (const old of all("SELECT id,fichier_id FROM portail_messages WHERE boutique_id=? AND auteur=? AND type='rendu' AND ref_id=?", [s.boutiqueId, s.auteur, r.id])){ if (old.fichier_id) fichiers.supprimer(s.boutiqueId, old.fichier_id); run('DELETE FROM portail_messages WHERE id=?', [old.id]); }
     garderMessage(s, { nom: s.eleve.prenom + ' ' + s.eleve.nom, eleveId: s.eleve.id, type: 'rendu', refId: r.id, texte: String(req.body?.texte || '').trim().slice(0, 1000), fichier: f });
     res.json({ success: true });
   }));
-  router.get('/fichiers/:id', envelopper((req, res) => { const s = session(req); telechargement(req, res, s, [s.eleve.classeId]); }));
+  router.get('/fichiers/:id', envelopper((req, res) => { const s = session(req); telechargement(req, res, s, [s.eleve], 'eleves'); }));
   return router;
 }
 

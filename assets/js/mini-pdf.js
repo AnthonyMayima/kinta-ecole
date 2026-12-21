@@ -24,22 +24,22 @@
   const rgb = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ');
 
   class Doc {
-    constructor(){ this.pages = []; this.page(); }
+    constructor(paysage){ this.L = paysage ? H : L; this.H = paysage ? L : H; this.pages = []; this.page(); }
     page(){ this.ops = []; this.pages.push(this.ops); this.y = M; return this; }
     // y compté depuis le haut de la page
     texte(t, x, y, { taille = 10, gras = false, couleur = '#0f172a', align = 'g', max } = {}){
       t = propre(t);
       if (max){ while (t.length > 1 && largeur(t, taille, gras) > max) t = t.slice(0, -2).trimEnd() + '…'; }
       const w = largeur(t, taille, gras), px = align === 'd' ? x - w : align === 'c' ? x - w / 2 : x;
-      this.ops.push(`BT /F${gras ? 2 : 1} ${taille} Tf ${rgb(couleur)} rg ${px.toFixed(2)} ${(H - y).toFixed(2)} Td ${chaine(t)} Tj ET`);
+      this.ops.push(`BT /F${gras ? 2 : 1} ${taille} Tf ${rgb(couleur)} rg ${px.toFixed(2)} ${(this.H - y).toFixed(2)} Td ${chaine(t)} Tj ET`);
       return this;
     }
-    ligne(x1, y1, x2, y2, couleur = '#cbd5e1', ep = 0.7){ this.ops.push(`${rgb(couleur)} RG ${ep} w ${x1} ${(H - y1).toFixed(2)} m ${x2} ${(H - y2).toFixed(2)} l S`); return this; }
-    rect(x, y, w, h, fond){ this.ops.push(`${rgb(fond)} rg ${x} ${(H - y - h).toFixed(2)} ${w} ${h} re f`); return this; }
+    ligne(x1, y1, x2, y2, couleur = '#cbd5e1', ep = 0.7){ this.ops.push(`${rgb(couleur)} RG ${ep} w ${x1} ${(this.H - y1).toFixed(2)} m ${x2} ${(this.H - y2).toFixed(2)} l S`); return this; }
+    rect(x, y, w, h, fond){ this.ops.push(`${rgb(fond)} rg ${x.toFixed(2)} ${(this.H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); return this; }
     paragraphe(t, { taille = 10, gras = false, couleur, x = M, large = L - 2 * M, inter = 1.45 } = {}){
       for (const bloc of String(t ?? '').split('\n')){
         let l = '';
-        const sortir = () => { if (this.y > H - M - 20) this.page(); this.texte(l, x, this.y + taille, { taille, gras, couleur }); this.y += taille * inter; l = ''; };
+        const sortir = () => { if (this.y > this.H - M - 20) this.page(); this.texte(l, x, this.y + taille, { taille, gras, couleur }); this.y += taille * inter; l = ''; };
         for (const mot of propre(bloc).split(' ')){ if (l && largeur(l + ' ' + mot, taille, gras) > large) sortir(); l = l ? l + ' ' + mot : mot; }
         sortir();
       }
@@ -51,7 +51,7 @@
       const tete = () => { this.rect(M, this.y, large, h, '#f1f5f9'); let x = M; for (const c of colonnes){ this.texte(c.titre, c.align === 'd' ? x + c.l - 6 : c.align === 'c' ? x + c.l / 2 : x + 6, this.y + h - 6.5, { taille: taille - 1, gras: true, couleur: '#475569', align: c.align }); x += c.l; } this.y += h; };
       tete();
       lignes.forEach((li, i) => {
-        if (this.y + h > H - M){ this.page(); tete(); }
+        if (this.y + h > this.H - M){ this.page(); tete(); }
         const fort = total && i === lignes.length - 1; if (fort) this.rect(M, this.y, large, h, '#f8fafc');
         let x = M; colonnes.forEach((c, k) => { this.texte(li[k] ?? '', c.align === 'd' ? x + c.l - 6 : c.align === 'c' ? x + c.l / 2 : x + 6, this.y + h - 6.5, { taille, gras: fort || c.gras, align: c.align, max: c.l - 10 }); x += c.l; });
         this.y += h; this.ligne(M, this.y, M + large, this.y, '#e2e8f0', 0.6);
@@ -62,7 +62,7 @@
       const objs = [], n = this.pages.length;
       objs.push('<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${n} /Kids [${this.pages.map((_, i) => (5 + i * 2) + ' 0 R').join(' ')}] >>`,
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-      this.pages.forEach((ops, i) => { const s = ops.join('\n'); objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${L} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`); });
+      this.pages.forEach((ops, i) => { const s = ops.join('\n'); objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.L} ${this.H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`); });
       let out = '%PDF-1.4\n'; const pos = [];
       objs.forEach((o, i) => { pos.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
       const xref = out.length;
@@ -81,6 +81,7 @@
     doc.texte('RÉPUBLIQUE DU CONGO — Unité * Travail * Progrès', M, 48, { taille: 7.5, gras: true, couleur: '#475569' });
     doc.texte(ecole.nom || 'École', M, 68, { taille: 16, gras: true, max: 380 });
     doc.texte([ecole.adresse, ecole.tel].filter(Boolean).join(' · '), M, 82, { taille: 9, couleur: '#475569', max: 400 });
+    const L = doc.L;
     doc.texte('Année scolaire ' + (ecole.annee || ''), L - M, 68, { taille: 9.5, gras: true, couleur: '#3142a8', align: 'd' });
     doc.ligne(M, 92, L - M, 92, '#3142a8', 2);
     doc.texte(titre, L / 2, 122, { taille: 15, gras: true, align: 'c' }); doc.y = 142;
@@ -100,28 +101,61 @@
     doc.texte('Copie téléchargée depuis l\'espace parents. L\'original signé est délivré par le secrétariat.', M, H - 50, { taille: 8, couleur: '#64748b' });
     return doc;
   }
+  // Bulletin d'un trimestre (b.trimestre) ou de la composition d'un mois (b.mois).
   function bulletin(ecole, enfant, b){
-    const doc = new Doc(); entete(doc, ecole, 'BULLETIN DE NOTES — ' + (TRI[b.trimestre] || '').toUpperCase());
+    const doc = new Doc(); entete(doc, ecole, 'BULLETIN DE NOTES — ' + (b.mois ? b.label : TRI[b.trimestre] || '').toUpperCase());
     identite(doc, [['Élève', enfant.prenom + ' ' + enfant.nom], ['Matricule', enfant.matricule], ['Classe', enfant.classe], ['Effectif', String(b.effectif)]]);
     const C = { A: 'Acquis', EC: 'En cours d\'acquisition', NA: 'Non acquis' };
     if (b.maternelle) doc.tableau([{ titre: 'DOMAINE', l: 311 }, { titre: 'APPRÉCIATION', l: 200 }], b.lignes.map(l => [l.nom, C[l.competence] || '—']));
     else {
-      doc.tableau([{ titre: 'MATIÈRE', l: 171 }, { titre: 'COEF.', l: 40, align: 'c' }, { titre: 'DEVOIRS', l: 56, align: 'c' }, { titre: 'COMPO.', l: 52, align: 'c' }, { titre: 'MOY. /20', l: 58, align: 'c', gras: true }, { titre: 'RANG', l: 40, align: 'c' }, { titre: 'APPRÉCIATION', l: 94 }], b.lignes.map(l => [l.nom, String(l.coef), note(l.devoirs), note(l.composition), note(l.moyenne), String(l.rang || '—'), l.appreciation]), { taille: 9 });
+      if (b.mois) doc.tableau([{ titre: 'MATIÈRE', l: 211 }, { titre: 'COEF.', l: 50, align: 'c' }, { titre: 'NOTE /20', l: 70, align: 'c', gras: true }, { titre: 'RANG', l: 50, align: 'c' }, { titre: 'APPRÉCIATION', l: 130 }], b.lignes.map(l => [l.nom, String(l.coef), note(l.moyenne), String(l.rang || '—'), l.appreciation]));
+      else doc.tableau([{ titre: 'MATIÈRE', l: 171 }, { titre: 'COEF.', l: 40, align: 'c' }, { titre: 'DEVOIRS', l: 56, align: 'c' }, { titre: 'COMPO.', l: 52, align: 'c' }, { titre: 'MOY. /20', l: 58, align: 'c', gras: true }, { titre: 'RANG', l: 40, align: 'c' }, { titre: 'APPRÉCIATION', l: 94 }], b.lignes.map(l => [l.nom, String(l.coef), note(l.devoirs), note(l.composition), note(l.moyenne), String(l.rang || '—'), l.appreciation]), { taille: 9 });
       doc.y += 14; doc.rect(M, doc.y, L - 2 * M, 34, '#f0fdf4');
       doc.texte('Moyenne générale : ' + note(b.moyenne) + ' / 20', M + 10, doc.y + 22, { taille: 13, gras: true, couleur: '#3142a8' });
       doc.texte('Rang : ' + (b.rang || '—') + ' sur ' + b.effectif + '   ·   Moyenne de la classe : ' + note(b.moyenneClasse), L - M - 10, doc.y + 21, { align: 'd' }); doc.y += 44;
     }
-    doc.y += 8; doc.paragraphe('Absences : ' + (b.absences ?? 0) + '   ·   Retards : ' + (b.retards ?? 0));
+    doc.y += 8; if (!b.mois) doc.paragraphe('Absences : ' + (b.absences ?? 0) + '   ·   Retards : ' + (b.retards ?? 0));
     if (b.decision) doc.paragraphe('Décision du conseil : ' + b.decision, { gras: true });
     if (b.observation) doc.paragraphe('Observation : ' + b.observation);
     doc.texte('Copie téléchargée en ligne. Seul le bulletin signé par la direction fait foi.', M, H - 50, { taille: 8, couleur: '#64748b' });
     return doc;
   }
+  /* Emploi du temps en paysage : une case encadrée par cours. Toujours la matière d'abord, en gras
+     et sur deux lignes si elle est longue ; le professeur (ou la classe) et la salle en dessous, en gris. */
+  const TEINTES = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#ede9fe', '#cffafe', '#ffedd5', '#e2e8f0', '#fee2e2', '#ecfccb', '#e0e7ff', '#f5d0fe'];
+  function couper(t, taille, gras, large, max){
+    const lignes = []; let l = '';
+    for (const mot of propre(t).split(' ')){ if (l && largeur(l + ' ' + mot, taille, gras) > large){ lignes.push(l); l = mot; } else l = l ? l + ' ' + mot : mot; }
+    if (l) lignes.push(l);
+    return lignes.length > max ? [...lignes.slice(0, max - 1), lignes.slice(max - 1).join(' ')] : lignes;
+  }
   function emploiDuTemps(ecole, titre, cours){
-    const doc = new Doc(); entete(doc, ecole, titre);
+    const doc = new Doc(true); entete(doc, ecole, titre);
     const J = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], jours = [1, 2, 3, 4, 5, 6].filter(j => j < 6 || cours.some(c => c.jour === 6));
-    const heures = [...new Set(cours.map(c => c.debut + '-' + c.fin))].sort(), l = (511 - 61) / jours.length;
-    doc.tableau([{ titre: 'HEURE', l: 61, gras: true }, ...jours.map(j => ({ titre: J[j].toUpperCase(), l }))], heures.flatMap(h => [[h.split('-')[0], ...jours.map(j => cours.find(c => c.jour === j && c.debut + '-' + c.fin === h)?.matiere || '')], [h.split('-')[1], ...jours.map(j => { const c = cours.find(x => x.jour === j && x.debut + '-' + x.fin === h); return c ? c.prof || c.classe || '' : ''; })]]), { taille: 8 });
+    const heures = [...new Set(cours.map(c => c.debut + '-' + c.fin))].sort(), gauche = 62, l = (doc.L - 2 * M - gauche) / jours.length, tete = 20, bord = '#94a3b8';
+    const matieres = [...new Set(cours.map(c => c.matiere))].sort(), teinte = m => TEINTES[matieres.indexOf(m) % TEINTES.length], h = Math.max(40, Math.min(58, (doc.H - 162 - tete - 40) / Math.max(1, heures.length)));
+    const cadre = (y1, y2) => { for (let k = -1; k <= jours.length; k++){ const x = k < 0 ? M : M + gauche + k * l; doc.ligne(x, y1, x, y2, bord, 0.7); } };
+    const entetes = () => { doc.rect(M, doc.y, doc.L - 2 * M, tete, '#232f80'); doc.texte('Heures', M + gauche / 2, doc.y + 13.5, { taille: 9, gras: true, couleur: '#ffffff', align: 'c' }); jours.forEach((j, k) => doc.texte(J[j], M + gauche + (k + 0.5) * l, doc.y + 13.5, { taille: 10, gras: true, couleur: '#ffffff', align: 'c' })); doc.y += tete; };
+    if (!cours.length){ doc.paragraphe('L\'emploi du temps n\'est pas encore publié.'); return doc; }
+    entetes(); let debut = doc.y;
+    heures.forEach((plage, i) => {
+      if (doc.y + h > doc.H - M){ cadre(debut, doc.y); doc.page(); entetes(); debut = doc.y; }
+      const [d, f] = plage.split('-'), y = doc.y;
+      // Un trait plus épais marque la récréation ou la pause de midi.
+      const pause = i && heures[i - 1].split('-')[1] < d; doc.ligne(M, y, doc.L - M, y, pause ? '#232f80' : bord, pause ? 1.8 : 0.7);
+      doc.rect(M + 0.4, y + 0.9, gauche - 0.8, h - 1.3, '#f1f5f9'); doc.texte(d, M + gauche / 2, y + h / 2 - 2, { taille: 10, gras: true, align: 'c' }); doc.texte(f, M + gauche / 2, y + h / 2 + 10, { taille: 8.5, couleur: '#475569', align: 'c' });
+      jours.forEach((j, k) => {
+        const c = cours.find(x => x.jour === j && x.debut + '-' + x.fin === plage); if (!c) return;
+        const x = M + gauche + k * l, cx = x + l / 2, noms = couper(c.matiere || 'Matière à préciser', 9.5, true, l - 10, 2), sous = [c.prof || c.classe, c.salle].filter(Boolean);
+        doc.rect(x + 0.4, y + 0.9, l - 0.8, h - 1.3, teinte(c.matiere));
+        let yy = y + (h - (noms.length * 11 + sous.length * 9)) / 2 + 8.5;
+        for (const n of noms){ doc.texte(n, cx, yy, { taille: 9.5, gras: true, align: 'c', max: l - 8 }); yy += 11; }
+        for (const s of sous){ doc.texte(s, cx, yy - 1, { taille: 7.5, couleur: '#475569', align: 'c', max: l - 8 }); yy += 9; }
+      });
+      doc.y += h;
+    });
+    doc.ligne(M, doc.y, doc.L - M, doc.y, bord, 0.7); cadre(debut, doc.y);
+    doc.texte('Dans chaque case : la matière en gras, puis ' + (cours.some(c => c.prof) ? 'le professeur' : 'la classe') + ' et la salle.', M, doc.y + 14, { taille: 8, couleur: '#64748b' });
     return doc;
   }
   function cours(ecole, titre, sousTitre, sections){

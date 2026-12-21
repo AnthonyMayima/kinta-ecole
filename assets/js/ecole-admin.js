@@ -63,7 +63,16 @@ async function payerTout(){
   const mois = g('py-mois').value, aPayer = employesActifs().filter(e => !(db.paies || []).some(p => p.employeId === e.id && p.mois === mois && p.payeLe));
   if (!aPayer.length){ toast('Tous les salaires du mois sont payés', 'amber'); return; }
   const total = aPayer.reduce((s, e) => s + lignePaie(e, mois).net, 0);
-  if (!confirm(`Payer ${aPayer.length} salaire(s) de ${EC.labelMois(mois)} en espèces, pour ${money(total)} au total ?`)) return;
+  // Aperçu obligatoire : bénéficiaires, montants, période et total, puis validation cochée.
+  const lignes = aPayer.map(e => { const l = lignePaie(e, mois); return `<tr><td>${esc(nomEmploye(e))}</td><td class="mono">${money(l.brut)}</td><td class="mono">${l.avances ? money(l.avances) : '—'}</td><td class="mono bold">${money(l.net)}</td></tr>`; }).join('');
+  ecModal('Payer les salaires — ' + EC.labelMois(mois), `<div class="alert-box ab-amber" style="margin-bottom:10px"><span>⚠</span><span>${aPayer.length} salaire(s) seront marqués payés en espèces aujourd'hui (${esc(fmtDate(today()))}) et ${money(total)} sortiront de la trésorerie.</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Employé</th><th>Brut</th><th>Avances retenues</th><th>Net à payer</th></tr></thead><tbody>${lignes}</tbody><tfoot><tr><td class="bold">Total</td><td></td><td></td><td class="mono bold">${money(total)}</td></tr></tfoot></table></div>
+    <label class="sec-check" style="margin-top:12px"><input type="checkbox" id="py-tout-ok"/> J'ai vérifié la liste et je confirme le paiement de ${money(total)}</label>`, () => {
+    if (!g('py-tout-ok').checked){ toast('Cochez la case de confirmation après avoir vérifié la liste', 'red'); return; }
+    closeM('m-ec'); payerToutConfirme(mois, aPayer);
+  }, 'Payer ' + money(total));
+}
+async function payerToutConfirme(mois, aPayer){
   await commitEcole(() => {
     aPayer.forEach(e => { const l = lignePaie(e, mois); const p = { id: nid('PY'), employeId: e.id, mois, salaireBase: l.salaireBase, primes: l.primes, brut: l.brut, cnss: l.cnss, its: l.its, avances: l.avances, net: l.net, chargesEmployeur: l.chargesEmployeur, payeLe: today(), mode: 'Espèces', par: CU?.label };
       db.paies = [...db.paies.filter(x => !(x.employeId === e.id && x.mois === mois)), p];
@@ -154,8 +163,20 @@ const codeAleatoire = n => { const a = new Uint32Array(n); crypto.getRandomValue
 function renderParents(init){
   ensureEcole();
   if (init && isDir()){ const r = db.reglagesEcole; g('ep-code').value = r.codeEcole || ''; g('ep-url').value = r.urlEnLigne || ''; g('ep-cle').value = r.cleSynchro || ''; apiCall('GET', '/ecole/parents/etat').then(x => { const s = x.synchro; sg('ep-etat', s ? (s.ok ? resultatEchange(s) : 'Dernier échange échoué : ' + s.message) : r.urlEnLigne ? 'Pas encore d\'échange depuis le démarrage du serveur' : ''); }).catch(() => {}); }
-  const q = (gv('ep-q') || '').toLocaleLowerCase('fr'), f = gv('ep-filtre');
-  const liste = familles().filter(x => (!f || (f === 'sans' ? !db.codesParents[x.cle] : !!db.codesParents[x.cle])) && (!q || (x.nom + ' ' + x.tel + ' ' + x.enfants.map(nomEleve).join(' ')).toLocaleLowerCase('fr').includes(q)));
+  const q = (gv('ep-q') || '').toLocaleLowerCase('fr'), f = gv('ep-filtre'), vue = gv('ep-vue') || 'familles';
+  remplirSelectClasses(g('ep-classe'), { tous: true });
+  const cl = gv('ep-classe'), enTete = l => { g('t-parents-tete').innerHTML = '<tr>' + l.map(t => `<th>${t}</th>`).join('') + '</tr>'; };
+  if (vue === 'eleves'){
+    // Tous les élèves, même sans parent joignable : on voit tout de suite qui n'a pas d'accès.
+    const parCle = new Map(familles().map(x => [x.cle, x])), clesDe = e => [...new Set((e.parents || []).flatMap(p => [p.tel, p.tel2]).map(SC.telCle).filter(Boolean))];
+    const eleves = actifs().filter(e => { const code = clesDe(e).some(c => db.codesParents[c]); return (!cl || e.classeId === cl) && (!f || (f === 'avec') === code) && (!q || [nomEleve(e), e.matricule, ...(e.parents || []).flatMap(p => [p.nom, p.tel])].join(' ').toLocaleLowerCase('fr').includes(q)); }).sort((a, b) => EC.ordreNiveau(classeById(a.classeId)?.niveau) - EC.ordreNiveau(classeById(b.classeId)?.niveau) || nomEleve(a).localeCompare(nomEleve(b), 'fr'));
+    enTete(['Élève', 'Classe', 'Parents', 'Code parent', 'Espace élève']);
+    sg('ep-nb', eleves.length + ' élève(s)');
+    return renderPaginatedTable('t-parents', eleves.map(e => { const cles = clesDe(e); return `<tr><td class="bold">${esc(nomEleve(e))}<div class="sec-sub mono">${esc(e.matricule || '')}</div></td><td>${esc(nomClasse(e.classeId))}</td><td>${(e.parents || []).map(p => esc(p.nom || p.lien || 'Parent') + ' <span class="sec-sub mono">' + esc(p.tel || 'sans numéro') + '</span>').join('<br>') || '<span class="txt-red">Aucun parent</span>'}</td><td>${cles.map(c => db.codesParents[c] ? `<strong class="mono ep-code">${esc(db.codesParents[c].code)}</strong>` : `<button class="btn btn-outline btn-xs" onclick="genererCode('${esc(c)}')">Créer (${esc(parCle.get(c)?.nom || c)})</button>`).join('<br>') || '<span class="sec-sub">Numéro à compléter</span>'}</td><td>${!EC.espaceEleve(db, e) ? '<span class="sec-sub">À partir de la 4e</span>' : `<button class="btn btn-outline btn-xs" onclick="openCodeEleve('${esc(e.id)}')">${codeEleve(e.id) ? 'Voir le code' : 'Créer le code'}</button>`}</td></tr>`; }), 'Aucun élève', 5);
+  }
+  enTete(['Parent', 'Téléphone', 'Enfants', 'Code d\'accès', 'Actions']);
+  const liste = familles().filter(x => (!cl || x.enfants.some(e => e.classeId === cl)) && (!f || (f === 'sans' ? !db.codesParents[x.cle] : !!db.codesParents[x.cle])) && (!q || (x.nom + ' ' + x.tel + ' ' + x.enfants.map(nomEleve).join(' ')).toLocaleLowerCase('fr').includes(q)));
+  sg('ep-nb', liste.length + ' famille(s)');
   const rows = liste.map(x => { const c = db.codesParents[x.cle]; return `<tr><td class="bold">${esc(x.nom || '—')}</td><td class="mono">${esc(x.tel)}</td><td>${x.enfants.map(e => esc(nomEleve(e)) + ' <span class="sec-sub">(' + esc(nomClasse(e.classeId)) + ')</span>').join('<br>')}</td><td>${c ? `<strong class="mono ep-code">${esc(c.code)}</strong>` : '<span class="sec-sub">Pas de code</span>'}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-outline btn-xs" onclick="genererCode('${esc(x.cle)}')">${c ? 'Nouveau code' : 'Créer un code'}</button>${c ? `<button class="btn btn-outline btn-xs" onclick="imprimerCodes(['${esc(x.cle)}'])">${icon('printer')}</button>${boutonsMessage(x.tel, messageCode(x, c.code))}<button class="btn btn-danger btn-xs" onclick="retirerCode('${esc(x.cle)}')" title="Retirer l'accès">×</button>` : ''}</div></td></tr>`; });
   renderPaginatedTable('t-parents', rows, 'Aucune famille avec un numéro de téléphone valide', 5);
 }
@@ -206,9 +227,12 @@ window.renderDash = function(){
   const t = today(), tri = trimestreCourant(), abs = (db.absences || []).filter(a => a.date === t);
   const saisies = classesTriees().map(c => SC.avancementSaisie(db, c, tri)), tot = saisies.reduce((s, x) => s + x.total, 0), ok = saisies.reduce((s, x) => s + x.avecNote, 0);
   const aTraiter = (db.incidents || []).filter(i => i.statut === 'Signalé').length;
-  box.innerHTML = `<div class="ec-kpis ec-kpis-sm">
-    <button type="button" class="ec-kpi" onclick="nav('appel');switchAppelTab('liste')"><span class="ec-kpi-lbl">Absents aujourd'hui</span><strong>${abs.filter(a => a.type === 'absence').length}</strong><em>${abs.filter(a => a.type === 'retard').length} retard(s)</em></button>
-    <button type="button" class="ec-kpi" onclick="nav('bulletins')"><span class="ec-kpi-lbl">Saisie des notes — ${esc(TRI_LABEL[tri])}</span><strong>${tot ? Math.round(ok / tot * 100) : 0} %</strong><em>${ok} matière(s) notée(s) sur ${tot}</em></button>
-    <button type="button" class="ec-kpi" onclick="nav('discipline')"><span class="ec-kpi-lbl">Incidents à traiter</span><strong>${aTraiter}</strong><em>${(db.incidents || []).filter(i => i.statut === 'Traité' && i.date.startsWith(t.slice(0, 7))).length} traité(s) ce mois-ci</em></button>
-    <button type="button" class="ec-kpi ec-fin" onclick="nav('parents')"><span class="ec-kpi-lbl">Familles avec un code parent</span><strong>${Object.keys(db.codesParents || {}).length}</strong><em>sur ${familles().length} famille(s)</em></button></div>`;
+  // Seulement les indicateurs dont le rôle peut ouvrir la page : pas de raccourci vers un module indisponible.
+  const kpis = [
+    canAccessPage('appel') && `<button type="button" class="ec-kpi" onclick="nav('appel');switchAppelTab('liste')"><span class="ec-kpi-lbl">Absents aujourd'hui</span><strong>${abs.filter(a => a.type === 'absence').length}</strong><em>${abs.filter(a => a.type === 'retard').length} retard(s)</em></button>`,
+    canAccessPage('notes') && `<button type="button" class="ec-kpi" onclick="nav('bulletins')"><span class="ec-kpi-lbl">Saisie des notes — ${esc(TRI_LABEL[tri])}</span><strong>${tot ? Math.round(ok / tot * 100) : 0} %</strong><em>${ok} matière(s) notée(s) sur ${tot}</em></button>`,
+    canAccessPage('discipline') && `<button type="button" class="ec-kpi" onclick="nav('discipline')"><span class="ec-kpi-lbl">Incidents à traiter</span><strong>${aTraiter}</strong><em>${(db.incidents || []).filter(i => i.statut === 'Traité' && i.date.startsWith(t.slice(0, 7))).length} traité(s) ce mois-ci</em></button>`,
+    canAccessPage('parents') && `<button type="button" class="ec-kpi" onclick="nav('parents')"><span class="ec-kpi-lbl">Familles avec un code parent</span><strong>${Object.keys(db.codesParents || {}).length}</strong><em>sur ${familles().length} famille(s)</em></button>`,
+  ].filter(Boolean);
+  box.innerHTML = kpis.length ? `<div class="ec-kpis ec-kpis-sm">${kpis.join('')}</div>` : '';
 };

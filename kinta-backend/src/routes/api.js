@@ -291,7 +291,7 @@ router.get('/ecole/synthese',adminOnly,(req,res)=>{
 // ══ ÉCOLE : FICHIERS (cours, justificatifs, copies) ══
 const roleEcole=(...roles)=>(req,res,next)=>roles.includes(req.user.role)?next():res.status(403).json({error:'Accès non autorisé'});
 router.post('/ecole/fichiers',roleEcole('admin','censeur','secretaire','professeur'),(req,res)=>{
-  const contexte=req.user.role==='professeur'?'ressource':(['ressource','justificatif'].includes(req.body?.contexte)?req.body.contexte:'justificatif');
+  const contexte=req.user.role==='professeur'?'ressource':(['ressource','justificatif'].includes(req.body?.contexte)?req.body.contexte:'justificatif'); // « ressource » : cours et communications
   try{res.json({fichier:fichiers.enregistrer(req.user.boutiqueId,req.body||{},contexte,'U:'+req.user.id)});}
   catch(e){if(!e.status)console.error(e);res.status(e.status||500).json({error:e.status?e.message:'Enregistrement du fichier impossible'});}
 });
@@ -300,7 +300,7 @@ router.get('/ecole/fichiers/:id',roleEcole('admin','censeur','secretaire','profe
   const f=fichiers.infos(req.user.boutiqueId,req.params.id);
   if(!f)return res.status(404).json({error:'Fichier introuvable'});
   // Un professeur ouvre les cours et les copies de ses élèves, jamais les justificatifs (médicaux, familiaux).
-  if(req.user.role==='professeur'&&f.contexte!=='ressource'){
+  if(req.user.role==='professeur'&&f.contexte!=='ressource'&&f.auteur!=='U:'+req.user.id){
     const m=f.contexte==='rendu'&&get('SELECT ref_id FROM portail_messages WHERE boutique_id=? AND fichier_id=?',[req.user.boutiqueId,f.id]);
     if(!m||!ressourceDuProf(req,m.ref_id))return res.status(403).json({error:'Document réservé à l\'administration'});
   }
@@ -308,7 +308,29 @@ router.get('/ecole/fichiers/:id',roleEcole('admin','censeur','secretaire','profe
 });
 router.get('/ecole/rendus/:ressourceId',roleEcole('admin','censeur','professeur'),(req,res)=>{
   if(req.user.role==='professeur'&&!ressourceDuProf(req,req.params.ressourceId))return res.status(403).json({error:'Accès non autorisé'});
-  res.json({rendus:all("SELECT m.id,m.eleve_id,m.texte,m.cree_le,f.id AS fichier_id,f.nom AS fichier_nom FROM portail_messages m LEFT JOIN fichiers f ON f.id=m.fichier_id WHERE m.boutique_id=? AND m.type='rendu' AND m.ref_id=? ORDER BY m.cree_le",[req.user.boutiqueId,req.params.ressourceId])});
+  res.json({rendus:all("SELECT m.id,m.eleve_id,m.texte,m.cree_le,m.statut,m.note,m.reponse,m.corrige_id,m.corrige_nom,m.traite_le,f.id AS fichier_id,f.nom AS fichier_nom FROM portail_messages m LEFT JOIN fichiers f ON f.id=m.fichier_id WHERE m.boutique_id=? AND m.type='rendu' AND m.ref_id=? ORDER BY m.cree_le",[req.user.boutiqueId,req.params.ressourceId])});
+});
+
+// Correction : note sur 20, commentaire et copie annotée (facultatifs), par le professeur du devoir seulement.
+router.patch('/ecole/rendus/:id',roleEcole('professeur','censeur'),(req,res)=>{
+  const m=get("SELECT * FROM portail_messages WHERE id=? AND boutique_id=? AND type='rendu'",[req.params.id,req.user.boutiqueId]);
+  if(!m)return res.status(404).json({error:'Copie introuvable'});
+  if(!ressourceDuProf(req,m.ref_id))return res.status(403).json({error:'Seul le professeur qui a donné ce devoir le corrige'});
+  const brut=String(req.body?.note??'').trim().replace(',','.'),note=brut===''?null:Number(brut),commentaire=cleanText(req.body?.commentaire,2000);
+  if(note!==null&&(!Number.isFinite(note)||note<0||note>20))return res.status(400).json({error:'La note doit être entre 0 et 20'});
+  if(note===null&&!commentaire&&!req.body?.fichier&&!m.corrige_id)return res.status(400).json({error:'Ajoutez une note, un commentaire ou la copie corrigée'});
+  try{
+    const f=req.body?.fichier?fichiers.enregistrer(req.user.boutiqueId,req.body.fichier,'corrige','U:'+req.user.id):null;
+    if(f&&m.corrige_id)fichiers.supprimer(req.user.boutiqueId,m.corrige_id);
+    run("UPDATE portail_messages SET statut='Corrigé',note=?,reponse=?,corrige_id=?,corrige_nom=?,traite_par=?,traite_le=datetime('now') WHERE id=?",[note===null?null:String(Math.round(note*100)/100),commentaire,f?f.id:m.corrige_id||null,f?f.nom:m.corrige_nom||null,req.user.nom||req.user.login,m.id]);
+    res.json({success:true});
+  }catch(e){if(!e.status)console.error(e);res.status(e.status||500).json({error:e.status?e.message:'Correction impossible'});}
+});
+// Copies reçues et corrigées pour chaque devoir du professeur.
+router.get('/ecole/copies',roleEcole('professeur','censeur'),(req,res)=>{
+  const miens=new Set((readAppState(req.user.boutiqueId)?.ressources||[]).filter(r=>r.profId===req.user.id).map(r=>r.id)),copies={};
+  for(const m of all("SELECT ref_id,statut,COUNT(*) n FROM portail_messages WHERE boutique_id=? AND type='rendu' GROUP BY ref_id,statut",[req.user.boutiqueId]))if(miens.has(m.ref_id)){const c=copies[m.ref_id]=copies[m.ref_id]||{recues:0,corrigees:0};c.recues+=Number(m.n);if(m.statut==='Corrigé')c.corrigees+=Number(m.n);}
+  res.json({copies});
 });
 
 // ══ ÉCOLE : DEMANDES DES FAMILLES (l'administration seulement) ══
@@ -345,7 +367,7 @@ router.post('/ecole/demo',adminOnly,(req,res)=>{
   let sauvegarde=null;
   if(ligne){sauvegarde='avant-donnees-fictives-'+new Date().toISOString().replace(/[:.]/g,'-');require('../../database/schema').copierBase(sauvegarde);}
   const joints={};for(const d of documents||[])joints[d.cle]=fichiers.enregistrer(bid,d,'ressource','U:'+req.user.id);
-  for(const r of state.ressources||[])if(r.fichier?.cle)r.fichier=joints[r.fichier.cle]||null;
+  for(const r of [...(state.ressources||[]),...(state.notifications||[])])if(r.fichier?.cle)r.fichier=joints[r.fichier.cle]||null;
   const version=(Number(ligne?.version)||0)+1;
   const hash=essais&&(comptes||[]).length?bcrypt.hashSync('ecole2026',10):null;
   transaction(()=>{
