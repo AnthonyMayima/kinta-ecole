@@ -39,43 +39,7 @@ async function apiCall(method, endpoint, body){
 }
 
 // Données de démonstration d'une école (Pointe-Noire, montants en FCFA), générées par ecole-demo.js.
-const DEMO_ECOLE = ecoleDemo(new Date().toISOString().slice(0,10));
-const DEF = {
-  settings:{nom:'Groupe scolaire Les Lauréats',slogan:'Maternelle · Primaire · Collège · Lycée',adresse:'Quartier Loandjili, Pointe-Noire',ville:'Pointe-Noire',tel:'+242 06 XXX XX XX',email:'',rccm:'',niu:'',devise:'XAF',tva:18,mentions:'Les frais de scolarité versés ne sont pas remboursables.'},
-  ...DEMO_ECOLE,
-  clients:[],produits:[],fournisseurs:[],factures:[],
-  mouvements:[...DEMO_ECOLE.mouvements,
-    {id:'MVD1',date:DEMO_ECOLE.annee.debut,lib:'Achat de craies, cahiers de textes et registres',type:'out',montant:85000,mode:'Espèces',expenseId:'D001'}],
-  depenses:[{id:'D001',date:DEMO_ECOLE.annee.debut,lib:'Achat de craies, cahiers de textes et registres',cat:'Fournitures',montant:85000,mode:'Espèces'}],
-  employes:[
-    {id:'E001',prenom:'Albert',nom:'Moukoko',poste:'Directeur des études',salaire:200000,tel:'+242 06 111 22 33',date:'2018-09-01',pres:100},
-    {id:'E002',prenom:'Jeanne',nom:'Mabiala',poste:'Secrétaire comptable',salaire:130000,tel:'+242 06 444 55 66',date:'2021-09-01',pres:98},
-    {id:'E003',prenom:'Patrick',nom:'Ngoma',poste:'Censeur',salaire:160000,tel:'+242 05 777 88 99',date:'2019-09-01',pres:97},
-    {id:'E006',prenom:'Marcel',nom:'Bakala',poste:'Gardien',salaire:70000,tel:'+242 06 321 00 11',date:'2017-09-01',pres:100},
-    ...ENSEIGNANTS_DEMO.map((p,i)=>{const [civ,nom]=p.nom.split(' '),f=civ==='Mme';return {id:'EP'+String(i+1).padStart(2,'0'),prenom:(f?['Sylvie','Aline','Huguette','Nadège','Clémence','Viviane','Solange','Edwige','Pauline','Irène']:['Rodrigue','Patrice','Serge','Fabrice','Landry','Guy','Arsène','Jonas','Thierry','Roland'])[i%10],nom,poste:f?'Professeure':'Professeur',salaire:70000+(i*7%6)*5000,tel:'+242 06 '+(500+i*13)+' '+(10+i*4)+' '+(20+i*3),date:(2014+i%11)+'-10-01',pres:92+i%9};}),
-  ],
-  pos_day:{count:0,ca:0,cash:0,mm:0},
-  inventaires:[],reglements_clients:[],admin_notifications:[],conges:[],journal:[],commandes:[],achats:[],retours:[],
-};
-// Boutique de l'école et personnel (présences, avance, paie du mois dernier).
-(function(){
-  const d=DEMO_ECOLE.annee.debut, ceMois=new Date().toISOString().slice(0,7),moisPayes=ECOLE.moisDeLAnnee(DEMO_ECOLE.annee).map(m=>m.cle).filter(m=>m<ceMois);
-  DEF.produits=[
-    {id:'P001',nom:'Tenue scolaire (chemise + pantalon/jupe)',ref:'TEN-001',bc:'',cat:'Tenues',scat:'Tenue',stk:60,min:15,pa:5500,pv:8000,lot:'',exp:''},
-    {id:'P002',nom:'Polo de sport',ref:'TEN-002',bc:'',cat:'Tenues',scat:'Sport',stk:40,min:10,pa:2500,pv:4000,lot:'',exp:''},
-    {id:'P003',nom:'Cahier 200 pages',ref:'CAH-003',bc:'',cat:'Fournitures',scat:'Cahiers',stk:150,min:40,pa:450,pv:750,lot:'',exp:''},
-    {id:'P004',nom:'Cahier de textes',ref:'CAH-004',bc:'',cat:'Fournitures',scat:'Cahiers',stk:12,min:20,pa:600,pv:1000,lot:'',exp:''},
-    {id:'P005',nom:'Stylo à bille (lot de 4)',ref:'STY-005',bc:'',cat:'Fournitures',scat:'Stylos',stk:80,min:20,pa:250,pv:500,lot:'',exp:''},
-    {id:'P006',nom:'Manuel de mathématiques 6e',ref:'MAN-006',bc:'',cat:'Manuels',scat:'Collège',stk:25,min:5,pa:4500,pv:6500,lot:'',exp:''},
-    {id:'P007',nom:'Manuel de français 6e',ref:'MAN-007',bc:'',cat:'Manuels',scat:'Collège',stk:22,min:5,pa:4500,pv:6500,lot:'',exp:''},
-  ];
-  const brut=e=>Number(e.salaire)||0;
-  DEF.presencesPersonnel=[{id:'PP1',date:ECOLE.addDays(new Date().toISOString().slice(0,10),-3),employeId:'EP02',statut:'Absent',motif:'Maladie'},{id:'PP2',date:ECOLE.addDays(new Date().toISOString().slice(0,10),-1),employeId:'E006',statut:'Retard',motif:''}];
-  DEF.avances=[{id:'AV1',employeId:'E006',montant:20000,date:ECOLE.addDays(d,40),moisRetenue:new Date().toISOString().slice(0,7),motif:'Frais médicaux',mode:'Espèces'}];
-  DEF.mouvements.unshift({id:'MVAV1',date:DEF.avances[0].date,lib:'Avance sur salaire — Marcel Bakala',type:'out',montant:20000,mode:'Espèces',avanceId:'AV1'});
-  DEF.paies=moisPayes.flatMap(mois=>DEF.employes.map(e=>{const c=SCOLAIRE.calculPaie(brut(e),SCOLAIRE.reglagesPaieParDefaut(),0);return {id:'PY'+mois.replace('-','')+e.id,employeId:e.id,mois,salaireBase:brut(e),primes:0,...c,payeLe:mois+'-28',mode:'Espèces',par:'Direction'};}));
-  DEF.paies.forEach(p=>DEF.mouvements.push({id:'MV'+p.id,date:p.payeLe,lib:'Salaire '+ECOLE.labelMois(p.mois)+' — '+(DEF.employes.find(e=>e.id===p.employeId)||{}).prenom,type:'out',montant:p.net,mode:'Espèces',paieId:p.id}));
-})();
+const DEF = etatDemo(new Date().toISOString().slice(0,10));
 
 let db = JSON.parse(JSON.stringify(DEF));
 let CU = null;

@@ -144,5 +144,30 @@ test('application mobile : même page pour les trois adresses, manifeste et icô
   assert.ok(pages.every(p => p === pages[0] && p.includes('app.webmanifest')));
   const m = await (await fetch(base + '/app.webmanifest')).json();
   assert.equal(m.display, 'standalone');
+  assert.equal((await fetch(base + '/assets/js/app.js')).headers.get('cache-control'), 'no-cache', 'pas d\'ancien programme après une mise à jour');
   for (const i of m.icons) assert.equal((await fetch(new URL(i.src, base + '/'))).status, 200, i.src);
+});
+
+test('site d\'essai en ligne : données fictives présentes dès le démarrage, jamais remplacées', async t => {
+  const port = '43155', adresse = 'http://127.0.0.1:' + port, d = fs.mkdtempSync(path.join(os.tmpdir(), 'kinta-essai-'));
+  let s; t.after(() => { s?.kill(); fs.rmSync(d, { recursive: true, force: true }); });
+  const demarrer = async (demo, base = 'essai.db') => {
+    if (s){ const fin = new Promise(r => s.once('exit', r)); s.kill(); await fin; }
+    s = spawn(process.execPath, ['src/server.js'], { cwd: path.resolve(__dirname, '..'), env: { ...process.env, PORT: port, DB_PATH: path.join(d, base), NODE_ENV: 'production', JWT_SECRET: 'kinta-essai-test-0123456789-0123456789', INITIAL_ADMIN_PASSWORD: 'motdepasse-essai', COMPTES_DEMO: demo }, stdio: 'ignore' });
+    for (let i = 0; i < 300; i++){ try { if ((await fetch(adresse + '/health')).ok) return; } catch (_) {} await new Promise(r => setTimeout(r, 100)); }
+    throw new Error('Le site d\'essai ne démarre pas');
+  };
+  const appel = async (chemin, corps, jeton, methode) => { const r = await fetch(adresse + chemin, { method: methode || (corps ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: 'Bearer ' + jeton } : {}) }, body: corps && JSON.stringify(corps) }); return { statut: r.status, d: await r.json() }; };
+  const lire = async () => { const jeton = (await appel('/api/auth/login', { login: 'admin', password: 'motdepasse-essai' })).d.token; return { jeton, ...(await appel('/api/state', null, jeton)).d }; };
+  await demarrer('true');
+  // Sans que la direction se soit connectée : le secrétariat et une famille entrent.
+  assert.equal((await appel('/api/auth/login', { login: 'secretaire', password: 'ecole2026' })).statut, 200);
+  const etatFictif = DEMO.etatDemo(JOUR), eleve = etatFictif.eleves.find(e => etatFictif.codesEleves[e.id]);
+  assert.equal((await appel('/api/eleves/connexion', { codeEcole: 'LAU482', matricule: eleve.matricule, code: etatFictif.codesEleves[eleve.id].code })).statut, 200);
+  const e = await lire(); assert.ok(e.state.eleves.length > 100 && e.state.employes.length && Object.keys(e.state.bulletinsMensuels).length);
+  // Un redémarrage qui garde la base ne touche à rien.
+  e.state.settings.slogan = 'Modifié'; assert.equal((await appel('/api/state', { state: e.state, base_version: e.version }, e.jeton, 'PUT')).statut, 200);
+  await demarrer('true'); assert.equal((await lire()).state.settings.slogan, 'Modifié');
+  // Une vraie école, sans COMPTES_DEMO, démarre vide.
+  await demarrer('', 'vraie.db'); assert.ok(!(await lire()).state?.eleves?.length);
 });

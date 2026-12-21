@@ -28,7 +28,9 @@ const loginLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, skipSuccessfulRe
 const apiLimiter  = rateLimit({ windowMs: 60*1000, max: 500, message: { error: 'Trop de requêtes.' } });
 
 // Une seule source frontend : les fichiers à la racine du projet.
-app.use('/assets', express.static(path.join(FRONTEND_ROOT, 'assets'), { maxAge: isProduction ? '1d' : 0 }));
+// Le navigateur vérifie toujours s'il a la dernière version (réponse vide si rien n'a changé) : sinon, après une
+// mise à jour, il mélangerait la nouvelle page et l'ancien programme.
+app.use('/assets', express.static(path.join(FRONTEND_ROOT, 'assets'), { setHeaders: res => res.setHeader('Cache-Control', 'no-cache') }));
 app.get('/manifest.webmanifest', (req, res) => res.sendFile(path.join(FRONTEND_ROOT, 'manifest.webmanifest')));
 app.get('/service-worker.js', (req, res) => res.sendFile(path.join(FRONTEND_ROOT, 'service-worker.js')));
 // Kinta Famille : une seule application installable, deux espaces.
@@ -67,6 +69,8 @@ app.use((err, req, res, next) => { console.error(err.stack || err.message); res.
 // Start — init DB first (async)
 async function start() {
   await getDB(); // Initialise sql.js et le schéma
+  try { if (require('./donnees-fictives').preparerSiteDEssai()) console.log('✅ Site d\'essai : données fictives chargées'); }
+  catch (e) { console.error('Données fictives non chargées :', e.message); }
   // Échange avec l'espace en ligne toutes les 3 minutes ; les données ne repartent que si elles ont changé.
   const regulier = (minutes, fn) => setInterval(() => Promise.resolve().then(fn).catch(e => console.error(e.message)), minutes * 60 * 1000).unref();
   const { automatique } = require('./sauvegardes');
