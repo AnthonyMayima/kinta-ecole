@@ -303,7 +303,7 @@
   const CLES_ECOLE = ['annee', 'calendrier', 'classes', 'eleves', 'charges', 'paiements', 'bareme', 'fraisAnnexes', 'reglagesEcole',
     'matieres', 'programme', 'affectations', 'evaluations', 'validations', 'conseils', 'decisionsAnnuelles', 'examens',
     'emploiDuTemps', 'absences', 'incidents', 'presencesPersonnel', 'avances', 'paies', 'reglagesPaie', 'codesParents',
-    'codesEleves', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'demandesReouverture', 'bulletinsMensuels', 'remplacements', 'appels'];
+    'codesEleves', 'convocations', 'notifications', 'ressources', 'cahierTextes', 'demandesReouverture', 'bulletinsMensuels', 'remplacements', 'appels', 'alertesEquipe'];
   const CLES_PEDAGOGIE = ['matieres', 'programme', 'affectations', 'evaluations', 'validations', 'conseils', 'decisionsAnnuelles', 'examens', 'bulletinsMensuels'];
   // appels : trace de chaque appel fait (45 jours) ; remplacements : cours d'un professeur absent.
   const CLES_VIE_SCOLAIRE = ['emploiDuTemps', 'absences', 'incidents', 'remplacements', 'appels'];
@@ -365,7 +365,7 @@
     const reglages = { ...(stored.reglagesEcole || {}) }; delete reglages.cleSynchro;
     const commun = { settings: publicSettings, annee: stored.annee, calendrier: stored.calendrier, classes: stored.classes || [], reglagesEcole: reglages, matieres: stored.matieres || [], programme: stored.programme || {}, affectations: stored.affectations || [], emploiDuTemps: stored.emploiDuTemps || [] };
     const sansFinances = e => { const copie = { ...e }; for (const k of CHAMPS_FINANCIERS_ELEVE) delete copie[k]; return copie; };
-    if (role === 'secretaire') return { ...commun, ...pick(stored, [...CLES_PEDAGOGIE, ...CLES_VIE_SCOLAIRE, ...CLES_COMMUNICATION, 'codesParents', 'codesEleves']), eleves: stored.eleves || [], charges: stored.charges || [], paiements: stored.paiements || [], bareme: stored.bareme || {}, fraisAnnexes: stored.fraisAnnexes || [] };
+    if (role === 'secretaire') return { ...commun, ...pick(stored, [...CLES_PEDAGOGIE, ...CLES_VIE_SCOLAIRE, ...CLES_COMMUNICATION, 'codesParents', 'codesEleves', 'alertesEquipe']), eleves: stored.eleves || [], charges: stored.charges || [], paiements: stored.paiements || [], bareme: stored.bareme || {}, fraisAnnexes: stored.fraisAnnexes || [] };
     if (role === 'censeur') return { ...commun, ...pick(stored, [...CLES_PEDAGOGIE, ...CLES_VIE_SCOLAIRE, ...CLES_COMMUNICATION, ...CLES_RESSOURCES]), eleves: (stored.eleves || []).map(sansFinances) };
     if (role === 'professeur'){
       const mesClasses = classesDuProf(stored, user?.id);
@@ -449,6 +449,8 @@
       // Absences : le secrétariat enregistre seulement les justificatifs reçus.
       out.absences = (current.absences || []).map(a => { const r = recusA.get(a.id); if (!r || memeObjet(r, a)) return a; const maj = { ...a, justifie: !!r.justifie, motif: r.motif || '' }; if (r.fichier) maj.fichier = r.fichier; else delete maj.fichier; return maj; });
       for (const k of ['codesParents', 'codesEleves', ...CLES_COMMUNICATION]) if (envoye[k]) out[k] = envoye[k];
+      // Événements du calendrier : le secrétariat en ajoute comme la direction (pas les vacances ni les jours fériés).
+      if (Array.isArray(envoye.calendrier?.evenements)) out.calendrier = { ...(current.calendrier || {}), evenements: envoye.calendrier.evenements };
       out.charges = [...(current.charges || []), ...(envoye.charges || []).filter(c => !idsCharges.has(c.id))];
       out.paiements = [...(current.paiements || []), ...nouveauxPaiements];
       const nouveauxMouvements = (envoye.mouvements || []).filter(m => !avantM.has(m.id));

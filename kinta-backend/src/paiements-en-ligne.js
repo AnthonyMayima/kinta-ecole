@@ -152,6 +152,16 @@ const aCrediter = p => p.statut === 'Réussi' && !p.recu_num && !p.regle_par && 
 async function verifierTous(){
   for (const { id } of all("SELECT id FROM paiements_portail WHERE statut='En attente' OR (statut='À vérifier' AND cree_le>datetime('now','-7 days')) OR (statut='Réussi' AND recu_num IS NULL AND regle_par IS NULL AND excedent=0 AND boutique_id NOT LIKE 'PUB-%') LIMIT 200")) await verifier(id).catch(e => console.error(e.message));
 }
+/* « Le paiement de l'élève X a été fait depuis l'espace parents de Y, à hauteur de Z ; reste dû W. » */
+function alertePaiement(etat, p, e, { num, credite, excedent, mode, jour }){
+  // Le parent est retrouvé par le numéro de son espace (« P:… »), sinon par le numéro qui a payé.
+  const numeros = [String(p.auteur || '').startsWith('P:') ? p.auteur.slice(2) : '', p.tel].map(EC.numeroInternational).filter(Boolean);
+  const parent = numeros.map(n => (e?.parents || []).find(x => [x.tel, x.tel2].some(t => EC.numeroInternational(t) === n))).find(Boolean);
+  const classe = (etat.classes || []).find(c => c.id === e?.classeId)?.nom || '';
+  const reste = e ? EC.situationEleve(e.id, etat.charges, etat.paiements, jour).reste : 0;
+  return { id: 'AL-' + p.id, type: 'paiement_parent', date: new Date().toISOString(), eleveId: e?.id || p.eleve_id, eleve: e ? e.nom + ' ' + e.prenom : 'Élève introuvable', classe,
+    parent: parent?.nom || 'un parent', tel: parent?.tel || p.tel, telPaiement: p.tel, montant: p.montant, credite, excedent, reste, recu: num, mode, simulation: !!p.simulation };
+}
 /* Enregistre un paiement réussi dans les comptes de l'école : reçu, frais réglés, trésorerie. */
 function crediter(p){
   const jour = new Date().toISOString().slice(0, 10), s = etatEcole(p.boutique_id), e = (s?.eleves || []).find(x => x.id === p.eleve_id), mode = OPERATEURS[p.operateur].mode;
@@ -160,9 +170,13 @@ function crediter(p){
   const credite = p.montant - nonAffecte, num = deja?.num || EC.prochainRecu(s), excedent = deja ? 0 : nonAffecte;
   try {
     transaction(() => {
-      if (!deja && credite > 0) modifierEtat(p.boutique_id, 'PAIEMENT_EN_LIGNE', etat => {
-        etat.paiements = [...(etat.paiements || []), { id: 'PA-' + p.id, num, eleveId: e.id, date: jour, montant: credite, mode, ref: p.ref_operateur || '', par: 'Espace parents', affectations, ...(p.simulation ? { simulation: true } : {}) }];
-        etat.mouvements = [{ id: 'MVPA-' + p.id, date: jour, lib: 'Scolarité ' + num + ' — ' + e.nom + ' ' + e.prenom, type: 'in', montant: credite, mode, paiementId: 'PA-' + p.id }, ...(etat.mouvements || [])];
+      if (!deja) modifierEtat(p.boutique_id, 'PAIEMENT_EN_LIGNE', etat => {
+        if (credite > 0){
+          etat.paiements = [...(etat.paiements || []), { id: 'PA-' + p.id, num, eleveId: e.id, date: jour, montant: credite, mode, ref: p.ref_operateur || '', par: 'Espace parents', affectations, ...(p.simulation ? { simulation: true } : {}) }];
+          etat.mouvements = [{ id: 'MVPA-' + p.id, date: jour, lib: 'Scolarité ' + num + ' — ' + e.nom + ' ' + e.prenom, type: 'in', montant: credite, mode, paiementId: 'PA-' + p.id }, ...(etat.mouvements || [])];
+        }
+        // Le secrétariat et la direction sont prévenus dans Kinta École (cloche en haut de l'écran).
+        etat.alertesEquipe = [alertePaiement(etat, p, e, { num: credite > 0 ? num : '', credite, excedent, mode, jour }), ...(etat.alertesEquipe || [])].slice(0, 300);
       });
       // Déjà réglé entre-temps au secrétariat, ou élève parti : la direction décide du trop-perçu.
       run('UPDATE paiements_portail SET recu_num=?, excedent=?, message=? WHERE id=?', [deja || credite > 0 ? num : null, excedent, excedent ? 'Trop-perçu à rembourser ou à affecter' : p.message || null, p.id]);

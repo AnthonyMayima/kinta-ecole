@@ -30,6 +30,11 @@ const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TRACES
 const COULEURS = ['#2b5fb8', '#0b7a6b', '#b4490f', '#7a3fa8', '#a3274b', '#3f6f1f', '#8a5a00', '#1f6f8b', '#5b4bbd', '#944040'];
 const couleur = nom => COULEURS[[...String(nom)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) % COULEURS.length];
 
+/* Photos de l'école : la famille pour les parents, la cour de récréation pour les élèves. Une photo par jour. */
+const PHOTOS = { parents: ['famille', 'marelle', 'corde', 'classe'], eleves: ['football', 'corde', 'marelle', 'classe'] };
+const numJour = () => Math.floor(Date.now() / 86400000);
+const photo = (nom, petite = true) => `/assets/img/${nom}${petite ? '-s' : ''}.jpg`;
+const photoDuJour = () => { const l = PHOTOS[espace] || PHOTOS.parents; return photo(l[numJour() % l.length]); };
 const vide = t => `<div class="vide">${esc(t)}</div>`;
 const badge = (t, c = '') => `<span class="badge ${c}">${esc(t)}</span>`;
 const carte = (titre, corps, action = '') => `<section class="card">${titre ? `<div class="hd"><h2>${esc(titre)}</h2>${action}</div>` : ''}${corps}</section>`;
@@ -87,14 +92,14 @@ function choisirEspace(e){ espace = e; garder('kinta_app_espace', e); enfants = 
 function pageEntree(){
   coquille(false); document.body.className = '';
   $('contenu').className = 'plein';
-  $('contenu').innerHTML = `<div class="entree"><img src="/assets/icons/favicon.svg" alt=""/><h1>L'école dans votre téléphone</h1><p>Qui utilise l'application ?</p>
+  $('contenu').innerHTML = `<div class="photo-haut grande" style="background-image:url('${photo('famille')}')" role="img" aria-label="Une maman et sa fille consultent l'application devant l'école"></div><div class="entree"><img src="/assets/icons/favicon.svg" alt=""/><h1>L'école dans votre téléphone</h1><p>Qui utilise l'application ?</p>
     <button class="porte" onclick="choisirEspace('parents')"><span class="ic">${ico('famille')}</span><span><strong>Je suis parent</strong><em>Bulletins, absences, frais et messages</em></span></button>
     <button class="porte v" onclick="choisirEspace('eleves')"><span class="ic">${ico('livre')}</span><span><strong>Je suis élève</strong><em>De la 4e à la Terminale : cours, devoirs, fichiers</em></span></button></div>`;
 }
 function pageConnexion(message = '', ajout = false){
   coquille(false); document.body.className = espace; const c = ajout ? {} : comptes[0] || {};
   $('contenu').className = 'plein';
-  $('contenu').innerHTML = `<div class="entree" style="flex:0 1 auto"><img src="/assets/icons/favicon.svg" alt=""/><h1>${ajout ? 'Ajouter un enfant' : PARENT() ? 'Espace parents' : 'Espace élève'}</h1><p>${PARENT() ? 'Les codes sont sur le papier remis par le secrétariat.' : 'Réservé aux élèves de la 4e à la Terminale. Tes codes sont sur le papier remis par le secrétariat.'}</p></div>
+  $('contenu').innerHTML = `<div class="photo-haut" style="background-image:url('${photo(PARENT() ? 'famille' : 'football')}')" aria-hidden="true"></div><div class="entree" style="flex:0 1 auto"><img src="/assets/icons/favicon.svg" alt=""/><h1>${ajout ? 'Ajouter un enfant' : PARENT() ? 'Espace parents' : 'Espace élève'}</h1><p>${PARENT() ? 'Les codes sont sur le papier remis par le secrétariat.' : 'Réservé aux élèves de la 4e à la Terminale. Tes codes sont sur le papier remis par le secrétariat.'}</p></div>
     <div class="feuille-c" style="flex:1"><form id="c-form"><label class="l" for="c-ecole">Code de l'école</label><input id="c-ecole" autocomplete="organization" autocapitalize="characters" placeholder="Ex. LAU482" value="${esc(c.ecole || '')}" required/>
       <label class="l" for="c-ident">${PARENT() ? 'Votre numéro de téléphone' : 'Ton matricule'}</label><input id="c-ident" ${PARENT() ? 'type="tel" inputmode="tel" autocomplete="tel" placeholder="06 123 45 67"' : 'autocapitalize="characters" autocomplete="username" placeholder="E26-0001"'} value="${esc(c.ident || '')}" required/>
       <label class="l" for="c-code">${PARENT() ? 'Code parent' : 'Code élève'}</label><input id="c-code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 chiffres" required/>
@@ -270,7 +275,7 @@ const PAGES = {
     const { vue, e } = x, i = actif, p = prochainsCours(x), neuves = nonLues(x), b = tousBulletins(e)[0], dv = devoirs(x), aFaire = dv.filter(d => !estFait(d));
     const rac = PARENT() ? [['payer', 'frais', 'Payer'], ['absence', 'absent', 'Absence'], ['matieres', 'livre', 'Devoirs'], ['edt', 'heure', 'Horaires']] : [['planning', 'cal', 'Planning'], ['edt', 'heure', 'Horaires'], ['simulateur', 'cible', 'Simuler'], ['fichiers', 'fichiers', 'Fichiers']];
     const jour = !PARENT() && planning(x)[0];
-    return `<div class="eleve"><div class="av">${esc((e.prenom || '?')[0])}</div><div><strong>${esc(e.prenom)} ${esc(e.nom)}</strong><small>${esc(e.classe)}${e.matricule ? ' · ' + esc(e.matricule) : ''}</small></div></div>
+    return `<div class="eleve photo" style="--photo:url('${photoDuJour()}')"><div class="av">${esc((e.prenom || '?')[0])}</div><div><strong>${esc(e.prenom)} ${esc(e.nom)}</strong><small>${esc(e.classe)}${e.matricule ? ' · ' + esc(e.matricule) : ''}${vue.ecole?.nom ? '<br>' + esc(vue.ecole.nom) : ''}</small></div></div>
       <div class="raccourcis">${rac.filter(r => r[0] !== 'payer' || (vue.paiement || []).length).map(([a, ic, t]) => `<button type="button" onclick="aller('${a}')">${ico(ic)}${t}</button>`).join('')}</div>
       ${neuves.length ? carte('Nouveau (' + neuves.length + ')', neuves.slice(0, 4).map(n => ligneNotif(n, x, i)).join(''), '<button class="lien" onclick="aller(\'notifs\')">Tout voir</button>') : ''}
       ${PARENT() ? carte('Sa semaine', resumeSemaine(x).map(l => `<div class="row"><div class="c">${esc(l)}</div></div>`).join(''), '<button class="lien" onclick="partagerResume()">Partager</button>') : carte('Ce soir', jour.t.map(ligneTache).join('') || vide('Rien à faire ce soir'), '<button class="lien" onclick="aller(\'planning\')">7 jours</button>')}

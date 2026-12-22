@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=7"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=8"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -55,6 +55,9 @@
 
 <!-- ═══════════════ AUTH ═══════════════ -->
 <div class="auth-wrap" id="auth-screen">
+  <div class="auth-photo" aria-hidden="true">
+    <div class="auth-photo-txt"><span class="auth-photo-tag">Kinta École</span><strong>Toute la vie de votre école, au même endroit.</strong><span>Élèves, frais de scolarité, notes, absences et familles : la direction, le secrétariat et les professeurs travaillent ensemble.</span></div>
+  </div>
   <div class="auth-logo-row">
     <div class="auth-logo-ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div>
     <div class="auth-logo-name">Kinta <span class="auth-edition">École</span></div>
@@ -96,6 +99,11 @@
       <div class="sb-name">Kinta <small class="sb-edition">École</small></div>
       <button class="sb-collapse" type="button" onclick="toggleSidebar()" title="Réduire le menu" aria-label="Réduire le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
     </div>
+  </div>
+  <div class="sb-search" role="search">
+    <button type="button" class="sb-search-ic" onclick="ouvrirRecherche()" aria-label="Rechercher" title="Rechercher (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+    <input id="sb-q" type="search" autocomplete="off" spellcheck="false" placeholder="Rechercher…" aria-label="Rechercher un élève, une classe, une page" aria-controls="rs-panel" oninput="rechercheGlobale()" onfocus="rechercheGlobale()" onkeydown="rechercheClavier(event)"/>
+    <kbd class="sb-kbd" aria-hidden="true">Ctrl K</kbd>
   </div>
   <nav class="sb-nav">
     <div class="sb-sec">Principal</div>
@@ -274,7 +282,9 @@
 
     <!-- ═══ DASHBOARD ═══ -->
     <div class="page on" id="page-dashboard">
+      <section class="ec-hero" id="ec-hero" aria-label="Accueil" hidden></section>
       <nav class="ec-actions" id="ed-actions" aria-label="Actions rapides"></nav>
+      <div id="ed-taches"></div>
       <section class="setup-guide" id="setup-guide" aria-labelledby="setup-guide-title">
         <div class="setup-guide-head">
           <div>
@@ -701,7 +711,7 @@
       <div id="ca-pane-calendrier">
         <div class="ec-cal-grid">
           <div class="card"><div class="card-hdr"><div class="card-title">Trimestres et compositions</div></div><div id="ca-trimestres"></div></div>
-          <div class="card"><div class="card-hdr"><div class="card-title">Événements</div><button class="btn btn-green btn-xs ec-cal-edit" onclick="openEvenement()">+ Événement</button></div><div id="ca-evenements"></div></div>
+          <div class="card"><div class="card-hdr"><div class="card-title">Événements</div><button class="btn btn-green btn-xs ec-ev-edit" onclick="openEvenement()">+ Événement</button></div><div id="ca-evenements"></div></div>
           <div class="card"><div class="card-hdr"><div class="card-title">Vacances</div><button class="btn btn-outline btn-xs ec-cal-edit" onclick="openConge()">+ Vacances</button></div><div id="ca-conges"></div></div>
           <div class="card"><div class="card-hdr"><div class="card-title">Jours fériés</div><button class="btn btn-outline btn-xs ec-cal-edit" onclick="openFerie()">+ Jour férié</button></div><div id="ca-feries"></div></div>
         </div>
@@ -777,6 +787,7 @@
           <div id="bm-actions"><div class="modal-ftr ec-peda-edit" style="border:0"><button class="btn btn-outline" onclick="enregistrerMois(false)">Enregistrer les observations</button><button class="btn btn-green" id="bm-publier" onclick="enregistrerMois(true)">Publier aux familles</button></div></div></div>
       </div>
       <div id="bu-pane-examens" style="display:none">
+        <div class="ex-listes" id="ex-listes" aria-label="Choisir la liste des candidats"></div>
         <div class="ec-filters">
           <div class="fg"><label class="fl" for="ex-annee">Année scolaire</label><select class="fs" id="ex-annee" onchange="renderExamens()"></select></div>
           <div class="fg"><label class="fl" for="ex-examen">Examen</label><select class="fs" id="ex-examen" onchange="renderExamens()"></select></div>
@@ -788,7 +799,7 @@
           <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="effacerFiltresExamens()">Effacer les filtres</button></div>
         </div>
         <div class="ec-totals" id="ex-totaux"></div>
-        <div class="card"><div class="card-hdr"><div><div class="card-title">Candidats et résultats</div><div class="sec-sub" id="ex-nb"></div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Liste des candidats</button><button class="btn btn-green btn-sm ec-peda-edit" id="ex-save" onclick="saveExamens()">Enregistrer les résultats</button></div></div>
+        <div class="card"><div class="card-hdr"><div><div class="card-title">Candidats et résultats</div><div class="sec-sub" id="ex-nb"></div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer la liste affichée</button><button class="btn btn-green btn-sm ec-peda-edit" id="ex-save" onclick="saveExamens()">Enregistrer les résultats</button></div></div>
           <div class="tbl-wrap"><table><thead><tr><th>Examen</th><th>Classe</th><th>Élève</th><th>Né(e) le</th><th>Moyenne annuelle</th><th>Résultat</th><th>Mention</th></tr></thead><tbody id="t-examens"></tbody></table></div></div>
       </div>
       <div id="bu-pane-passage" style="display:none">
@@ -981,6 +992,7 @@
 
     <!-- ═══ ESPACE DU PROFESSEUR ═══ -->
     <div class="page" id="page-espace">
+      <section class="ec-hero" id="pr-hero" aria-label="Accueil" hidden></section>
       <div class="card"><div class="pr-head" id="pr-head"></div><div class="ec-totals" id="pr-totaux" style="margin-bottom:0"></div></div>
       <div class="period-tabs" style="margin:14px 0">
         <button class="ptab on" id="pr-tab-accueil" onclick="switchProfTab('accueil')">Ma semaine</button>
@@ -998,6 +1010,7 @@
 
     <!-- ═══ ESPACE PARENTS ═══ -->
     <div class="page" id="page-parents">
+      <div class="ec-banniere" style="background-image:url('assets/img/famille.jpg')"><div><strong>Les familles suivent l'école depuis leur téléphone</strong><span>Notes, bulletins, absences, frais et paiement Mobile Money dans l'application Kinta Famille.</span></div></div>
       <div class="card ec-dir">
         <div class="card-hdr"><div class="card-title">Espace des familles</div><a class="btn btn-outline btn-sm" href="/parents" target="_blank" rel="noopener">Ouvrir l'application</a></div>
         <div class="frow ec-frow">
@@ -1909,15 +1922,9 @@
 </div>
 
 <div class="modal-overlay" id="m-help"><div class="modal modal-lg help-center">
-  <div class="modal-hdr"><div><div class="modal-title">Centre d’aide Kinta</div><div class="help-subtitle">Que souhaitez-vous faire ?</div></div><button class="modal-close" onclick="closeM('m-help')">×</button></div>
-  <div class="help-actions">
-    <button type="button" onclick="closeM('m-help');nav('dashboard',document.querySelector('.sb-item[data-p=dashboard]'));setTimeout(()=>g('setup-guide')?.scrollIntoView({behavior:'smooth'}),100)"><strong><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg> Reprendre le guide de démarrage</strong><span>Retrouvez vos étapes et votre progression.</span></button>
-    <button type="button" onclick="closeM('m-help');welcomeGo('produits')"><strong><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg> Ajouter mon premier produit</strong><span>Configurez le prix d’achat, le prix de vente et le stock.</span></button>
-    <button type="button" onclick="closeM('m-help');welcomeGo('caisse')"><strong><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg> Réaliser une vente</strong><span>Accédez à la caisse et préparez votre premier ticket.</span></button>
-    <button type="button" onclick="closeM('m-help');welcomeGo('utilisateurs')"><strong><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> Ajouter un collaborateur</strong><span>Créez un accès adapté au rôle de chacun.</span></button>
-  </div>
-  <div class="help-tip"><strong>Conseil de sécurité</strong><span>Créez un compte personnel pour chaque employé. Ne partagez jamais le compte administrateur avec les caissiers.</span></div>
-  <div class="modal-ftr"><button class="btn btn-outline" type="button" onclick="closeM('m-help')">Clôturer</button></div>
+  <div class="modal-hdr"><div><div class="modal-title">Besoin d'aide ?</div><div class="help-subtitle">L'équipe du support Kinta vous répond</div></div><button class="modal-close" onclick="closeM('m-help')" aria-label="Fermer">×</button></div>
+  <div class="period-tabs sp-tabs" id="sp-tabs" style="margin-bottom:14px"></div>
+  <div id="sp-body"></div>
 </div></div>
 
 
@@ -2201,6 +2208,18 @@
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-inscription')">Annuler</button><button class="btn btn-green" id="ins-save" onclick="saveInscription()">Inscrire l'élève</button></div>
 </div></div>
 
+<div class="modal-overlay" id="m-classe-vue"><div class="modal modal-xl">
+  <div class="modal-hdr"><div><div class="modal-title" id="kv-title"></div><div class="sec-sub" id="kv-sub"></div></div><button class="modal-close" onclick="closeM('m-classe-vue')" aria-label="Fermer">×</button></div>
+  <div class="ec-totals" id="kv-totaux"></div>
+  <div class="search-bar" style="margin-bottom:10px">
+    <div class="search-box"><svg class="search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-in" id="kv-q" placeholder="Nom, matricule ou parent…" oninput="renderClasseVue()" aria-label="Rechercher dans la classe"/></div>
+    <select class="fi" id="kv-tri" style="width:170px" onchange="kvTri=this.value;renderClasseVue()" aria-label="Trimestre"><option value="T1">1er trimestre</option><option value="T2">2e trimestre</option><option value="T3">3e trimestre</option></select>
+  </div>
+  <div class="sec-sub" style="margin-bottom:6px">Cliquez sur un élève pour ouvrir sa fiche complète : frais, résultats, absences, convocations et alertes.</div>
+  <div class="tbl-wrap kv-wrap"><table><thead id="kv-head"></thead><tbody id="kv-liste"></tbody></table></div>
+  <div class="modal-ftr" id="kv-actions" style="flex-wrap:wrap"></div>
+</div></div>
+
 <div class="modal-overlay" id="m-eleve"><div class="modal modal-xl">
   <div class="modal-hdr"><div class="modal-title" id="fe-title">Fiche élève</div><button class="modal-close" onclick="closeM('m-eleve')">×</button></div>
   <div id="fe-body"></div>
@@ -2278,21 +2297,23 @@
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-ec')">Annuler</button><button class="btn btn-green" id="ec-ok">Enregistrer</button></div>
 </div></div>
 
-<script src="assets/js/devise.js?v=7"></script>
-<script src="assets/js/ecole-core.js?v=7"></script>
-<script src="assets/js/ecole-scolaire.js?v=7"></script>
-<script src="assets/js/mini-pdf.js?v=7"></script>
-<script src="assets/js/ecole-demo.js?v=7"></script>
-<script src="assets/js/app.js?v=7"></script>
-<script src="assets/js/mobile-money.js?v=7"></script>
-<script src="assets/js/ecole.js?v=7"></script>
-<script src="assets/js/ecole-peda.js?v=7"></script>
-<script src="assets/js/ecole-vie.js?v=7"></script>
-<script src="assets/js/ecole-admin.js?v=7"></script>
-<script src="assets/js/ecole-stats.js?v=7"></script>
-<script src="assets/js/ecole-espace.js?v=7"></script>
-<script src="assets/js/ecole-import.js?v=7"></script>
-<script src="assets/js/ecole-services.js?v=7"></script>
-<script src="assets/js/ecole-bureau.js?v=7"></script>
+<div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
+<script src="assets/js/devise.js?v=8"></script>
+<script src="assets/js/ecole-core.js?v=8"></script>
+<script src="assets/js/ecole-scolaire.js?v=8"></script>
+<script src="assets/js/mini-pdf.js?v=8"></script>
+<script src="assets/js/ecole-demo.js?v=8"></script>
+<script src="assets/js/app.js?v=8"></script>
+<script src="assets/js/mobile-money.js?v=8"></script>
+<script src="assets/js/ecole.js?v=8"></script>
+<script src="assets/js/ecole-peda.js?v=8"></script>
+<script src="assets/js/ecole-vie.js?v=8"></script>
+<script src="assets/js/ecole-admin.js?v=8"></script>
+<script src="assets/js/ecole-stats.js?v=8"></script>
+<script src="assets/js/ecole-espace.js?v=8"></script>
+<script src="assets/js/ecole-import.js?v=8"></script>
+<script src="assets/js/ecole-services.js?v=8"></script>
+<script src="assets/js/ecole-bureau.js?v=8"></script>
+<script src="assets/js/ecole-outils.js?v=8"></script>
 </body>
 </html>

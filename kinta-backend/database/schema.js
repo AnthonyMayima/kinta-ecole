@@ -352,6 +352,13 @@ function initSchema() {
       motif TEXT NOT NULL, statut TEXT DEFAULT 'en_attente', demande_le TEXT DEFAULT (datetime('now')),
       approuve_par TEXT, approuve_le TEXT, expire_le TEXT, utilise_le TEXT
     );
+    CREATE TABLE IF NOT EXISTS support_demandes (
+      id TEXT PRIMARY KEY, numero TEXT NOT NULL, boutique_id TEXT NOT NULL, utilisateur_id TEXT, auteur_nom TEXT, role TEXT,
+      categorie TEXT NOT NULL, urgence TEXT NOT NULL, sujet TEXT NOT NULL, description TEXT NOT NULL, page TEXT,
+      contact_mode TEXT, contact TEXT, technique TEXT, statut TEXT DEFAULT 'Nouvelle', reponse TEXT, repondu_par TEXT,
+      repondu_le TEXT, cree_le TEXT DEFAULT (datetime('now')), maj_le TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_support ON support_demandes(boutique_id, cree_le);
     CREATE TABLE IF NOT EXISTS kinta_audit (
       id TEXT PRIMARY KEY, admin_kinta_id TEXT, boutique_id TEXT,
       action TEXT NOT NULL, details TEXT, created_at TEXT DEFAULT (datetime('now'))

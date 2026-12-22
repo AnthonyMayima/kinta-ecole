@@ -4,12 +4,14 @@
    Le travail du jour, préparé tout seul, pour chaque rôle :
    · Direction : inscriptions tardives à approuver ou refuser ;
    · Secrétariat : dossiers à compléter, rappels de paiement groupés, documents en un clic ;
-   · Censeur général : professeurs absents et remplaçants proposés, appels oubliés, absences répétées.
+   · Censeur général : professeurs absents et remplaçants proposés, appels oubliés, absences répétées ;
+   · Tous, professeurs compris : « Mes tâches », la liste de ce qui reste à faire (ecole-outils.js).
 ════════════════════════════════════════════ */
 Object.assign(PAGE_TITLES, { bureau: 'Mon bureau' });
 Object.assign(PAGE_RENDERERS, { bureau: () => switchBureau(buTab) });
-const BUREAU_ONGLETS = { direction: ['admin'], secretariat: ['admin', 'secretaire'], censeur: ['admin', 'censeur'] };
-const BUREAU_LABELS = { direction: 'Inscriptions à approuver', secretariat: 'Secrétariat', censeur: 'Censeur général' };
+// « Mes tâches » (ecole-outils.js) vient en premier : ce qui reste à faire, pour chaque rôle.
+const BUREAU_ONGLETS = { taches: ['admin', 'secretaire', 'censeur', 'professeur'], direction: ['admin'], secretariat: ['admin', 'secretaire'], censeur: ['admin', 'censeur'] };
+const BUREAU_LABELS = { taches: 'Mes tâches', direction: 'Inscriptions à approuver', secretariat: 'Secrétariat', censeur: 'Censeur général' };
 let buTab = '';
 const ongletsBureau = () => Object.keys(BUREAU_ONGLETS).filter(t => roleIs(...BUREAU_ONGLETS[t]));
 function switchBureau(tab){
@@ -17,7 +19,7 @@ function switchBureau(tab){
   const l = ongletsBureau(); buTab = l.includes(tab) ? tab : l[0]; if (!buTab) return;
   g('bx-tabs').innerHTML = l.length > 1 ? l.map(t => `<button class="ptab${t === buTab ? ' on' : ''}" onclick="switchBureau('${t}')">${BUREAU_LABELS[t]}</button>`).join('') : '';
   g('bx-tabs').style.display = l.length > 1 ? '' : 'none';
-  ({ direction: bureauDirection, secretariat: bureauSecretariat, censeur: bureauCenseur })[buTab]();
+  ({ taches: bureauTaches, direction: bureauDirection, secretariat: bureauSecretariat, censeur: bureauCenseur })[buTab]();
 }
 const totauxBureau = l => `<div class="ec-totals">${l.map(([t, v, s, fort]) => `<div class="ec-total ${fort ? 'main' : ''}"><span>${esc(t)}</span><strong>${esc(v)}</strong>${s ? `<em>${esc(s)}</em>` : ''}</div>`).join('')}</div>`;
 const carteBureau = (titre, aide, corps, action = '') => `<div class="card" style="margin-bottom:12px"><div class="card-hdr"><div><div class="card-title">${titre}</div>${aide ? `<div class="sec-sub">${aide}</div>` : ''}</div>${action}</div>${corps}</div>`;
@@ -122,6 +124,5 @@ const _bureauBadges = window.updateEcoleBadges;
 window.updateEcoleBadges = function(){
   _bureauBadges();
   const b = g('badge-bureau'); if (!b) return;
-  const n = isDir() ? EC.inscriptionsEnAttente(db).length : roleIs('censeur') ? absencesRepetees().filter(x => !x.convoque).length : roleIs('secretaire') ? (db.eleves || []).filter(e => e.statut === EC.REFUSE).length : 0;
-  b.hidden = !n; b.textContent = String(n);
+  // Le nombre affiché est celui des tâches (voir ecole-outils.js, qui complète cette fonction).
 };

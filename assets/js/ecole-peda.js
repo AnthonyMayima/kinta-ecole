@@ -374,8 +374,18 @@ function imprimerPV(){
 }
 
 /* ════════════════ EXAMENS ════════════════ */
+// Le BAC a une liste par série (A, C, D) : chaque série compose des épreuves différentes.
+const examenDe = c => { const ex = EC.niveau(c.niveau)?.examen; return ex === 'BAC' && c.serie ? 'BAC série ' + c.serie : ex; };
+const ORDRE_EXAMENS = ['CEPE', 'BEPC', 'BAC série A', 'BAC série C', 'BAC série D'];
 function candidats(){
-  return classesTriees().filter(c => EC.niveau(c.niveau)?.examen).flatMap(c => { const an = SC.resultatsAnnuels(db, c); return elevesClasse(c.id).map(e => ({ e, c, examen: EC.niveau(c.niveau).examen, moyenne: an.eleves.find(x => x.id === e.id)?.moyenne ?? null })); });
+  return classesTriees().filter(c => EC.niveau(c.niveau)?.examen).flatMap(c => { const an = SC.resultatsAnnuels(db, c); return elevesClasse(c.id).map(e => ({ e, c, examen: examenDe(c), moyenne: an.eleves.find(x => x.id === e.id)?.moyenne ?? null })); });
+}
+/* Boutons « Liste du CEPE / du BEPC / du BAC série … » au-dessus des filtres. */
+function choisirListeExamen(ex){ g('ex-examen').value = ex; g('ex-classe').value = ''; renderExamens(); }
+function listesExamens(tous){
+  const presents = [...new Set(tous.map(x => x.examen))].sort((a, b) => (ORDRE_EXAMENS.indexOf(a) + 1 || 99) - (ORDRE_EXAMENS.indexOf(b) + 1 || 99) || a.localeCompare(b, 'fr'));
+  const choisi = gv('ex-examen'), n = ex => tous.filter(x => x.examen === ex).length;
+  return presents.length ? `<span class="ex-listes-l">Liste :</span><button type="button" class="ex-liste${!choisi ? ' on' : ''}" onclick="choisirListeExamen('')">Tous les candidats <em>${tous.length}</em></button>` + presents.map(ex => `<button type="button" class="ex-liste${choisi === ex ? ' on' : ''}" onclick="choisirListeExamen('${esc(ex)}')">${esc(ex)} <em>${n(ex)}</em></button>`).join('') : '';
 }
 /* Filtres de la liste, y compris les années archivées (consultation seule). */
 let exArchive = null;
@@ -397,7 +407,8 @@ async function renderExamens(){
 function effacerFiltresExamens(){ ['annee', 'examen', 'classe', 'sexe', 'resultat', 'moyenne', 'q'].forEach(k => { g('ex-' + k).value = ''; }); renderExamens(); }
 function afficherExamens(){
   const tous = candidats(), unique = l => [...new Map(l).entries()].map(([value, label]) => ({ value, label }));
-  remplirSelect(g('ex-examen'), [{ value: '', label: 'Tous les examens' }, ...unique(tous.map(x => [x.examen, x.examen]))]);
+  remplirSelect(g('ex-examen'), [{ value: '', label: 'Tous les examens' }, ...unique(tous.map(x => [x.examen, x.examen]).sort((a, b) => (ORDRE_EXAMENS.indexOf(a[0]) + 1 || 99) - (ORDRE_EXAMENS.indexOf(b[0]) + 1 || 99)))]);
+  if (g('ex-listes')) g('ex-listes').innerHTML = listesExamens(tous);
   remplirSelect(g('ex-classe'), [{ value: '', label: 'Toutes les classes' }, ...unique(tous.filter(x => !gv('ex-examen') || x.examen === gv('ex-examen')).map(x => [x.c.id, x.c.nom]))]);
   const liste = candidatsFiltres(tous), edit = canPeda() && !exArchive;
   sg('ex-nb', liste.length + ' candidat(s) affiché(s) sur ' + tous.length + (exArchive ? ' · année archivée, consultation seule' : ''));
@@ -416,7 +427,8 @@ function imprimerCandidats(){ avecAnnee(exArchive, imprimerListeCandidats); }
 function imprimerListeCandidats(){
   const parEx = {}, liste = candidatsFiltres(); if (!liste.length){ toast('Aucun candidat à imprimer avec ces filtres', 'amber'); return; }
   liste.forEach(x => { (parEx[x.examen] = parEx[x.examen] || []).push(x); });
-  imprimer('Candidats aux examens', `<h2 class="doc-title">CANDIDATS AUX EXAMENS — ${esc(annee().id)}</h2>` + Object.entries(parEx).map(([ex, l]) => `<h3>${esc(ex)} (${l.length})</h3><table><thead><tr><th class="c">N°</th><th>Nom et prénom(s)</th><th>Classe</th><th>Date et lieu de naissance</th><th>Matricule</th><th>Résultat</th></tr></thead><tbody>${l.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(nomEleve(x.e))}</td><td>${esc(x.c.nom)}</td><td>${esc(fmtDate(x.e.dateNaissance || ''))} ${x.e.lieuNaissance ? 'à ' + esc(x.e.lieuNaissance) : ''}</td><td>${esc(x.e.matricule || '')}</td><td>${esc(db.examens?.[x.e.id]?.resultat || '')}</td></tr>`).join('')}</tbody></table>`).join(''));
+  const titre = Object.keys(parEx).length === 1 ? 'LISTE DES CANDIDATS AU ' + Object.keys(parEx)[0].toUpperCase() : 'CANDIDATS AUX EXAMENS';
+  imprimer('Candidats aux examens', `<h2 class="doc-title">${esc(titre)} — ${esc(annee().id)}</h2>` + Object.entries(parEx).map(([ex, l]) => `<h3>${esc(ex)} (${l.length})</h3><table><thead><tr><th class="c">N°</th><th>Nom et prénom(s)</th><th>Classe</th><th>Date et lieu de naissance</th><th>Matricule</th><th>Résultat</th></tr></thead><tbody>${l.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(nomEleve(x.e))}</td><td>${esc(x.c.nom)}</td><td>${esc(fmtDate(x.e.dateNaissance || ''))} ${x.e.lieuNaissance ? 'à ' + esc(x.e.lieuNaissance) : ''}</td><td>${esc(x.e.matricule || '')}</td><td>${esc(db.examens?.[x.e.id]?.resultat || '')}</td></tr>`).join('')}</tbody></table>`).join(''));
 }
 
 /* ════════════════ BULLETINS DU MOIS ════════════════

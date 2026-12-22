@@ -17,6 +17,7 @@ const { installerDonneesFictives } = require('../donnees-fictives');
 const router = express.Router();
 router.use(authMiddleware);
 router.use(require('./ecole-plus').createRouter());
+router.use(require('./support').createRouter());
 // Legacy CRUD routes are currently managed by the shop administrator.
 router.use((req,res,next)=>{
   const resource=req.path.split('/')[1];

@@ -137,6 +137,37 @@ test('parent : absence annoncée et paiement simulé, accepté puis refusé', as
   const ok = await payer('06 612 34 56'); assert.equal(ok.statut, 'Réussi'); assert.match(ok.recu, /^RC-/);
   assert.equal((await payer('06 612 34 00')).statut, 'Échoué');
   assert.equal((await etat(admin)).state.paiements.filter(p => p.par === 'Espace parents' && p.eleveId === e.id && p.montant === 1000).length, 1);
+  // Le secrétariat est prévenu : élève, parent, montant et reste dû ; rien pour le paiement refusé.
+  const vu = (await etat(sec)).state, alertes = (vu.alertesEquipe || []).filter(a => a.eleveId === e.id);
+  assert.equal(alertes.length, 1); const al = alertes[0];
+  assert.equal(al.type, 'paiement_parent'); assert.equal(al.montant, 1000); assert.equal(al.recu, ok.recu);
+  assert.equal(al.reste, EC.situationEleve(e.id, vu.charges, vu.paiements, JOUR).reste);
+  assert.ok(al.parent && al.parent !== 'un parent', 'le nom du parent est retrouvé avec son numéro');
+  assert.ok(!('alertesEquipe' in (await etat(cen)).state), 'le censeur ne voit pas les montants');
+  // Une sauvegarde du secrétariat ne peut pas les effacer.
+  reussi(await changer(sec, s => { s.alertesEquipe = []; }));
+  assert.equal(((await etat(admin)).state.alertesEquipe || []).filter(a => a.eleveId === e.id).length, 1);
+});
+
+test('événements : le secrétariat en ajoute, mais ne touche ni aux vacances ni aux jours fériés', async () => {
+  const ev = { id: 'EV-SEC', titre: 'Réunion des parents de 3e', date: DEMAIN, type: 'Réunion', publics: ['parents'], classeIds: [] };
+  reussi(await changer(sec, s => { s.calendrier.evenements.push(ev); s.calendrier.conges = []; s.calendrier.feries = []; }));
+  const cal = (await etat(admin)).state.calendrier;
+  assert.ok(cal.evenements.some(x => x.id === 'EV-SEC'));
+  assert.ok(cal.conges.length && cal.feries.length, 'vacances et jours fériés gardés');
+  reussi(await changer(sec, s => { s.calendrier.evenements = s.calendrier.evenements.filter(x => x.id !== 'EV-SEC'); }));
+  assert.ok(!(await etat(admin)).state.calendrier.evenements.some(x => x.id === 'EV-SEC'));
+});
+
+test('besoin d\'aide : demande au support, suivie par son auteur et traitée par Kinta', async () => {
+  const demande = { categorie: 'frais', urgence: 'bloquant', sujet: 'Reçu introuvable', description: 'Après un encaissement, le reçu ne s\'affiche pas dans la fiche.', contactMode: 'tel', contact: '06 600 00 00' };
+  assert.equal((await req('/api/support', { jeton: sec, corps: { ...demande, categorie: 'inconnue' } })).statut, 400);
+  assert.equal((await req('/api/support', { jeton: sec, corps: { ...demande, description: 'court' } })).statut, 400);
+  const r = await req('/api/support', { jeton: sec, corps: demande }); reussi(r);
+  assert.match(r.d.demande.numero, /^SUP-\d{4}-\d{5}$/); assert.equal(r.d.demande.statut, 'Nouvelle');
+  assert.ok((await req('/api/support', { jeton: sec })).d.demandes.some(d => d.id === r.d.demande.id), 'son auteur la suit');
+  assert.ok(!(await req('/api/support', { jeton: prof })).d.demandes.some(d => d.id === r.d.demande.id), 'un collègue ne la voit pas');
+  assert.ok((await req('/api/support', { jeton: admin })).d.demandes.some(d => d.id === r.d.demande.id), 'la direction voit celles de l\'école');
 });
 
 test('application mobile : même page pour les trois adresses, manifeste et icônes présents', async () => {

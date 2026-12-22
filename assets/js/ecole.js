@@ -10,6 +10,8 @@ const isDir = () => roleIs('admin');
 const canFin = () => roleIs('admin', 'secretaire');
 const canClasses = () => roleIs('admin', 'censeur');
 const canCal = () => roleIs('admin', 'censeur');
+// Événements (réunions, activités…) : le secrétariat en ajoute aussi, comme la direction.
+const canEvenements = () => roleIs('admin', 'censeur', 'secretaire');
 // Exclure ou réintégrer un élève : le directeur et le censeur général seulement (vérifié aussi par le serveur).
 const canExclure = () => roleIs('admin', 'censeur');
 // Après la période d'inscription, le secrétariat propose et le directeur décide.
@@ -357,6 +359,7 @@ async function openFiche(id){
       </div>
     </div>
     ${finance}
+    ${suiviEleveHTML(e)}
     <div class="fe-docs">${docs}</div>
     <div class="modal-ftr fe-actions">${isDir() && !(db.paiements || []).some(p => p.eleveId === id) ? `<button class="btn btn-danger" onclick="supprimerEleve('${esc(id)}')">Supprimer</button>` : ''}<span style="flex:1"></span>${actions.join('')}${canFin() && statut === 'Inscrit' ? `<button class="btn btn-green" onclick="openEncaissement('${esc(id)}')">Encaisser</button>` : ''}</div>`;
   openM('m-eleve');
@@ -574,7 +577,7 @@ function renderEncaissements(){
   const valides = liste.filter(p => !p.annule), total = valides.reduce((s, p) => s + p.montant, 0);
   const parMode = {}; valides.forEach(p => parMode[p.mode] = (parMode[p.mode] || 0) + p.montant);
   g('sc-totaux').innerHTML = `<div class="ec-total main"><span>Total encaissé</span><strong>${money(total)}</strong><em>${valides.length} reçu${valides.length > 1 ? 's' : ''}</em></div>` + Object.entries(parMode).map(([m, v]) => `<div class="ec-total"><span>${esc(m)}</span><strong>${money(v)}</strong></div>`).join('');
-  const rows = liste.map(p => { const e = eleveById(p.eleveId); return `<tr${p.annule ? ' class="row-muted"' : ''}><td>${esc(fmtDate(p.date))}</td><td class="mono">${esc(p.num)}${p.annule ? ' <span class="badge b-red">Annulé</span>' : ''}</td><td class="bold"><a href="#" onclick="openFiche('${esc(p.eleveId)}');return false">${esc(nomEleve(e))}</a></td><td>${esc(nomClasse(e?.classeId))}</td><td>${esc(p.mode)}</td><td class="mono">${money(p.montant)}</td><td>${esc(p.par || '')}</td><td><div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="imprimerRecu('${esc(p.id)}')">${icon('printer')}</button>${isDir() && !p.annule ? `<button class="btn btn-danger btn-xs" onclick="annulerPaiement('${esc(p.id)}')" title="Annuler">×</button>` : ''}</div></td></tr>`; });
+  const rows = liste.map(p => { const e = eleveById(p.eleveId); return `<tr${p.annule ? ' class="row-muted"' : ''}><td>${esc(fmtDate(p.date))}</td><td class="mono">${esc(p.num)}${p.annule ? ' <span class="badge b-red">Annulé</span>' : ''}</td><td class="bold"><a href="#" onclick="openFiche('${esc(p.eleveId)}');return false">${esc(nomEleve(e))}</a></td><td>${esc(nomClasse(e?.classeId))}</td><td>${esc(p.mode)}</td><td class="mono">${money(p.montant)}</td><td>${p.par === 'Espace parents' ? '<span class="badge b-purple" title="Payé par le parent depuis son espace">Espace parents</span>' : esc(p.par || '')}</td><td><div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="imprimerRecu('${esc(p.id)}')">${icon('printer')}</button>${isDir() && !p.annule ? `<button class="btn btn-danger btn-xs" onclick="annulerPaiement('${esc(p.id)}')" title="Annuler">×</button>` : ''}</div></td></tr>`; });
   renderPaginatedTable('t-encaissements', rows, 'Aucun encaissement sur cette période', 8);
 }
 function listeImpayes(seuil, classe, q){
@@ -665,12 +668,12 @@ function renderClasses(){
     const eleves = actifs().filter(e => e.classeId === c.id), f = eleves.filter(e => e.sexe === 'F').length;
     const pct = c.capacite ? Math.min(100, Math.round(eleves.length / c.capacite * 100)) : 0, color = pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#16a34a';
     const n = EC.niveau(c.niveau);
-    return `<tr>
-      <td class="bold">${esc(c.nom)}${n?.examen ? ` <span class="badge b-purple">${esc(n.examen)}</span>` : ''}</td>
+    return `<tr class="cl-row" onclick="if(!event.target.closest('button'))openClasseVue('${esc(c.id)}')" title="Voir les élèves de ${esc(c.nom)}">
+      <td class="bold"><button type="button" class="cl-nom" onclick="openClasseVue('${esc(c.id)}')">${esc(c.nom)}</button>${n?.examen ? ` <span class="badge b-purple">${esc(typeof examenDe === 'function' ? examenDe(c) : n.examen)}</span>` : ''}</td>
       <td>${esc(n?.nom || c.niveau)}<div class="sec-sub">${esc(n?.cycle || '')}</div></td>
       <td style="min-width:120px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${color}"></div></div><div class="sec-sub">${eleves.length} / ${c.capacite || '∞'}${pct >= 100 ? ' · complète' : ''}</div></td>
       <td>${f} F · ${eleves.length - f} G</td><td>${esc(c.titulaire || '—')}</td><td>${esc(c.salle || '—')}</td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-outline btn-xs" onclick="imprimerListeClasse('${esc(c.id)}')">Liste</button><button class="btn btn-outline btn-xs" onclick="imprimerFicheAppel('${esc(c.id)}')">Fiche d'appel</button>${roleIs('professeur') ? '' : `<button class="btn btn-outline btn-xs" onclick="imprimerCartes(null,'${esc(c.id)}')">Cartes</button>`}</div></td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-green btn-xs" onclick="openClasseVue('${esc(c.id)}')">${icon('users')} Élèves (${eleves.length})</button><button class="btn btn-outline btn-xs" onclick="imprimerListeClasse('${esc(c.id)}')">Liste</button><button class="btn btn-outline btn-xs" onclick="imprimerFicheAppel('${esc(c.id)}')">Fiche d'appel</button>${roleIs('professeur') ? '' : `<button class="btn btn-outline btn-xs" onclick="imprimerCartes(null,'${esc(c.id)}')">Cartes</button>`}</div></td>
       <td>${canClasses() ? `<div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="openClasse('${esc(c.id)}')">${icon('edit')}</button>${!(db.eleves || []).some(e => e.classeId === c.id) ? `<button class="btn btn-danger btn-xs" onclick="supprimerClasse('${esc(c.id)}')">×</button>` : ''}</div>` : !canAccessPage('eleves') ? '' : `<button class="btn btn-outline btn-xs" onclick="g('el-classe').value='${esc(c.id)}';nav('eleves');g('el-classe').value='${esc(c.id)}';renderEleves()">Élèves</button>`}</td>
     </tr>`;
   });
@@ -724,10 +727,10 @@ function switchCalTab(tab){
 }
 function etatPeriode(debut, fin){ const t = today(); return t < debut ? '<span class="badge b-gray">À venir</span>' : t > fin ? '<span class="badge b-green">Terminé</span>' : '<span class="badge b-blue">En cours</span>'; }
 function renderCalendrier(){
-  const cal = db.calendrier, t = today(), edit = canCal();
+  const cal = db.calendrier, t = today(), edit = canCal(), editEv = canEvenements();
   g('ca-trimestres').innerHTML = (cal.trimestres || []).map(tr => `<div class="ca-row"><div><strong>${esc(tr.nom)}</strong> ${etatPeriode(tr.debut, tr.fin)}<div class="sec-sub">Du ${esc(fmtDate(tr.debut))} au ${esc(fmtDate(tr.fin))}</div></div><div class="ca-r"><span class="sec-sub">Compositions</span><strong>${esc(fmtDate(tr.compositions) || '—')}</strong></div></div>`).join('') || '<div class="sec-empty">Aucun trimestre</div>';
   const evs = (cal.evenements || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  g('ca-evenements').innerHTML = evs.map(ev => `<div class="ca-row${ev.date < t ? ' past' : ''}"><div><strong>${esc(ev.titre)}</strong><div class="sec-sub">${esc(ev.type || '')}${ev.heure ? ' · ' + esc(ev.heure) : ''}${ev.lieu ? ' · ' + esc(ev.lieu) : ''}</div>${ev.description ? `<div class="sec-sub">${esc(ev.description)}</div>` : ''}<div class="ev-publics">${libellePublics(ev)}</div></div><div class="ca-r"><strong>${esc(fmtDate(ev.date))}</strong>${edit ? `<button class="btn btn-outline btn-xs" onclick="openEvenement('${esc(ev.id)}')">${icon('edit')}</button><button class="btn btn-danger btn-xs" onclick="supprimerCal('evenements','${esc(ev.id)}')">×</button>` : ''}</div></div>`).join('') || '<div class="sec-empty">Aucun événement</div>';
+  g('ca-evenements').innerHTML = evs.map(ev => `<div class="ca-row${ev.date < t ? ' past' : ''}"><div><strong>${esc(ev.titre)}</strong><div class="sec-sub">${esc(ev.type || '')}${ev.heure ? ' · ' + esc(ev.heure) : ''}${ev.lieu ? ' · ' + esc(ev.lieu) : ''}</div>${ev.description ? `<div class="sec-sub">${esc(ev.description)}</div>` : ''}<div class="ev-publics">${libellePublics(ev)}</div></div><div class="ca-r"><strong>${esc(fmtDate(ev.date))}</strong>${editEv ? `<button class="btn btn-outline btn-xs" onclick="openEvenement('${esc(ev.id)}')">${icon('edit')}</button><button class="btn btn-danger btn-xs" onclick="supprimerCal('evenements','${esc(ev.id)}')">×</button>` : ''}</div></div>`).join('') || '<div class="sec-empty">Aucun événement</div>';
   g('ca-conges').innerHTML = (cal.conges || []).map(c => `<div class="ca-row${c.fin < t ? ' past' : ''}"><div><strong>${esc(c.nom)}</strong><div class="sec-sub">Du ${esc(fmtDate(c.debut))} au ${esc(fmtDate(c.fin))}</div></div><div class="ca-r">${etatPeriode(c.debut, c.fin)}${edit ? `<button class="btn btn-danger btn-xs" onclick="supprimerCal('conges','${esc(c.id)}')">×</button>` : ''}</div></div>`).join('') || '<div class="sec-empty">Aucune période</div>';
   g('ca-feries').innerHTML = (cal.feries || []).slice().sort((a, b) => a.date.localeCompare(b.date)).map(f => `<div class="ca-row${f.date < t ? ' past' : ''}"><div><strong>${esc(f.nom)}</strong></div><div class="ca-r"><strong>${esc(fmtDate(f.date))}</strong>${edit ? `<button class="btn btn-danger btn-xs" onclick="supprimerCal('feries','${esc(f.date)}')">×</button>` : ''}</div></div>`).join('') || '<div class="sec-empty">Aucun jour férié</div>';
 }
@@ -743,6 +746,7 @@ function choixPublics(prefixe, x = {}, publics = Object.keys(EC.PUBLICS)){
 }
 const coches = id => [...document.querySelectorAll('#' + id + ' input:checked')].map(i => i.value);
 function openEvenement(id){
+  if (!canEvenements()){ toast('Votre rôle ne permet pas d\'ajouter un événement', 'red'); return; }
   const ev = (db.calendrier.evenements || []).find(x => x.id === id) || {};
   const types = ['Réunion', 'Conseil de classe', 'Examen', 'Activité', 'Autre'];
   ecModal(ev.id ? 'Modifier l\'événement' : 'Nouvel événement', `<div class="fg"><label class="fl">Titre *</label><input class="fi" id="ev-titre" value="${esc(ev.titre || '')}" placeholder="Conseil de classe de 3e, réunion des parents…"/></div><div class="frow ec-frow"><div class="fg"><label class="fl">Date *</label><input class="fi" type="date" id="ev-date" value="${esc(ev.date || today())}"/></div><div class="fg"><label class="fl">Heure</label><input class="fi" type="time" id="ev-heure" value="${esc(ev.heure || '')}"/></div><div class="fg"><label class="fl">Type</label><select class="fs" id="ev-type">${types.map(t => `<option${ev.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="frow ec-frow"><div class="fg"><label class="fl">Lieu</label><input class="fi" id="ev-lieu" value="${esc(ev.lieu || '')}"/></div><div class="fg"><label class="fl">Précisions</label><input class="fi" id="ev-desc" value="${esc(ev.description || '')}" placeholder="Tenue, participation, horaires…"/></div></div>${choixPublics('ev', ev)}`, async () => {
