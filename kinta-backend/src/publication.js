@@ -112,7 +112,7 @@ async function echanger(id, complet){
     throw e;
   }
 }
-const TYPES_RECUS = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence', 'rendu'];
+const TYPES_RECUS = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence', 'rendu', 'document'];
 async function recevoirMessage(id, m, lireFichier){
   if (get('SELECT id FROM portail_messages WHERE id=?', [m.id])) return true; // déjà reçu : l'accusé s'était perdu
   if (!UUID.test(m.id) || !TYPES_RECUS.includes(m.type) || !/^[PE]:/.test(m.auteur) || !(etatEcole(id).eleves || []).some(e => e.id === m.eleve_id)) return true; // sans objet ici : ne plus le proposer

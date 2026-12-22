@@ -346,8 +346,8 @@ const PAGES = {
   },
   payer: () => '<div id="pay"></div>',
   messages: x => {
-    const { vue, e, actions } = x, NOMS = { message: 'Message', rendezvous: 'Demande de rendez-vous', justificatif: 'Justificatif', reponse: 'Réponse à une convocation', absence: 'Absence annoncée' };
-    return `${actions ? carte('', lien('formulaire(\'message\')', 'envoi', 'Écrire à l\'école', 'Secrétariat et direction') + lien('formulaire(\'rendezvous\')', 'cal', 'Demander un rendez-vous') + lien('aller(\'absence\')', 'absent', 'Annoncer une absence', 'Prévenir avant que l\'enfant manque')) : ''}
+    const { vue, e, actions } = x, NOMS = { document: 'Demande de document', message: 'Message', rendezvous: 'Demande de rendez-vous', justificatif: 'Justificatif', reponse: 'Réponse à une convocation', absence: 'Absence annoncée' };
+    return `${actions ? carte('', lien('formulaire(\'message\')', 'envoi', 'Écrire à l\'école', 'Secrétariat et direction') + lien('formulaire(\'rendezvous\')', 'cal', 'Demander un rendez-vous') + lien('demanderDocument()', 'fichiers', 'Demander un document', 'Attestation, certificat, relevé de notes…') + lien('aller(\'absence\')', 'absent', 'Annoncer une absence', 'Prévenir avant que l\'enfant manque')) : ''}
       ${carte('Mes envois', (vue.envois || []).filter(v => v.eleve_id === e.id).map(v => { const [du, au] = String(v.ref_id || '').split('|'); return `<div class="row"><div class="c"><strong>${esc(NOMS[v.type] || v.type)}</strong> ${badge(v.statut === 'Traité' ? 'Traité' : 'Envoyé', v.statut === 'Traité' ? 'g' : 'a')}<em>${date(v.cree_le)}${v.type === 'absence' && du ? ' · du ' + date(du) + ' au ' + date(au) : ''}</em><p class="txt">${esc(v.texte)}</p>${v.fichier_nom ? `<em>Pièce jointe : ${esc(v.fichier_nom)}</em>` : ''}${v.reponse ? `<div class="info g" style="margin:8px 0 0"><strong>L'école :</strong> ${esc(v.reponse)}</div>` : ''}</div></div>`; }).join('') || vide('Aucun envoi'))}`;
   },
   absence: x => `<form id="a-form" class="card"><p>Prévenez l'école que <strong>${esc(x.e.prenom)}</strong> sera absent(e).</p><div class="deux"><div><label class="l" for="a-du">Du</label><input id="a-du" type="date" min="${jourIci()}" value="${jourIci()}" required/></div><div><label class="l" for="a-au">Au</label><input id="a-au" type="date" min="${jourIci()}" value="${jourIci()}" required/></div></div>
@@ -485,6 +485,16 @@ function formulaire(type, refId = ''){
   $('m-form').onsubmit = async ev => {
     ev.preventDefault(); const b = $('m-ok'), err = $('m-err'); b.disabled = true; err.hidden = true;
     try { const f = $('m-fichier')?.files[0], texte = $('m-texte').value.trim(); if (!texte && !f) throw new Error('Écrivez un message ou joignez un document'); await envoyer({ type, refId, texte, ...(f ? { fichier: await lireFichier(f) } : {}) }); fermer(); }
+    catch (e) { err.textContent = e.message; err.hidden = false; } finally { b.disabled = false; }
+  };
+}
+/* Document demandé au secrétariat : la sorte, le motif ; l'école prévient quand il est prêt. */
+const DOCUMENTS_ECOLE = { inscription: 'Attestation d\'inscription', frequentation: 'Attestation de fréquentation', radiation: 'Certificat de radiation (départ de l\'école)', releve: 'Relevé de notes', duplicata: 'Duplicata de bulletin', autre: 'Autre document' };
+function demanderDocument(){
+  feuille(`<form id="m-form"><h2>Demander un document</h2><p class="mini">Au sujet de ${esc(moi().e.prenom)}, ${esc(moi().e.classe)}. Le secrétariat le prépare, la direction le signe, puis l'école vous prévient.</p><label class="l" for="m-doc">Document</label><select id="m-doc">${Object.entries(DOCUMENTS_ECOLE).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select><label class="l" for="m-texte">Pour quoi faire ? (facultatif)</label><textarea id="m-texte" rows="3" maxlength="600" placeholder="Ex. dossier de bourse, changement d'école, allocations…"></textarea><div class="err" id="m-err" role="alert" hidden></div><button class="btn" id="m-ok" style="margin-top:14px">Envoyer la demande</button><button class="btn b2" type="button" style="margin-top:8px" onclick="fermer()">Annuler</button></form>`);
+  $('m-form').onsubmit = async ev => {
+    ev.preventDefault(); const b = $('m-ok'), err = $('m-err'); b.disabled = true; err.hidden = true;
+    try { const sorte = $('m-doc').value, t = $('m-texte').value.trim(); await envoyer({ type: 'document', refId: sorte, texte: DOCUMENTS_ECOLE[sorte] + (t ? ' : ' + t : '') }); fermer(); }
     catch (e) { err.textContent = e.message; err.hidden = false; } finally { b.disabled = false; }
   };
 }

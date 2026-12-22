@@ -287,10 +287,10 @@ const PAGE_TITLES = {
 };
 
 const ROLE_ACCESS = Object.freeze({
-  admin: Object.freeze(['dashboard','bureau','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres','messagerie']),
-  secretaire: Object.freeze(['dashboard','bureau','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services','messagerie']),
-  censeur: Object.freeze(['dashboard','bureau','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services','messagerie']),
-  professeur: Object.freeze(['espace','bureau','notes','appel','discipline','edt','classes','calendrier','messagerie']),
+  admin: Object.freeze(['dashboard','bureau','reunions','direction','accueil','cours','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres','messagerie']),
+  secretaire: Object.freeze(['dashboard','bureau','reunions','accueil','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services','messagerie']),
+  censeur: Object.freeze(['dashboard','bureau','reunions','accueil','cours','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services','messagerie']),
+  professeur: Object.freeze(['espace','bureau','reunions','cours','notes','appel','discipline','edt','classes','calendrier','messagerie']),
   caissier: Object.freeze(['caisse','ventes','messagerie']),
   vendeur: Object.freeze(['dashboard','produits','clients']),
   comptable: Object.freeze(['comptabilite','messagerie']),

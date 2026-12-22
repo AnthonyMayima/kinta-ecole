@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=8"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=9"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -119,6 +119,10 @@
       <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
       Mon bureau<span class="sb-badge" id="badge-bureau" hidden>0</span>
     </div>
+    <div class="sb-item" data-p="reunions" onclick="nav('reunions',this)">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      Notes &amp; réunions
+    </div>
     <div class="sb-sec">Scolarité</div>
     <div class="sb-item" data-p="eleves" onclick="nav('eleves',this)">
       <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -149,6 +153,10 @@
     <div class="sb-item" data-p="programme" onclick="nav('programme',this)">
       <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       Programme &amp; professeurs
+    </div>
+    <div class="sb-item" data-p="cours" onclick="nav('cours',this)">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><polyline points="9 9 11 11 15 7"/></svg>
+      Sujets &amp; progression
     </div>
     <div class="sb-sec">Vie scolaire</div>
     <div class="sb-item" data-p="appel" onclick="nav('appel',this)">
@@ -192,6 +200,14 @@
       Statistiques
     </div>
     <div class="sb-sec">Administration</div>
+    <div class="sb-item" data-p="direction" onclick="nav('direction',this)">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      Direction<span class="sb-badge" id="badge-parapheur" hidden>0</span>
+    </div>
+    <div class="sb-item" data-p="accueil" onclick="nav('accueil',this)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+      Accueil &amp; documents
+    </div>
     <div class="sb-item" data-p="employes" onclick="nav('employes',this)">
       <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       Personnel
@@ -988,6 +1004,24 @@
     <div class="page" id="page-bureau">
       <div class="period-tabs" style="margin-bottom:14px" id="bx-tabs"></div>
       <div id="bx-body"></div>
+    </div>
+
+    <!-- ═══ REGISTRES : ACCUEIL, SUJETS, DIRECTION, RÉUNIONS ═══ -->
+    <div class="page" id="page-accueil">
+      <div class="period-tabs" style="margin-bottom:14px" id="rg-tabs-accueil"></div>
+      <div id="rg-body-accueil"></div>
+    </div>
+    <div class="page" id="page-cours">
+      <div class="period-tabs" style="margin-bottom:14px" id="rg-tabs-cours"></div>
+      <div id="rg-body-cours"></div>
+    </div>
+    <div class="page" id="page-direction">
+      <div class="period-tabs" style="margin-bottom:14px" id="rg-tabs-direction"></div>
+      <div id="rg-body-direction"></div>
+    </div>
+    <div class="page" id="page-reunions">
+      <div class="period-tabs" style="margin-bottom:14px" id="rg-tabs-reunions"></div>
+      <div id="rg-body-reunions"></div>
     </div>
 
     <!-- ═══ ESPACE DU PROFESSEUR ═══ -->
@@ -2297,23 +2331,30 @@
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-ec')">Annuler</button><button class="btn btn-green" id="ec-ok">Enregistrer</button></div>
 </div></div>
 
+<div class="modal-overlay" id="m-reg"><div class="modal">
+  <div class="modal-hdr"><div class="modal-title" id="rg-title"></div><button class="modal-close" onclick="closeM('m-reg')" aria-label="Fermer">×</button></div>
+  <div id="rg-body"></div>
+  <div class="modal-ftr" id="rg-ftr" style="flex-wrap:wrap"></div>
+</div></div>
+
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=8"></script>
-<script src="assets/js/ecole-core.js?v=8"></script>
-<script src="assets/js/ecole-scolaire.js?v=8"></script>
-<script src="assets/js/mini-pdf.js?v=8"></script>
-<script src="assets/js/ecole-demo.js?v=8"></script>
-<script src="assets/js/app.js?v=8"></script>
-<script src="assets/js/mobile-money.js?v=8"></script>
-<script src="assets/js/ecole.js?v=8"></script>
-<script src="assets/js/ecole-peda.js?v=8"></script>
-<script src="assets/js/ecole-vie.js?v=8"></script>
-<script src="assets/js/ecole-admin.js?v=8"></script>
-<script src="assets/js/ecole-stats.js?v=8"></script>
-<script src="assets/js/ecole-espace.js?v=8"></script>
-<script src="assets/js/ecole-import.js?v=8"></script>
-<script src="assets/js/ecole-services.js?v=8"></script>
-<script src="assets/js/ecole-bureau.js?v=8"></script>
-<script src="assets/js/ecole-outils.js?v=8"></script>
+<script src="assets/js/devise.js?v=9"></script>
+<script src="assets/js/ecole-core.js?v=9"></script>
+<script src="assets/js/ecole-scolaire.js?v=9"></script>
+<script src="assets/js/mini-pdf.js?v=9"></script>
+<script src="assets/js/ecole-demo.js?v=9"></script>
+<script src="assets/js/app.js?v=9"></script>
+<script src="assets/js/mobile-money.js?v=9"></script>
+<script src="assets/js/ecole.js?v=9"></script>
+<script src="assets/js/ecole-peda.js?v=9"></script>
+<script src="assets/js/ecole-vie.js?v=9"></script>
+<script src="assets/js/ecole-admin.js?v=9"></script>
+<script src="assets/js/ecole-stats.js?v=9"></script>
+<script src="assets/js/ecole-espace.js?v=9"></script>
+<script src="assets/js/ecole-import.js?v=9"></script>
+<script src="assets/js/ecole-services.js?v=9"></script>
+<script src="assets/js/ecole-bureau.js?v=9"></script>
+<script src="assets/js/ecole-outils.js?v=9"></script>
+<script src="assets/js/ecole-registres.js?v=9"></script>
 </body>
 </html>

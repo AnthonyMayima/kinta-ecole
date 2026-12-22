@@ -359,6 +359,12 @@ function initSchema() {
       repondu_le TEXT, cree_le TEXT DEFAULT (datetime('now')), maj_le TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_support ON support_demandes(boutique_id, cree_le);
+    CREATE TABLE IF NOT EXISTS registres (
+      id TEXT PRIMARY KEY, boutique_id TEXT NOT NULL, type TEXT NOT NULL, numero TEXT, statut TEXT NOT NULL,
+      auteur_id TEXT, auteur_nom TEXT, auteur_role TEXT, eleve_id TEXT, data TEXT NOT NULL DEFAULT '{}',
+      cree_le TEXT DEFAULT (datetime('now')), maj_le TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_registres ON registres(boutique_id, type, cree_le);
     CREATE TABLE IF NOT EXISTS kinta_audit (
       id TEXT PRIMARY KEY, admin_kinta_id TEXT, boutique_id TEXT,
       action TEXT NOT NULL, details TEXT, created_at TEXT DEFAULT (datetime('now'))

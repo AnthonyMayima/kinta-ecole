@@ -19,7 +19,7 @@ function switchBureau(tab){
   const l = ongletsBureau(); buTab = l.includes(tab) ? tab : l[0]; if (!buTab) return;
   g('bx-tabs').innerHTML = l.length > 1 ? l.map(t => `<button class="ptab${t === buTab ? ' on' : ''}" onclick="switchBureau('${t}')">${BUREAU_LABELS[t]}</button>`).join('') : '';
   g('bx-tabs').style.display = l.length > 1 ? '' : 'none';
-  ({ taches: bureauTaches, direction: bureauDirection, secretariat: bureauSecretariat, censeur: bureauCenseur })[buTab]();
+  ({ taches: bureauTaches, direction: bureauDirection, secretariat: bureauSecretariat, censeur: bureauCenseur, demandes: () => bureauDemandes() })[buTab]();
 }
 const totauxBureau = l => `<div class="ec-totals">${l.map(([t, v, s, fort]) => `<div class="ec-total ${fort ? 'main' : ''}"><span>${esc(t)}</span><strong>${esc(v)}</strong>${s ? `<em>${esc(s)}</em>` : ''}</div>`).join('')}</div>`;
 const carteBureau = (titre, aide, corps, action = '') => `<div class="card" style="margin-bottom:12px"><div class="card-hdr"><div><div class="card-title">${titre}</div>${aide ? `<div class="sec-sub">${aide}</div>` : ''}</div>${action}</div>${corps}</div>`;

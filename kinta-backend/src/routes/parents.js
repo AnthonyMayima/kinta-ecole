@@ -93,7 +93,9 @@ function createRouter(){
     res.json({ ecole: vue.ecole, calendrier: vue.calendrier, famille: vue.familles[s.tel] || { enfants: [] }, actions: true, ...commun(s), paiement: paiements.disponibles(s.boutiqueId), paiementsEnLigne: paiements.deLAuteur(s.boutiqueId, s.auteur) });
   }));
   router.post('/lu', envelopper((req, res) => { const s = session(req); marquerLues(s.boutiqueId, s.auteur, req.body?.ids); res.json({ success: true }); }));
-  const TYPES_ENVOI = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence'];
+  const TYPES_ENVOI = ['message', 'rendezvous', 'justificatif', 'reponse', 'absence', 'document'];
+  // Document demandé au secrétariat (attestation…) : refId = sorte de document.
+  const DOCUMENTS = ['inscription', 'frequentation', 'radiation', 'releve', 'duplicata', 'autre'];
   router.post('/messages', envelopper((req, res) => {
     const s = session(req), { type, eleveId, refId, fichier } = req.body || {}, texte = String(req.body?.texte || '').trim().slice(0, 2000), enfant = enfantDe(s, eleveId);
     if (!TYPES_ENVOI.includes(type)) throw erreur(400, 'Envoi invalide');
@@ -101,6 +103,7 @@ function createRouter(){
     if (type === 'justificatif' && !(s.state.absences || []).some(a => a.id === refId && a.eleveId === enfant.id)) throw erreur(400, 'Absence introuvable');
     if (type === 'reponse' && !(s.state.convocations || []).some(c => c.id === refId && c.eleveId === enfant.id)) throw erreur(400, 'Convocation introuvable');
     // Absence prévue : « du|au ».
+    if (type === 'document' && !DOCUMENTS.includes(refId)) throw erreur(400, 'Choisissez le document demandé');
     if (type === 'absence'){ const m = /^(\d{4}-\d{2}-\d{2})\|(\d{4}-\d{2}-\d{2})$/.exec(String(refId || '')); if (!m || m[2] < m[1] || m[2] < today()) throw erreur(400, 'Vérifiez les dates de l\'absence'); }
     if (Number(get("SELECT COUNT(*) n FROM portail_messages WHERE boutique_id=? AND auteur=? AND cree_le>datetime('now','-1 day')", [s.boutiqueId, s.auteur])?.n) >= 30) throw erreur(429, 'Trop d\'envois aujourd\'hui. Appelez le secrétariat.');
     const f = fichier ? fichiers.enregistrer(s.boutiqueId, fichier, 'portail', s.auteur) : null;

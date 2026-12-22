@@ -50,6 +50,8 @@ const apiRoutes  = require('./routes/api');
 const kintaAdminRoutes=require('./routes/kinta-admin');
 const parents = require('./routes/parents');
 const publication = require('./publication');
+// Vérification publique d'une attestation signée (code imprimé sur le document).
+app.get('/verifier', rateLimit({ windowMs: 60*1000, max: 30 }), require('./routes/registres').pageVerification);
 app.use('/api/auth', loginLimiter, authRoutes);
 app.use('/api/parents', parents.createRouter());
 app.use('/api/eleves', parents.createElevesRouter());
