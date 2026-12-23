@@ -14,8 +14,9 @@ const FICHIERS = path.join(path.dirname(DB_PATH), 'fichiers-' + path.basename(DB
 const INTERVALLE = 12 * 3600 * 1000, ALERTE = 3 * 24 * 3600 * 1000;
 const erreur = m => Object.assign(new Error(m), { status: 400 });
 const lire = () => ({ ...(process.env.SAUVEGARDE_DOSSIER ? { dossier: process.env.SAUVEGARDE_DOSSIER } : {}), ...lireReglage(SERVEUR, REGLAGE) });
-// La base contient toutes les écoles du serveur : une direction ne la copie que si elle y est seule.
-const autorise = () => Number(get('SELECT COUNT(*) AS n FROM boutiques')?.n) <= 1;
+// La base contient toutes les écoles du serveur : une direction ne la copie que si elle y est seule,
+// ou si Kinta est installé sur l'ordinateur même (la base y est déjà à portée de main).
+const autorise = () => process.env.KINTA_INSTALLE === 'true' || Number(get('SELECT COUNT(*) AS n FROM boutiques')?.n) <= 1;
 
 function emplacements(){
   const out = [];

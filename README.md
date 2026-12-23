@@ -77,13 +77,16 @@ Organisation du code :
 Il faut Windows 10 ou 11 en 64 bits.
 
 1. Double-cliquez sur le fichier, acceptez la demande de Windows, puis « Installer ».
-2. Kinta s'ouvre et demande de créer l'école : nom, identifiant et mot de passe de la direction.
-   Cette création n'est possible qu'une fois, et seulement sur cet ordinateur.
+2. Kinta s'ouvre. **Créer une école** ouvre une vraie école, vide (possible seulement sur cet
+   ordinateur). **Connexion** avec un compte de démonstration (`admin` / `kinta2026`,
+   `secretaire` / `ecole2026`…) ouvre Les Lauréats et ses données fictives.
 3. Ensuite, l'icône **Kinta École** du bureau suffit. Kinta démarre aussi avec Windows.
 
 Les téléphones du Wi-Fi ouvrent `http://adresse-de-l-ordinateur:3210`. L'école a 365 jours d'essai et
 60 utilisateurs (réglés dans `installateur/lanceur.js`).
 
+- **Démonstration** : elle a sa propre base et ne touche jamais les vraies écoles. Elle est remise à
+  neuf à chaque démarrage de Kinta.
 - **Données** : `C:\ProgramData\Kinta Ecole`. Une mise à jour ou une désinstallation ne les efface pas.
 - **Mise à jour** : lancez le nouveau fichier par-dessus ; la base est copiée avant.
 - **Restaurer** : menu Démarrer → Kinta École → « Remettre une sauvegarde ».

@@ -10,18 +10,22 @@ const { v4: uuidv4 } = require('uuid');
 const { run, get, all, transaction } = require('../../database/schema');
 const { generateToken, authMiddleware, MDP_CONNUS, mdpFacultatif, sansChangementMdp } = require('../middleware/auth');
 
+const demonstration = require('../demonstration');
+
 const today = () => new Date().toISOString().split('T')[0];
 
-/* Kinta installé dans une école (KINTA_UNE_ECOLE=true) : on y crée une seule école, et seulement
-   depuis l'ordinateur où il est installé, pas depuis un téléphone du Wi-Fi. */
+/* Kinta installé sur un ordinateur (KINTA_INSTALLE=true) : on y crée une école seulement depuis cet
+   ordinateur, pas depuis un téléphone du Wi-Fi. */
+const installe = () => process.env.KINTA_INSTALLE === 'true';
 const surCetOrdinateur = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-const premiereEcole = req => process.env.KINTA_UNE_ECOLE === 'true' && surCetOrdinateur(req) && !get('SELECT id FROM boutiques LIMIT 1');
-const creationOuverte = req => process.env.ALLOW_BOUTIQUE_REGISTRATION === 'true' && (process.env.KINTA_UNE_ECOLE !== 'true' || premiereEcole(req));
+const creationOuverte = req => process.env.ALLOW_BOUTIQUE_REGISTRATION === 'true' && (!installe() || surCetOrdinateur(req));
 const nombre = (cle, defaut) => Number(process.env[cle]) > 0 ? Number(process.env[cle]) : defaut;
 
 router.get('/config', (req,res) => res.json({
   registration_enabled: creationOuverte(req),
-  premiere_ecole: premiereEcole(req),
+  premiere_ecole: installe() && !get('SELECT id FROM boutiques LIMIT 1'),
+  demonstration: demonstration.active(),
+  retour: Number(process.env.KINTA_RETOUR) || null,
   comptes_essai: process.env.NODE_ENV !== 'production',
   test_clock_enabled: process.env.ALLOW_TEST_CLOCK === 'true'
 }));
@@ -35,6 +39,9 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'Nom de l\'école, identifiant et mot de passe requis' });
   if (admin_password.length < 8 || MDP_CONNUS.includes(String(admin_password).toLowerCase()))
     return res.status(400).json({ error: 'Choisissez un mot de passe personnel d\'au moins 8 caractères' });
+  // Sur un même ordinateur, l'identifiant suffit à savoir quelle école ouvrir.
+  if (installe() && get('SELECT id FROM utilisateurs WHERE login=?', [admin_login]))
+    return res.status(409).json({ error: 'Cet identifiant est déjà utilisé sur cet ordinateur. Choisissez-en un autre.' });
   try {
     const boutiqueId = uuidv4(), adminId = uuidv4();
     const hash = await bcrypt.hash(admin_password, 12);
@@ -69,15 +76,22 @@ router.post('/login', async (req, res) => {
   const { login, password, boutique_id } = req.body;
   if (!login || !password) return res.status(400).json({ error: 'Identifiant et mot de passe requis' });
   try {
-    let user;
+    let candidats;
     if (boutique_id) {
-      user = get('SELECT u.*, b.nom as boutique_nom FROM utilisateurs u JOIN boutiques b ON u.boutique_id=b.id WHERE u.login=? AND u.boutique_id=? AND u.actif=1', [login, boutique_id]);
+      candidats = all('SELECT u.*, b.nom as boutique_nom FROM utilisateurs u JOIN boutiques b ON u.boutique_id=b.id WHERE u.login=? AND u.boutique_id=? AND u.actif=1', [login, boutique_id]);
     } else {
-      user = get('SELECT u.*, b.nom as boutique_nom FROM utilisateurs u JOIN boutiques b ON u.boutique_id=b.id WHERE u.login=? AND u.actif=1', [login]);
+      candidats = all('SELECT u.*, b.nom as boutique_nom FROM utilisateurs u JOIN boutiques b ON u.boutique_id=b.id WHERE u.login=? AND u.actif=1', [login]);
     }
-    if (!user) return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
-    const ok = await bcrypt.compare(password, user.password_hash);
-    if (!ok) return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
+    // Plusieurs écoles peuvent avoir un compte « secretaire » : le mot de passe les départage.
+    const trouves = [];
+    for (const c of candidats) if (await bcrypt.compare(password, c.password_hash)) trouves.push(c);
+    if (!trouves.length) {
+      const demo = await demonstration.connecter(login, password);
+      if (demo) return res.json({ success: true, demonstration: demo });
+      return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
+    }
+    if (trouves.length > 1) return res.status(409).json({ error: 'Deux écoles ont ce même identifiant et ce même mot de passe. La direction doit changer l\'un des deux.' });
+    const user = trouves[0];
     const subscription=get('SELECT * FROM abonnements WHERE boutique_id=?',[user.boutique_id]);
     if(subscription?.statut==='suspendu')return res.status(403).json({error:'École suspendue. Contactez Kinta.'});
     if(subscription&&new Date(subscription.fin)<new Date())return res.status(402).json({error:'Abonnement expiré. Renouvelez votre formule Kinta.'});

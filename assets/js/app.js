@@ -202,8 +202,10 @@ async function configureAuthScreen(){
     const config=await apiCall('GET','/auth/config');TEST_CLOCK_ENABLED=!!config.test_clock_enabled;
     if(hint&&!config.comptes_essai)hint.hidden=true;
     if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';
-    // Kinta vient d'être installé : la première chose à faire est de créer l'école.
-    if(config.premiere_ecole)openM('m-register-shop');
+    // Kinta installé, sans école pour l'instant : on propose la démonstration à côté de « Créer une école ».
+    if(g('demo-login-hint'))g('demo-login-hint').hidden=!(config.demonstration&&config.premiere_ecole);
+    // Dans la démonstration, on revient à l'écran de connexion habituel après s'être déconnecté.
+    if(config.retour&&!API_TOKEN)location.replace(location.protocol+'//'+location.hostname+':'+config.retour+'/');
   }catch(_){}
 }
 function showWelcome(shopName){sg('welcome-shop-name',shopName||'votre école');g('welcome-shop')?.classList.add('open');}
@@ -2516,6 +2518,8 @@ window.login = async function(){
   try{
     if(button){button.disabled=true;button.textContent='Connexion…';}
     const result=await apiCall('POST','/auth/login',{login:u,password:p});
+    // Compte de démonstration : l'école fictive a sa propre adresse. Le « # » n'est jamais envoyé au serveur.
+    if(result.demonstration){location.assign(location.protocol+'//'+location.hostname+':'+result.demonstration.port+'/#demo='+result.demonstration.token);return;}
     API_TOKEN=result.token;sessionStorage.setItem(TOKEN_KEY,API_TOKEN);
     const user=result.user;
     CU={id:user.id,username:user.login,role:user.role,label:user.nom||user.login,initials:(user.nom||user.login||'U')[0].toUpperCase()};
@@ -2704,6 +2708,8 @@ async function restoreSession(){
     afficherApp();resetSessionTimer();await initApp();
   }catch(_){API_TOKEN='';sessionStorage.removeItem(TOKEN_KEY);}
 }
+// Arrivée dans l'école de démonstration, déjà connecté.
+if(location.hash.startsWith('#demo=')){API_TOKEN=location.hash.slice(6);sessionStorage.setItem(TOKEN_KEY,API_TOKEN);history.replaceState(null,'',location.pathname);}
 window.addEventListener('DOMContentLoaded',()=>{configureAuthScreen();restoreSession();});
 
 

@@ -102,7 +102,7 @@ Section "Kinta"
   ; Téléphones et ordinateurs du Wi-Fi de l'école seulement, jamais internet.
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Kinta Ecole"'
   Pop $0
-  nsExec::Exec 'netsh advfirewall firewall add rule name="Kinta Ecole" dir=in action=allow program="$INSTDIR\${SERVEUR}" protocol=TCP localport=3210 remoteip=localsubnet profile=any'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="Kinta Ecole" dir=in action=allow program="$INSTDIR\${SERVEUR}" protocol=TCP localport=3210,3211 remoteip=localsubnet profile=any'
   Pop $0
 
   WriteRegStr HKLM "${CLE}" "DisplayName" "${NOM}"

@@ -13,13 +13,14 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
 const PORT = 3210;                       // différent de 3200 et 3201, utilisés pour le développement
+// PORT + 1 : école de démonstration.
 const ADRESSE = 'http://localhost:' + PORT;
 const BACKEND = path.join(__dirname, 'app', 'kinta-backend');
 const DONNEES = process.env.KINTA_DONNEES || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Kinta Ecole');
 const BASE = path.join(DONNEES, 'kinta.db'), JOURNAL = path.join(DONNEES, 'journal.txt'), VERROU = path.join(DONNEES, 'demarrage.verrou');
 const ENV = {
   ...process.env, PORT: String(PORT), DB_PATH: BASE, NODE_ENV: 'production', KINTA_CLE_LOCALE: 'true',
-  ALLOW_BOUTIQUE_REGISTRATION: 'true', KINTA_UNE_ECOLE: 'true',
+  ALLOW_BOUTIQUE_REGISTRATION: 'true', KINTA_INSTALLE: 'true', KINTA_PORT_DEMO: String(PORT + 1),
   KINTA_ESSAI_JOURS: '365', KINTA_LIMITE_UTILISATEURS: '60'
 };
 for (const k of ['JWT_SECRET', 'MDP_FACULTATIF', 'COMPTES_DEMO', 'ALLOW_TEST_CLOCK', 'INITIAL_ADMIN_PASSWORD', 'KINTA_ADMIN_PASSWORD']) delete ENV[k];
