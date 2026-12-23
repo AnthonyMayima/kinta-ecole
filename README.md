@@ -24,7 +24,7 @@ sauvegardes) et ajoute ce qui fait la vie d'une école.
   trois trimestres avec les dates de composition, vacances, jours fériés du Congo (Pâques,
   Ascension et Pentecôte calculées chaque année), événements (conseils de classe, réunions).
 - **Classes** : niveaux PS à Terminale avec les séries du lycée, divisions (6e A, 6e B…),
-  effectif maximum avec alerte, titulaire, salle, classes d'examen (CEPE, BEPC, BAC).
+  effectif maximum avec alerte, titulaire, salle, classes d'examen (BEPC, BAC ; CEPE jusqu'en 2025-2026).
   « Créer plusieurs classes » prépare toute l'école en une fois.
 - **Élèves et inscriptions** : fiche complète avec photo, deux parents ou tuteurs, matricule
   automatique, nouvel élève ou réinscription, mois de début de l'écolage, statut (inscrit,
@@ -133,7 +133,7 @@ Pour repartir de zéro, arrêtez le serveur et supprimez le fichier `.db` corres
 - **Documents** : bulletins trimestriels (avec les absences et, au 3e trimestre, la moyenne
   annuelle et la décision de passage), relevés de notes, procès-verbaux du conseil de classe et
   du conseil de fin d'année. Le blocage des bulletins pour impayés est respecté.
-- **Examens** : candidats au CEPE, BEPC et BAC, saisie des résultats et des mentions, taux de réussite.
+- **Examens** : candidats au BEPC et au BAC (et au CEPE jusqu'en 2025-2026), saisie des résultats et des mentions, taux de réussite.
 - **Fin d'année & passage** (direction) : décisions Admis / Redouble / Exclu, classe d'accueil de
   chaque classe, puis « Préparer l'année suivante » : l'année est archivée (téléchargeable),
   les restes à payer deviennent des arriérés, les élèves passent de classe et les frais de
@@ -206,9 +206,15 @@ Tout se règle dans **Sécurité & services**.
 
 Un mot de passe de départ (`kinta2026`, `ecole2026`) ou donné par la direction est *provisoire* :
 Kinta demande d'en choisir un autre à la première connexion. « Plus tard » n'existe que pour les
-données fictives. Pour des essais, `MDP_FACULTATIF=true`
-(déjà mis dans `demarrer-ecole.bat`) supprime cette demande ; à retirer avant d'entrer de vraies
-données. Mot de passe oublié : Paramètres → Utilisateurs → bouton clé.
+données fictives. `MDP_FACULTATIF=true` supprime cette demande : pour des essais seulement, jamais
+avec de vraies données. Mot de passe oublié : Paramètres → Utilisateurs → bouton clé.
+
+### Clé de sécurité
+
+La clé qui signe les connexions est tirée au hasard au premier démarrage et gardée dans
+`kinta-backend/database/cle-kinta.txt` : chaque école a la sienne. Ne la partagez pas. Après une
+restauration sur un autre ordinateur, une nouvelle clé est créée et chacun se reconnecte. En ligne,
+c'est `JWT_SECRET` qui est utilisée.
 
 ### Sauvegarde hors de l'ordinateur
 

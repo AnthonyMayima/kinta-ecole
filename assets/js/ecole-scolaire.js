@@ -329,7 +329,7 @@
     }
     const moyenne = l => l.length ? r2(l.reduce((s, x) => s + x, 0) / l.length) : null;
     const ass = tauxAssiduite(state, null, debut, fin), examens = {};
-    for (const e of eleves){ const ex = EC.niveau((state.classes || []).find(c => c.id === e.classeId)?.niveau)?.examen, r = state.examens?.[e.id]?.resultat; if (!ex) continue; const x = examens[ex] = examens[ex] || { candidats: 0, presents: 0, admis: 0 }; x.candidats++; if (r && r !== 'Absent') x.presents++; if (r === 'Admis') x.admis++; }
+    for (const e of eleves){ const ex = EC.examenNiveau((state.classes || []).find(c => c.id === e.classeId)?.niveau, state.annee?.id), r = state.examens?.[e.id]?.resultat; if (!ex) continue; const x = examens[ex] = examens[ex] || { candidats: 0, presents: 0, admis: 0 }; x.candidats++; if (r && r !== 'Absent') x.presents++; if (r === 'Admis') x.admis++; }
     return { anneeId: state.annee?.id || '', effectif: eleves.length, filles: eleves.filter(e => e.sexe === 'F').length, nouveaux: eleves.filter(e => e.nouveau).length, classes: (state.classes || []).length,
       attendu: rec.attenduTotal, encaisse: rec.encaisse, taux: rec.taux, moyenne: moyenne(moy), reussite: moy.length ? Math.round(moy.filter(m => m >= 10).length / moy.length * 100) : null,
       parTrimestre: Object.fromEntries(Object.entries(parTrimestre).map(([k, l]) => [k, moyenne(l)])), assiduite: ass.taux, absences: ass.absences, incidents: (state.incidents || []).length, examens };

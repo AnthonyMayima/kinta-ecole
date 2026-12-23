@@ -38,6 +38,9 @@
   ];
   const CYCLES = ['Maternelle', 'Primaire', 'Collège', 'Lycée'];
   const niveau = code => NIVEAUX.find(n => n.code === code) || null;
+  // Le CEPE n'est plus un examen d'État à partir de 2026-2027 ; les années archivées le gardent.
+  const DERNIERE_ANNEE_CEPE = 2025;
+  const examenNiveau = (code, anneeId) => { const ex = niveau(code)?.examen || ''; return ex === 'CEPE' && parseInt(anneeId, 10) > DERNIERE_ANNEE_CEPE ? '' : ex; };
   const ordreNiveau = code => { const i = NIVEAUX.findIndex(n => n.code === code); return i < 0 ? 99 : i; };
   const CATEGORIES_FRAIS = { inscription: 'Inscription', reinscription: 'Réinscription', ecolage: 'Écolage', cantine: 'Cantine', transport: 'Transport', examen: 'Examen', activite: 'Activité', fournitures: 'Tenue et fournitures', autre: 'Autre' };
   const MODES_PAIEMENT = ['Espèces', 'Mobile Money (MTN)', 'Mobile Money (Airtel)', 'Versement bancaire', 'Chèque'];
@@ -611,7 +614,7 @@
   }
 
   return {
-    NIVEAUX, CYCLES, niveau, ordreNiveau, CATEGORIES_FRAIS, MODES_PAIEMENT, TYPES_REDUCTION, STATUTS_ELEVE, ATTENTE, REFUSE, finInscriptions, inscriptionTardive, inscriptionsEnAttente, approuverInscription, refusStatut, niveauEspaceEleve, espaceEleve, JOURS_APPELS, ROLES, CLES_ECOLE, CLES_PEDAGOGIE, CLES_VIE_SCOLAIRE, valeurVide, classesDuProf,
+    NIVEAUX, CYCLES, niveau, examenNiveau, ordreNiveau, CATEGORIES_FRAIS, MODES_PAIEMENT, TYPES_REDUCTION, STATUTS_ELEVE, ATTENTE, REFUSE, finInscriptions, inscriptionTardive, inscriptionsEnAttente, approuverInscription, refusStatut, niveauEspaceEleve, espaceEleve, JOURS_APPELS, ROLES, CLES_ECOLE, CLES_PEDAGOGIE, CLES_VIE_SCOLAIRE, valeurVide, classesDuProf,
     PUBLICS, publicsEvenement, evenementVisible, trimestreCommence, refusSaisie, refusDirection, fusionner3,
     paques, anneeParDefaut, moisDeLAnnee, labelMois, deMois, calendrierParDefaut, jourSansCours, addDays,
     baremeParDefaut, fraisAnnexesParDefaut, fraisNiveau, reductionPour, nouvelleCharge, chargesInscription, chargesFrais,

@@ -7,3 +7,5 @@ node_modules/
 .DS_Store
 database/fichiers-*/
 database/backups/
+# Clé secrète propre à chaque école.
+database/cle-*.txt

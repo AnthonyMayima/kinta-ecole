@@ -9,3 +9,5 @@ kinta-backend/database/backups/
 .env.*
 *.log
 .DS_Store
+# Clé secrète propre à chaque école.
+kinta-backend/database/cle-*.txt

@@ -1,8 +1,6 @@
 @echo off
 setlocal
 title Kinta Ecole (port 3200)
-rem Essais : ne demande pas de changer le mot de passe. Retirer cette ligne pour une vraie ecole.
-set "MDP_FACULTATIF=true"
 cd /d "%~dp0kinta-backend"
 if not exist node_modules (
   echo Premiere installation des dependances...

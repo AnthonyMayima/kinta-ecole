@@ -766,7 +766,7 @@
       <div class="period-tabs" style="margin-bottom:14px">
         <button class="ptab on" id="bu-tab-conseil" onclick="switchBullTab('conseil')">Conseils de classe &amp; bulletins</button>
         <button class="ptab" id="bu-tab-mois" onclick="switchBullTab('mois')">Bulletins du mois</button>
-        <button class="ptab" id="bu-tab-examens" onclick="switchBullTab('examens')">Examens d'État (CEPE, BEPC, BAC)</button>
+        <button class="ptab" id="bu-tab-examens" onclick="switchBullTab('examens')">Examens d'État (BEPC, BAC)</button>
         <button class="ptab ec-dir" id="bu-tab-passage" onclick="switchBullTab('passage')">Fin d'année &amp; passage</button>
       </div>
       <div id="bu-pane-conseil">
@@ -790,7 +790,7 @@
           <div id="bm-actions"><div class="modal-ftr ec-peda-edit" style="border:0"><button class="btn btn-outline" onclick="enregistrerMois(false)">Enregistrer les observations</button><span class="sec-sub" id="bm-accord" style="align-self:center"></span><button class="btn btn-green" id="bm-publier" onclick="enregistrerMois(true)">Publier aux familles</button></div></div></div>
       </div>
       <div id="bu-pane-examens" style="display:none">
-        <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span><strong>Le CEPE, le BEPC et le BAC sont des examens d'État</strong> : ils sont organisés et corrigés par le ministère, pas par l'école. L'école présente ses candidats, puis reporte ici les résultats officiels quand ils sont publiés (liste affichée, journal, site du ministère), avec la date de publication. La moyenne annuelle de l'école n'est donnée qu'à titre de comparaison.</span></div>
+        <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span><strong>Le BEPC et le BAC sont des examens d'État</strong> (le CEPE ne l'est plus depuis 2026-2027 ; les années archivées le gardent) : ils sont organisés et corrigés par le ministère, pas par l'école. L'école présente ses candidats, puis reporte ici les résultats officiels quand ils sont publiés (liste affichée, journal, site du ministère), avec la date de publication. La moyenne annuelle de l'école n'est donnée qu'à titre de comparaison.</span></div>
         <div class="ex-listes" id="ex-listes" aria-label="Choisir la liste des candidats"></div>
         <div class="ec-filters">
           <div class="fg"><label class="fl" for="ex-annee">Année scolaire</label><select class="fs" id="ex-annee" onchange="renderExamens()"></select></div>

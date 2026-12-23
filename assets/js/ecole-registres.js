@@ -648,7 +648,7 @@ let rpTri = '';
 function donneesRapport(tri){
   const el = actifs(), classes = classesAvecEleves(), parNiveau = new Map();
   for (const c of classes){
-    const n = EC.niveau(c.niveau), cle = n?.nom || c.niveau, x = parNiveau.get(cle) || { niveau: cle, cycle: n?.cycle || '', classes: 0, g: 0, f: 0, nouveaux: 0, moyennes: [], examen: n?.examen ? (typeof examenDe === 'function' ? examenDe(c) : n.examen) : '' };
+    const n = EC.niveau(c.niveau), cle = n?.nom || c.niveau, x = parNiveau.get(cle) || { niveau: cle, cycle: n?.cycle || '', classes: 0, g: 0, f: 0, nouveaux: 0, moyennes: [], examen: examenDe(c) || '' };
     const e = el.filter(x => x.classeId === c.id); x.classes++; x.g += e.filter(v => v.sexe !== 'F').length; x.f += e.filter(v => v.sexe === 'F').length; x.nouveaux += e.filter(v => v.nouveau).length;
     try { const r = SC.resultatsClasse(db, c, tri); if (!r.maternelle) x.moyennes.push(...r.eleves.map(v => v.moyenne).filter(m => m !== null)); } catch (_) {}
     parNiveau.set(cle, x);

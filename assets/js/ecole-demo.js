@@ -258,7 +258,7 @@
       ['Entretiens avec les parents de 3e et de terminale', E.addDays(t2.debut, 11), '15:00', 'Réunion', ['parents'], cl('3e', 'Tle D'), 'Bureau du censeur'],
       ['Sortie au Musée Mâ Loango de Diosso', E.addDays(t2.debut, 18), '08:00', 'Activité', tous, cl('CM1', 'CM2', '6e A', '6e B'), 'Diosso'],
       ['Tournoi de football interclasses', E.addDays(t2.debut, 25), '15:00', 'Activité', ['eleves', 'professeurs'], cl('5e', '4e', '3e', '2nde C', '1re D', 'Tle D'), 'Terrain de sport'],
-      ['Examen blanc (CEPE, BEPC, BAC)', E.addDays(t2.debut, 39), '07:30', 'Examen', tous, cl('CM2', '3e', 'Tle D'), ''],
+      ['Examen blanc (' + (E.examenNiveau('CM2', annee.id) ? 'CEPE, ' : '') + 'BEPC, BAC)', E.addDays(t2.debut, 39), '07:30', 'Examen', tous, cl(...(E.examenNiveau('CM2', annee.id) ? ['CM2'] : []), '3e', 'Tle D'), ''],
       ['Carnaval de la maternelle', E.addDays(t2.debut, 46), '09:00', 'Activité', ['parents', 'professeurs'], cl('PS', 'MS', 'GS'), 'Cour de la maternelle'],
       ['Conseils de classe du 2e trimestre', E.addDays(t2.fin, -3), '14:30', 'Conseil de classe', ['professeurs'], [], 'Salle des professeurs'],
       ['Fête de fin d\'année et remise des prix', E.addDays(t3.fin, -4), '10:00', 'Activité', tous, [], 'Cour principale']
@@ -267,10 +267,10 @@
     const examens = {}, decisionsAnnuelles = {};
     if (archive) classes.forEach(c => S.resultatsAnnuels(etat, c).eleves.forEach(x => {
       decisionsAnnuelles[x.id] = 'Admis';
-      if (!E.niveau(c.niveau).examen) return;
+      if (!E.examenNiveau(c.niveau, annee.id)) return;
       const ok = (x.moyenne ?? 0) >= 9.5;
       // Résultats publiés par l'État en été (le CEPE d'abord, puis le BEPC et le BAC), reportés ensuite par l'école.
-      const ex = E.niveau(c.niveau).examen, fin = annee.id.slice(5, 9);
+      const ex = E.examenNiveau(c.niveau, annee.id), fin = annee.id.slice(5, 9);
       examens[x.id] = { resultat: ok ? 'Admis' : 'Ajourné', mention: !ok ? '' : x.moyenne >= 16 ? 'Très bien' : x.moyenne >= 14 ? 'Bien' : x.moyenne >= 12 ? 'Assez bien' : 'Passable',
         publieLe: fin + (ex === 'CEPE' ? '-07-04' : ex === 'BEPC' ? '-07-18' : '-08-01'), source: 'Liste officielle de la Direction des examens et concours' };
     }));

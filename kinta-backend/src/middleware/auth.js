@@ -4,11 +4,7 @@ const jwt = require('jsonwebtoken');
 const { get } = require('../../database/schema');
 const { etatEcole } = require('../etat');
 
-const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV !== 'production'
-  ? 'kinta-local-development-secret-change-me'
-  : '');
-
-if (!JWT_SECRET) throw new Error('JWT_SECRET est obligatoire en production');
+const { CLE: JWT_SECRET } = require('../cle');
 
 // Mots de passe écrits dans la documentation ou trop courants : à remplacer dès la première connexion.
 const MDP_CONNUS = ['kinta2026', 'ecole2026', 'kinta-admin-2026', 'motdepasse', '12345678', '123456789', 'password', 'azertyui', 'azerty123'];

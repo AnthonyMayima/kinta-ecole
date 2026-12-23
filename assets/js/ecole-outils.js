@@ -321,7 +321,7 @@ function renderClasseVue(){
   const res = !prof && SC ? SC.resultatsClasse(db, c, kvTri) : null, maternelle = SC.estMaternelle(c);
   const situer = canFin() ? situations() : null, depuis = EC.addDays(today(), -30);
   const abs = id => (db.absences || []).filter(a => a.eleveId === id && a.type === 'absence' && a.date >= depuis).length;
-  sg('kv-title', c.nom + (n?.examen ? ' · classe d\'examen (' + (typeof examenDe === 'function' ? examenDe(c) : n.examen) + ')' : ''));
+  sg('kv-title', c.nom + (examenDe(c) ? ' · classe d\'examen (' + examenDe(c) + ')' : ''));
   sg('kv-sub', [n?.nom, n?.cycle, c.titulaire ? 'Professeur principal : ' + c.titulaire : '', c.salle ? (/^salle/i.test(c.salle) ? c.salle : 'Salle ' + c.salle) : ''].filter(Boolean).join(' · '));
   const enRetard = situer ? eleves.filter(e => !situer(e).aJour).length : 0;
   const tuiles = [['Élèves', eleves.length + (c.capacite ? ' / ' + c.capacite : ''), c.capacite && eleves.length >= c.capacite ? 'classe complète' : ''], ['Filles / garçons', f + ' / ' + (eleves.length - f), ''],

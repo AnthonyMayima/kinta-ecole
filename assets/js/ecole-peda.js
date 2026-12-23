@@ -392,10 +392,10 @@ function imprimerPV(){
 
 /* ════════════════ EXAMENS ════════════════ */
 // Le BAC a une liste par série (A, C, D) : chaque série compose des épreuves différentes.
-const examenDe = c => { const ex = EC.niveau(c.niveau)?.examen; return ex === 'BAC' && c.serie ? 'BAC série ' + c.serie : ex; };
+const examenDe = c => { const ex = EC.examenNiveau(c.niveau, annee().id); return ex === 'BAC' && c.serie ? 'BAC série ' + c.serie : ex; };
 const ORDRE_EXAMENS = ['CEPE', 'BEPC', 'BAC série A', 'BAC série C', 'BAC série D'];
 function candidats(){
-  return classesTriees().filter(c => EC.niveau(c.niveau)?.examen).flatMap(c => { const an = SC.resultatsAnnuels(db, c); return elevesClasse(c.id).map(e => ({ e, c, examen: examenDe(c), moyenne: an.eleves.find(x => x.id === e.id)?.moyenne ?? null })); });
+  return classesTriees().filter(c => examenDe(c)).flatMap(c => { const an = SC.resultatsAnnuels(db, c); return elevesClasse(c.id).map(e => ({ e, c, examen: examenDe(c), moyenne: an.eleves.find(x => x.id === e.id)?.moyenne ?? null })); });
 }
 /* Boutons « Liste du CEPE / du BEPC / du BAC série … » au-dessus des filtres. */
 function choisirListeExamen(ex){ g('ex-examen').value = ex; g('ex-classe').value = ''; renderExamens(); }

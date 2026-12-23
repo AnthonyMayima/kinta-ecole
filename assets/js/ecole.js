@@ -257,9 +257,9 @@ async function saveInscription(){
   if (!gv('ins-sexe')){ toast('Indiquez s\'il s\'agit d\'une fille ou d\'un garçon', 'red'); g('ins-sexe').focus(); return; }
   const naissance = gv('ins-naissance');
   if (naissance && (naissance > today() || naissance < String(Number(today().slice(0, 4)) - 30))){ toast('Vérifiez la date de naissance', 'red'); g('ins-naissance').focus(); return; }
-  // Classes d'examen (CM2, 3e, Terminale) : la date de naissance figure sur le dossier de l'examen d'État.
+  // Classes d'examen (3e, Terminale, et CM2 avant 2026-2027) : la date de naissance figure sur le dossier de l'examen d'État.
   const classeVisee = insEdit ? classeById(eleveById(insEdit)?.classeId) : classeById(gv('ins-classe'));
-  const examen = EC.niveau(classeVisee?.niveau)?.examen && (typeof examenDe === 'function' ? examenDe(classeVisee) : EC.niveau(classeVisee.niveau).examen);
+  const examen = classeVisee && examenDe(classeVisee);
   if (examen && !naissance){ toast('La date de naissance est obligatoire en ' + classeVisee.nom + ' : elle figure sur le dossier du ' + examen, 'red'); g('ins-naissance').focus(); return; }
   const parents = lireParents();
   if (parents.some(p => !p.lien)){ toast('Indiquez le lien de chaque parent ou tuteur avec l\'élève', 'red'); return; }
@@ -712,7 +712,7 @@ function renderClasses(){
     const pct = c.capacite ? Math.min(100, Math.round(eleves.length / c.capacite * 100)) : 0, color = pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#16a34a';
     const n = EC.niveau(c.niveau);
     return `<tr class="cl-row" onclick="if(!event.target.closest('button'))openClasseVue('${esc(c.id)}')" title="Voir les élèves de ${esc(c.nom)}">
-      <td class="bold"><button type="button" class="cl-nom" onclick="openClasseVue('${esc(c.id)}')">${esc(c.nom)}</button>${n?.examen ? ` <span class="badge b-purple">${esc(typeof examenDe === 'function' ? examenDe(c) : n.examen)}</span>` : ''}${c.site ? `<div class="sec-sub">Site ${esc(c.site)}</div>` : ''}</td>
+      <td class="bold"><button type="button" class="cl-nom" onclick="openClasseVue('${esc(c.id)}')">${esc(c.nom)}</button>${examenDe(c) ? ` <span class="badge b-purple">${esc(examenDe(c))}</span>` : ''}${c.site ? `<div class="sec-sub">Site ${esc(c.site)}</div>` : ''}</td>
       <td>${esc(n?.nom || c.niveau)}<div class="sec-sub">${esc(n?.cycle || '')}</div></td>
       <td style="min-width:120px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${color}"></div></div><div class="sec-sub">${eleves.length} / ${c.capacite || '∞'}${pct >= 100 ? ' · complète' : ''}</div></td>
       <td>${f} F · ${eleves.length - f} G</td><td>${esc(c.titulaire || '—')}</td><td>${esc(c.salle || '—')}</td>

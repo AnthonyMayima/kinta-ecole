@@ -5,7 +5,7 @@ const jwt=require('jsonwebtoken');
 const {v4:uuid}=require('uuid');
 const {run,get,all,transaction}=require('../../database/schema');
 const router=express.Router();
-const secret=process.env.JWT_SECRET||(process.env.NODE_ENV!=='production'?'kinta-local-development-secret-change-me':'');
+const {CLE:secret}=require('../cle');
 const roles=['super_admin','commercial','support','comptable'];
 const methods=['MTN Mobile Money','Airtel Money','Virement bancaire'];
 const audit=(user,shop,action,details={})=>run('INSERT INTO kinta_audit (id,admin_kinta_id,boutique_id,action,details) VALUES (?,?,?,?,?)',[uuid(),user?.id||null,shop||null,action,JSON.stringify(details)]);
