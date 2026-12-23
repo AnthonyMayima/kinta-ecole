@@ -11,3 +11,5 @@ kinta-backend/database/backups/
 .DS_Store
 # Clé secrète propre à chaque école.
 kinta-backend/database/cle-*.txt
+# Installateur Windows fabriqué.
+installateur/sortie/

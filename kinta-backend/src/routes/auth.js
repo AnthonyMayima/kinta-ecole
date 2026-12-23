@@ -12,14 +12,23 @@ const { generateToken, authMiddleware, MDP_CONNUS, mdpFacultatif, sansChangement
 
 const today = () => new Date().toISOString().split('T')[0];
 
+/* Kinta installé dans une école (KINTA_UNE_ECOLE=true) : on y crée une seule école, et seulement
+   depuis l'ordinateur où il est installé, pas depuis un téléphone du Wi-Fi. */
+const surCetOrdinateur = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+const premiereEcole = req => process.env.KINTA_UNE_ECOLE === 'true' && surCetOrdinateur(req) && !get('SELECT id FROM boutiques LIMIT 1');
+const creationOuverte = req => process.env.ALLOW_BOUTIQUE_REGISTRATION === 'true' && (process.env.KINTA_UNE_ECOLE !== 'true' || premiereEcole(req));
+const nombre = (cle, defaut) => Number(process.env[cle]) > 0 ? Number(process.env[cle]) : defaut;
+
 router.get('/config', (req,res) => res.json({
-  registration_enabled: process.env.ALLOW_BOUTIQUE_REGISTRATION === 'true',
+  registration_enabled: creationOuverte(req),
+  premiere_ecole: premiereEcole(req),
+  comptes_essai: process.env.NODE_ENV !== 'production',
   test_clock_enabled: process.env.ALLOW_TEST_CLOCK === 'true'
 }));
 
 // POST /api/auth/register — Créer nouvelle boutique
 router.post('/register', async (req, res) => {
-  if(process.env.ALLOW_BOUTIQUE_REGISTRATION !== 'true')
+  if(!creationOuverte(req))
     return res.status(403).json({error:'La création d\'école est désactivée sur ce serveur'});
   const { boutique_nom, boutique_adresse, boutique_ville, admin_login, admin_password, admin_nom } = req.body;
   if (!boutique_nom || !admin_login || !admin_password)
@@ -29,7 +38,7 @@ router.post('/register', async (req, res) => {
   try {
     const boutiqueId = uuidv4(), adminId = uuidv4();
     const hash = await bcrypt.hash(admin_password, 12);
-    const start=new Date(),end=new Date(start);end.setDate(end.getDate()+90);
+    const start=new Date(),end=new Date(start);end.setDate(end.getDate()+nombre('KINTA_ESSAI_JOURS',90));
     const emptyState={
       settings:{nom:boutique_nom,adresse:boutique_adresse||'',ville:boutique_ville||'',tel:'',email:'',rccm:'',niu:'',devise:'XAF',tva:18,mentions:''},
       clients:[],produits:[],fournisseurs:[],factures:[],mouvements:[],depenses:[],employes:[],
@@ -44,7 +53,7 @@ router.post('/register', async (req, res) => {
       run('INSERT INTO utilisateurs (id,boutique_id,login,password_hash,role,nom) VALUES (?,?,?,?,"admin",?)',
           [adminId, boutiqueId, admin_login, hash, admin_nom||admin_login]);
       run('INSERT INTO abonnements (boutique_id,formule,statut,debut,fin,prix_mensuel,limite_utilisateurs) VALUES (?,?,?,?,?,?,?)',
-          [boutiqueId,'test','actif',start.toISOString(),end.toISOString(),0,15]);
+          [boutiqueId,'test','actif',start.toISOString(),end.toISOString(),0,nombre('KINTA_LIMITE_UTILISATEURS',15)]);
       run('INSERT INTO app_state (boutique_id,data) VALUES (?,?)',[boutiqueId,JSON.stringify(emptyState)]);
     });
     const token = generateToken({ userId: adminId, boutiqueId, role: 'admin' });

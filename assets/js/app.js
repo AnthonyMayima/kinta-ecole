@@ -198,7 +198,13 @@ async function registerBoutique(){
 const isLocalHost = () => ['localhost','127.0.0.1'].includes(location.hostname);
 async function configureAuthScreen(){
   const hint=g('development-login-hint');if(hint)hint.hidden=!isLocalHost();
-  try{const config=await apiCall('GET','/auth/config');TEST_CLOCK_ENABLED=!!config.test_clock_enabled;if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';}catch(_){}
+  try{
+    const config=await apiCall('GET','/auth/config');TEST_CLOCK_ENABLED=!!config.test_clock_enabled;
+    if(hint&&!config.comptes_essai)hint.hidden=true;
+    if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';
+    // Kinta vient d'être installé : la première chose à faire est de créer l'école.
+    if(config.premiere_ecole)openM('m-register-shop');
+  }catch(_){}
 }
 function showWelcome(shopName){sg('welcome-shop-name',shopName||'votre école');g('welcome-shop')?.classList.add('open');}
 function closeWelcome(){g('welcome-shop')?.classList.remove('open');}

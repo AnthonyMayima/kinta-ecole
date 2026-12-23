@@ -71,7 +71,28 @@ Organisation du code :
 | `kinta-backend/src/routes/parents.js` | Serveur de l'application des familles |
 | `assets/js/ecole-demo.js` | Données de démonstration |
 
-## Démarrage
+## Installer dans une école (Windows)
+
+`Installer-Kinta-Ecole-<version>.exe` contient tout, Node.js compris : internet n'est pas nécessaire.
+Il faut Windows 10 ou 11 en 64 bits.
+
+1. Double-cliquez sur le fichier, acceptez la demande de Windows, puis « Installer ».
+2. Kinta s'ouvre et demande de créer l'école : nom, identifiant et mot de passe de la direction.
+   Cette création n'est possible qu'une fois, et seulement sur cet ordinateur.
+3. Ensuite, l'icône **Kinta École** du bureau suffit. Kinta démarre aussi avec Windows.
+
+Les téléphones du Wi-Fi ouvrent `http://adresse-de-l-ordinateur:3210`. L'école a 365 jours d'essai et
+60 utilisateurs (réglés dans `installateur/lanceur.js`).
+
+- **Données** : `C:\ProgramData\Kinta Ecole`. Une mise à jour ou une désinstallation ne les efface pas.
+- **Mise à jour** : lancez le nouveau fichier par-dessus ; la base est copiée avant.
+- **Restaurer** : menu Démarrer → Kinta École → « Remettre une sauvegarde ».
+- **Problème au démarrage** : envoyez `C:\ProgramData\Kinta Ecole\journal.txt`.
+
+Pour fabriquer le fichier : `bash installateur/construire.sh` (Linux ou WSL). Il n'est pas signé :
+Windows affiche « éditeur inconnu ».
+
+## Démarrage pour le développement
 
 Il faut [Node.js](https://nodejs.org) 18 ou plus récent.
 
