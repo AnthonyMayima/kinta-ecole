@@ -20,10 +20,10 @@ router.get('/config', (req,res) => res.json({
 // POST /api/auth/register — Créer nouvelle boutique
 router.post('/register', async (req, res) => {
   if(process.env.ALLOW_BOUTIQUE_REGISTRATION !== 'true')
-    return res.status(403).json({error:'Création de boutique désactivée sur ce serveur'});
+    return res.status(403).json({error:'La création d\'école est désactivée sur ce serveur'});
   const { boutique_nom, boutique_adresse, boutique_ville, admin_login, admin_password, admin_nom } = req.body;
   if (!boutique_nom || !admin_login || !admin_password)
-    return res.status(400).json({ error: 'Nom boutique, identifiant et mot de passe requis' });
+    return res.status(400).json({ error: 'Nom de l\'école, identifiant et mot de passe requis' });
   if (admin_password.length < 8 || MDP_CONNUS.includes(String(admin_password).toLowerCase()))
     return res.status(400).json({ error: 'Choisissez un mot de passe personnel d\'au moins 8 caractères' });
   try {
@@ -50,7 +50,7 @@ router.post('/register', async (req, res) => {
     const token = generateToken({ userId: adminId, boutiqueId, role: 'admin' });
     res.json({ success: true, token, user: { id: adminId, login: admin_login, role: 'admin', nom: admin_nom||admin_login, boutiqueId, boutiqueNom: boutique_nom } });
   } catch(e) {
-    if (e.message?.includes('UNIQUE')) return res.status(409).json({ error: 'Identifiant déjà utilisé dans cette boutique' });
+    if (e.message?.includes('UNIQUE')) return res.status(409).json({ error: 'Identifiant déjà utilisé dans cette école' });
     console.error(e); res.status(500).json({ error: 'Erreur serveur: ' + e.message });
   }
 });
@@ -70,7 +70,7 @@ router.post('/login', async (req, res) => {
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
     const subscription=get('SELECT * FROM abonnements WHERE boutique_id=?',[user.boutique_id]);
-    if(subscription?.statut==='suspendu')return res.status(403).json({error:'Commerce suspendu. Contactez Kinta.'});
+    if(subscription?.statut==='suspendu')return res.status(403).json({error:'École suspendue. Contactez Kinta.'});
     if(subscription&&new Date(subscription.fin)<new Date())return res.status(402).json({error:'Abonnement expiré. Renouvelez votre formule Kinta.'});
     if (!user.mdp_provisoire && MDP_CONNUS.includes(password)) { run('UPDATE utilisateurs SET mdp_provisoire=1 WHERE id=?', [user.id]); user.mdp_provisoire = 1; }
     const token = generateToken({ userId: user.id, boutiqueId: user.boutique_id, role: user.role });
@@ -99,10 +99,6 @@ router.post('/change-password', authMiddleware, async (req, res) => {
   res.json({ success: true, message: 'Mot de passe changé avec succès' });
 });
 
-// GET /api/auth/boutiques — liste pour choix à la connexion
-router.get('/boutiques', (req, res) => {
-  const boutiques = all('SELECT id, nom, ville FROM boutiques ORDER BY nom');
-  res.json({ boutiques });
-});
+// La liste des écoles clientes n'est pas publique : aucune route ne la donne sans connexion.
 
 module.exports = router;

@@ -186,13 +186,13 @@ function afficherApp(){
 function doLogout(){confirmDo('Se déconnecter ? Les données sont enregistrées sur le serveur avant la déconnexion.',async()=>{if(!await persistServer())return;API_TOKEN='';sessionStorage.removeItem(TOKEN_KEY);CU=null;location.reload();},{irreversible:false,label:'Se déconnecter'});}
 async function registerBoutique(){
   const boutique_nom=gv('reg-shop-name').trim(),admin_login=gv('reg-admin-login').trim(),admin_password=gv('reg-admin-password'),button=g('reg-submit');
-  if(!boutique_nom||!admin_login||admin_password.length<8){toast('Nom, identifiant et mot de passe de 8 caractères minimum requis','red');return;}
+  if(!boutique_nom||!admin_login||admin_password.length<8){toast('Nom de l\'école, identifiant et mot de passe de 8 caractères minimum requis','red');return;}
   if(button)button.disabled=true;
   try{
     const result=await apiCall('POST','/auth/register',{boutique_nom,boutique_adresse:gv('reg-shop-address').trim(),boutique_ville:gv('reg-shop-city').trim(),admin_login,admin_password,admin_nom:gv('reg-admin-name').trim()});
     API_TOKEN=result.token;sessionStorage.setItem(TOKEN_KEY,API_TOKEN);const user=result.user;
     CU={id:user.id,username:user.login,role:user.role,label:user.nom||user.login,initials:(user.nom||user.login||'U')[0].toUpperCase()};
-    closeM('m-register-shop');afficherApp();resetSessionTimer();await initApp();showWelcome(boutique_nom);toast('Boutique créée avec succès','green');
+    closeM('m-register-shop');afficherApp();resetSessionTimer();await initApp();showWelcome(boutique_nom);toast('École créée avec succès','green');
   }catch(e){toast(e.message,'red');}finally{if(button)button.disabled=false;}
 }
 const isLocalHost = () => ['localhost','127.0.0.1'].includes(location.hostname);
@@ -200,7 +200,7 @@ async function configureAuthScreen(){
   const hint=g('development-login-hint');if(hint)hint.hidden=!isLocalHost();
   try{const config=await apiCall('GET','/auth/config');TEST_CLOCK_ENABLED=!!config.test_clock_enabled;if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';}catch(_){}
 }
-function showWelcome(shopName){sg('welcome-shop-name',shopName||'votre boutique');g('welcome-shop')?.classList.add('open');}
+function showWelcome(shopName){sg('welcome-shop-name',shopName||'votre école');g('welcome-shop')?.classList.add('open');}
 function closeWelcome(){g('welcome-shop')?.classList.remove('open');}
 function openHelpCenter(){openM('m-help');}
 function welcomeGo(page){

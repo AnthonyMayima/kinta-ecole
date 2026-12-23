@@ -19,22 +19,22 @@
 
   /* ── NIVEAUX DU SYSTÈME CONGOLAIS ── */
   const NIVEAUX = [
-    { code: 'PS', nom: 'Petite section', cycle: 'Maternelle' },
-    { code: 'MS', nom: 'Moyenne section', cycle: 'Maternelle' },
-    { code: 'GS', nom: 'Grande section', cycle: 'Maternelle' },
-    { code: 'CP1', nom: 'CP1', cycle: 'Primaire' },
-    { code: 'CP2', nom: 'CP2', cycle: 'Primaire' },
-    { code: 'CE1', nom: 'CE1', cycle: 'Primaire' },
-    { code: 'CE2', nom: 'CE2', cycle: 'Primaire' },
-    { code: 'CM1', nom: 'CM1', cycle: 'Primaire' },
-    { code: 'CM2', nom: 'CM2', cycle: 'Primaire', examen: 'CEPE' },
-    { code: '6e', nom: '6e', cycle: 'Collège' },
-    { code: '5e', nom: '5e', cycle: 'Collège' },
-    { code: '4e', nom: '4e', cycle: 'Collège' },
-    { code: '3e', nom: '3e', cycle: 'Collège', examen: 'BEPC' },
-    { code: '2nde', nom: '2nde', cycle: 'Lycée', series: ['A', 'C'] },
-    { code: '1re', nom: '1re', cycle: 'Lycée', series: ['A', 'C', 'D'] },
-    { code: 'Tle', nom: 'Terminale', cycle: 'Lycée', series: ['A', 'C', 'D'], examen: 'BAC' }
+    { code: 'PS', nom: 'Petite section', cycle: 'Maternelle', age: 3 },
+    { code: 'MS', nom: 'Moyenne section', cycle: 'Maternelle', age: 4 },
+    { code: 'GS', nom: 'Grande section', cycle: 'Maternelle', age: 5 },
+    { code: 'CP1', nom: 'CP1', cycle: 'Primaire', age: 6 },
+    { code: 'CP2', nom: 'CP2', cycle: 'Primaire', age: 7 },
+    { code: 'CE1', nom: 'CE1', cycle: 'Primaire', age: 8 },
+    { code: 'CE2', nom: 'CE2', cycle: 'Primaire', age: 9 },
+    { code: 'CM1', nom: 'CM1', cycle: 'Primaire', age: 10 },
+    { code: 'CM2', nom: 'CM2', cycle: 'Primaire', age: 11, examen: 'CEPE' },
+    { code: '6e', nom: '6e', cycle: 'Collège', age: 12 },
+    { code: '5e', nom: '5e', cycle: 'Collège', age: 13 },
+    { code: '4e', nom: '4e', cycle: 'Collège', age: 14 },
+    { code: '3e', nom: '3e', cycle: 'Collège', age: 15, examen: 'BEPC' },
+    { code: '2nde', nom: '2nde', cycle: 'Lycée', age: 16, series: ['A', 'C'] },
+    { code: '1re', nom: '1re', cycle: 'Lycée', age: 17, series: ['A', 'C', 'D'] },
+    { code: 'Tle', nom: 'Terminale', cycle: 'Lycée', age: 18, series: ['A', 'C', 'D'], examen: 'BAC' }
   ];
   const CYCLES = ['Maternelle', 'Primaire', 'Collège', 'Lycée'];
   const niveau = code => NIVEAUX.find(n => n.code === code) || null;
@@ -532,7 +532,7 @@
       if (Math.abs(somme - num(p.montant)) > 0.5) return 'Paiement ' + (p.num || '') + ' : la répartition ne correspond pas au montant';
       if (p.annule) continue;
       for (const a of p.affectations || []){
-        if (!charges.has(a.chargeId) || num(a.montant) <= 0) return 'Paiement ' + (p.num || '') + ' : frais inconnus';
+        if (!charges.has(a.chargeId) || num(a.montant) <= 0) return 'Le reçu ' + (p.num || '') + ' porte sur des frais qui n\'existent plus : un élève ou des frais déjà payés ne peuvent pas être supprimés';
         affecte.set(a.chargeId, (affecte.get(a.chargeId) || 0) + num(a.montant));
       }
     }
@@ -548,7 +548,7 @@
       }
     }
     const capacites = new Map((state.classes || []).map(c => [c.id, c]));
-    for (const e of state.eleves || []){ if (e.classeId && !capacites.has(e.classeId)) return 'Classe inconnue pour ' + (e.nom || '') + ' ' + (e.prenom || ''); }
+    for (const e of state.eleves || []){ if (e.classeId && !capacites.has(e.classeId)) return ((e.nom || '') + ' ' + (e.prenom || '')).trim() + ' est inscrit(e) dans une classe qui n\'existe plus : une classe qui a des élèves ne peut pas être supprimée'; }
     return null;
   }
 

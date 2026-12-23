@@ -19,6 +19,14 @@ const doitDemander = () => !isDir() && EC.inscriptionTardive(db, today());
 const badgeStatut = s => s === EC.ATTENTE ? 'b-amber' : ['Exclu', EC.REFUSE].includes(s) ? 'b-red' : s === 'Inscrit' ? 'b-green' : 'b-gray';
 const canEditFiche = () => roleIs('admin', 'secretaire', 'censeur');
 const n0 = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+// Le franc CFA n'a pas de centimes : un montant avec des décimales est refusé, jamais arrondi en silence.
+const aDesCentimes = v => { const n = Number(v); return Number.isFinite(n) && Math.round(n) !== n; };
+const MSG_CENTIMES = 'Le franc CFA n\'a pas de centimes : saisissez un montant entier';
+// Comparer deux noms sans tenir compte des majuscules, des accents ni des espaces.
+const cleNom = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g, ' ').trim();
+// Prénom écrit tout en minuscules ou tout en majuscules : une majuscule au début de chaque mot.
+const formerPrenom = p => p !== p.toLocaleLowerCase('fr') && p !== p.toLocaleUpperCase('fr') ? p : p.toLocaleLowerCase('fr').replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('fr'));
+const LONGUEUR_NOM = 60;
 const nid = prefix => prefix + Date.now().toString(36).toUpperCase() + uid();
 
 function ensureEcole(){
@@ -243,16 +251,22 @@ function lireParents(){
   return [...g('ins-parents').querySelectorAll('tr')].map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(el => o[el.dataset.f] = el.value.trim()); return o; }).filter(p => p.nom || p.tel);
 }
 async function saveInscription(){
-  const nom = gv('ins-nom').trim().toLocaleUpperCase('fr'), prenom = gv('ins-prenom').trim();
+  const nom = gv('ins-nom').trim().replace(/\s+/g, ' ').toLocaleUpperCase('fr'), prenom = formerPrenom(gv('ins-prenom').trim().replace(/\s+/g, ' '));
   if (!nom || !prenom){ toast('Nom et prénom requis', 'red'); return; }
+  if (nom.length > LONGUEUR_NOM || prenom.length > LONGUEUR_NOM){ toast('Le nom et le prénom ne doivent pas dépasser ' + LONGUEUR_NOM + ' caractères chacun', 'red'); g(nom.length > LONGUEUR_NOM ? 'ins-nom' : 'ins-prenom').focus(); return; }
   if (!gv('ins-sexe')){ toast('Indiquez s\'il s\'agit d\'une fille ou d\'un garçon', 'red'); g('ins-sexe').focus(); return; }
   const naissance = gv('ins-naissance');
-  if (naissance && (naissance > today() || naissance < String(new Date().getFullYear() - 30))){ toast('Vérifiez la date de naissance', 'red'); g('ins-naissance').focus(); return; }
+  if (naissance && (naissance > today() || naissance < String(Number(today().slice(0, 4)) - 30))){ toast('Vérifiez la date de naissance', 'red'); g('ins-naissance').focus(); return; }
+  // Classes d'examen (CM2, 3e, Terminale) : la date de naissance figure sur le dossier de l'examen d'État.
+  const classeVisee = insEdit ? classeById(eleveById(insEdit)?.classeId) : classeById(gv('ins-classe'));
+  const examen = EC.niveau(classeVisee?.niveau)?.examen && (typeof examenDe === 'function' ? examenDe(classeVisee) : EC.niveau(classeVisee.niveau).examen);
+  if (examen && !naissance){ toast('La date de naissance est obligatoire en ' + classeVisee.nom + ' : elle figure sur le dossier du ' + examen, 'red'); g('ins-naissance').focus(); return; }
   const parents = lireParents();
   if (parents.some(p => !p.lien)){ toast('Indiquez le lien de chaque parent ou tuteur avec l\'élève', 'red'); return; }
   const identite = { nom, prenom, sexe: gv('ins-sexe'), dateNaissance: gv('ins-naissance'), lieuNaissance: gv('ins-lieu').trim(), quartier: gv('ins-quartier').trim(), ancienneEcole: gv('ins-ancienne').trim(), parents };
   if (insEdit){
-    const id = insEdit;
+    const id = insEdit, age = naissance !== (eleveById(id)?.dateNaissance || '') ? ageInhabituel(naissance, classeVisee) : '';
+    if (age && !confirm(`${prenom} ${nom} ${age}. Vérifiez la date de naissance. Enregistrer quand même ?`)) return;
     const ok = await commitEcole(() => { const e = eleveById(id); Object.assign(e, identite); }, 'Fiche enregistrée');
     if (!ok) return;
     await enregistrerPhoto(id);
@@ -261,18 +275,25 @@ async function saveInscription(){
   }
   const classe = classeById(gv('ins-classe')); if (!classe){ toast('Choisissez la classe', 'red'); return; }
   const tardive = doitDemander(); if (tardive) g('ins-paye').value = '';
+  const verse = n0(gv('ins-paye'));
+  if (verse < 0){ toast('Le montant versé ne peut pas être négatif', 'red'); g('ins-paye').focus(); return; }
+  if (aDesCentimes(verse)){ toast(MSG_CENTIMES, 'red'); g('ins-paye').focus(); return; }
   if (!gv('ins-depuis')){ toast('Choisissez le mois à partir duquel l\'écolage est dû', 'red'); g('ins-depuis').focus(); return; }
   if (Math.round(n0(gv('ins-paye'))) > 0 && refObligatoire(gv('ins-mode')) && !gv('ins-ref').trim()){ toast('Référence obligatoire pour un paiement ' + gv('ins-mode'), 'red'); g('ins-ref').focus(); return; }
   if (!parents.length && !confirm('Aucun parent ni téléphone renseigné. Continuer quand même ?')) return;
-  const doublon = (db.eleves || []).find(e => e.nom === nom && e.prenom.toLocaleLowerCase('fr') === prenom.toLocaleLowerCase('fr') && (e.statut || 'Inscrit') === 'Inscrit');
-  if (doublon && !confirm(`${nom} ${prenom} est déjà inscrit(e) en ${nomClasse(doublon.classeId)}. Inscrire quand même ?`)) return;
+  // Doublon : même nom et prénom, quelles que soient les majuscules et les accents (ou nom et prénom inversés).
+  const kn = cleNom(nom), kp = cleNom(prenom);
+  const doublon = (db.eleves || []).find(e => (e.statut || 'Inscrit') === 'Inscrit' && ((cleNom(e.nom) === kn && cleNom(e.prenom) === kp) || (cleNom(e.nom) === kp && cleNom(e.prenom) === kn)));
+  if (doublon && !confirm(`${nomEleve(doublon)} est déjà inscrit(e) en ${nomClasse(doublon.classeId)}. Inscrire quand même ${nom} ${prenom} ?`)) return;
+  const age = ageInhabituel(naissance, classe);
+  if (age && !confirm(`${prenom} ${nom} ${age}. Vérifiez la date de naissance et la classe. Inscrire quand même ?`)) return;
   const date = today(), eleve = { id: nid('EL'), matricule: prochainMatricule(), ...identite, classeId: classe.id, anneeId: annee().id, statut: 'Inscrit', nouveau: gv('ins-nouveau') === '1', dateInscription: date, reductions: reductionsFormulaire(), abonnements: [] };
   if (tardive) return envoyerDemandeInscription(eleve, classe);
   const charges = chargesFormulaire(eleve, date);
   document.querySelectorAll('#ins-services input[data-frais]:checked').forEach(cb => { const f = db.fraisAnnexes.find(x => x.id === cb.dataset.frais); if (f?.periodicite === 'mensuel') eleve.abonnements.push({ fraisId: f.id, depuis: gv('ins-depuis') }); });
   const montant = Math.round(n0(gv('ins-paye')));
   const total = charges.reduce((s, c) => s + c.montant, 0);
-  if (montant < 0 || montant > total){ toast('Le montant versé dépasse le total de l\'année (' + money(total) + ')', 'red'); return; }
+  if (montant > total){ toast('Le montant versé dépasse le total de l\'année (' + money(total) + ')', 'red'); return; }
   let paiement = null;
   const ok = await commitEcole(() => {
     db.eleves.push(eleve); db.charges.push(...charges);
@@ -287,6 +308,12 @@ async function saveInscription(){
   closeM('m-inscription');
   if (paiement) imprimerRecu(paiement.id);
   openFiche(eleve.id);
+}
+// L'âge de l'élève (atteint dans l'année de la rentrée) est loin de l'âge habituel du niveau.
+function ageInhabituel(naissance, classe){
+  const n = EC.niveau(classe?.niveau); if (!naissance || !n?.age) return '';
+  const an = Number(String(annee().debut || today()).slice(0, 4)), age = an - Number(naissance.slice(0, 4));
+  return age < n.age - 2 || age > n.age + 6 ? `aura ${age} an${age > 1 ? 's' : ''} en ${an}, alors qu'en ${n.nom} les élèves ont habituellement ${n.age} ans` : '';
 }
 async function envoyerDemandeInscription(eleve, classe){
   Object.assign(eleve, { statut: EC.ATTENTE, demande: { nouveau: eleve.nouveau, depuisMois: gv('ins-depuis'), fraisIds: [...document.querySelectorAll('#ins-services input[data-frais]:checked')].map(c => c.dataset.frais), le: today(), par: CU?.label || '', parId: CU?.id } });
@@ -367,7 +394,9 @@ async function openFiche(id){
   if (photo && ficheId === id && g('fe-photo')) g('fe-photo').innerHTML = `<img src="${esc(photo)}" alt="">`;
 }
 function supprimerEleve(id){
-  const e = eleveById(id);
+  const e = eleveById(id); if (!e) return;
+  const recus = (db.paiements || []).filter(p => p.eleveId === id);
+  if (recus.length){ toast(`${nomEleve(e)} a ${recus.length} reçu${recus.length > 1 ? 's' : ''} à son nom (${recus.slice(0, 3).map(p => p.num).join(', ')}${recus.length > 3 ? '…' : ''}) : sa fiche ne peut pas être supprimée. S'il a quitté l'école, changez son statut (Abandon, Transféré ou Sorti).`, 'red'); return; }
   confirmDo(`Supprimer définitivement ${nomEleve(e)} et ses frais ? (Possible seulement s'il n'a jamais payé.)`, async () => {
     const ok = await commitEcole(() => { db.eleves = db.eleves.filter(x => x.id !== id); db.charges = db.charges.filter(c => c.eleveId !== id); }, 'Élève supprimé');
     if (ok){ closeM('m-eleve'); try { await apiCall('DELETE', '/ecole/photos/' + encodeURIComponent(id)); } catch (_) {} }
@@ -428,30 +457,35 @@ async function redemanderInscription(id){
 }
 function openReduction(id){
   const e = eleveById(id), r = (e.reductions || [])[0] || {};
-  ecModal('Réduction — ' + nomEleve(e), `<div class="frow ec-frow"><div class="fg"><label class="fl">Type</label><select class="fs" id="rd-type"><option value="">Aucune réduction</option>${EC.TYPES_REDUCTION.map(t => `<option${r.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select></div><div class="fg"><label class="fl">Valeur</label><div class="sec-inline"><input class="fi" type="number" min="0" id="rd-val" value="${esc(r.valeur ?? '')}"/><select class="fs" id="rd-mode" style="max-width:90px"><option value="pct"${r.mode !== 'montant' ? ' selected' : ''}>%</option><option value="montant"${r.mode === 'montant' ? ' selected' : ''}>FCFA</option></select></div></div><div class="fg"><label class="fl">Sur</label><select class="fs" id="rd-sur"><option value="ecolage"${r.sur !== 'tout' ? ' selected' : ''}>L'écolage</option><option value="tout"${r.sur === 'tout' ? ' selected' : ''}>Tous les frais</option></select></div></div><label class="sec-check"><input type="checkbox" id="rd-recalc" checked/> Appliquer aux frais à venir non payés</label>`, async () => {
-    const type = gv('rd-type'), val = n0(gv('rd-val'));
-    const ok = await commitEcole(() => { e.reductions = type && val > 0 ? [{ type, mode: gv('rd-mode'), valeur: val, sur: gv('rd-sur') }] : []; if (g('rd-recalc').checked) recalculer(e); }, 'Réduction enregistrée');
-    if (ok){ closeM('m-ec'); openFiche(id); }
+  ecModal('Réduction — ' + nomEleve(e), `<div class="frow ec-frow"><div class="fg"><label class="fl">Type</label><select class="fs" id="rd-type"><option value="">Aucune réduction</option>${EC.TYPES_REDUCTION.map(t => `<option${r.type === t ? ' selected' : ''}>${t}</option>`).join('')}</select></div><div class="fg"><label class="fl">Valeur</label><div class="sec-inline"><input class="fi" type="number" min="0" id="rd-val" value="${esc(r.valeur ?? '')}"/><select class="fs" id="rd-mode" style="max-width:90px"><option value="pct"${r.mode !== 'montant' ? ' selected' : ''}>%</option><option value="montant"${r.mode === 'montant' ? ' selected' : ''}>FCFA</option></select></div></div><div class="fg"><label class="fl">Sur</label><select class="fs" id="rd-sur"><option value="ecolage"${r.sur !== 'tout' ? ' selected' : ''}>L'écolage</option><option value="tout"${r.sur === 'tout' ? ' selected' : ''}>Tous les frais</option></select></div></div><label class="sec-check"><input type="checkbox" id="rd-recalc" checked/> Appliquer aux frais à venir, même s'ils sont déjà payés en partie</label><div class="sec-sub">Les frais dont la date limite est passée gardent leur montant.</div>`, async () => {
+    const type = gv('rd-type'), val = n0(gv('rd-val')); let r = null;
+    const ok = await commitEcole(() => { e.reductions = type && val > 0 ? [{ type, mode: gv('rd-mode'), valeur: val, sur: gv('rd-sur') }] : []; r = g('rd-recalc').checked ? recalculer(e) : null; });
+    if (ok){ toast('Réduction enregistrée' + bilanRecalcul(r), r?.inchanges.length ? 'amber' : 'green'); closeM('m-ec'); openFiche(id); }
   });
 }
-// Recalcule les frais non encore payés et non échus selon le tarif et les réductions actuels.
+/* Recalcule les frais non échus selon le tarif et les réductions actuels. Un frais déjà payé en partie
+   peut baisser (réduction accordée en cours de mois), jamais sous ce qui est déjà payé ni à la hausse. */
 function recalculer(e){
   const classe = classeById(e.classeId), paye = EC.payeParCharge(db.paiements), frais = EC.fraisNiveau(db.bareme, classe?.niveau);
-  let n = 0;
+  let n = 0; const inchanges = [];
   db.charges.forEach((c, i) => {
-    if (c.eleveId !== e.id || c.annulee || c.echeance <= today() || (paye.get(c.id) || 0) > 0) return;
+    if (c.eleveId !== e.id || c.annulee || c.echeance <= today()) return;
     let brut = c.montantBrut;
     if (c.categorie === 'ecolage') brut = frais.ecolage;
     else if (c.fraisId){ const f = db.fraisAnnexes.find(x => x.id === c.fraisId); if (f && f.periodicite === 'mensuel') brut = f.montant; }
     const maj = EC.nouvelleCharge({ ...c, montantBrut: brut, reductions: e.reductions || [] });
-    if (maj.montant !== c.montant || maj.remise !== c.remise){ db.charges[i] = maj; n++; }
+    if (maj.montant === c.montant && maj.remise === c.remise) return;
+    const dejaPaye = paye.get(c.id) || 0;
+    if (dejaPaye > 0 && (maj.montant > c.montant || maj.montant < dejaPaye)){ inchanges.push(c.libelle); return; }
+    db.charges[i] = maj; n++;
   });
-  return n;
+  return { n, inchanges };
 }
+const bilanRecalcul = r => !r ? '' : ` · ${r.n} frais à venir recalculé${r.n > 1 ? 's' : ''}` + (r.inchanges.length ? ` · inchangé${r.inchanges.length > 1 ? 's' : ''} car déjà payé${r.inchanges.length > 1 ? 's' : ''} : ${r.inchanges.slice(0, 3).join(', ')}${r.inchanges.length > 3 ? '…' : ''}` : '');
 async function recalculerFrais(id){
-  const e = eleveById(id); let n = 0;
-  const ok = await commitEcole(() => { n = recalculer(e); });
-  if (ok){ toast(n ? n + ' frais à venir recalculés' : 'Aucun frais à recalculer', n ? 'green' : 'amber'); openFiche(id); }
+  const e = eleveById(id); let r = null;
+  const ok = await commitEcole(() => { r = recalculer(e); });
+  if (ok){ toast(r.n || r.inchanges.length ? 'Recalcul terminé' + bilanRecalcul(r) : 'Aucun frais à recalculer', r.n && !r.inchanges.length ? 'green' : 'amber'); openFiche(id); }
 }
 async function toggleDerogation(id){
   const e = eleveById(id);
@@ -546,6 +580,7 @@ function updateEncaissement(){
 }
 async function saveEncaissement(){
   const e = encEleveId ? eleveById(encEleveId) : null; if (!e){ toast('Choisissez l\'élève', 'red'); return; }
+  if (aDesCentimes(gv('enc-montant'))){ toast(MSG_CENTIMES, 'red'); g('enc-montant').focus(); return; }
   const { montant, affectations, nonAffecte } = repartitionEncaissement();
   if (montant <= 0){ toast('Indiquez le montant reçu', 'red'); return; }
   if (nonAffecte > 0){ toast('Le montant dépasse ce que l\'élève doit sur l\'année de ' + money(nonAffecte), 'red'); return; }
@@ -616,8 +651,15 @@ function renderTarifs(){
 }
 function majTotalBareme(input){ const tr = input.closest('tr'), mois = EC.moisDeLAnnee(annee()).length; tr.querySelector('[data-f=total]').textContent = money(n0(tr.querySelector('[data-f=inscription]').value) + n0(tr.querySelector('[data-f=ecolage]').value) * mois); }
 async function saveBareme(){
-  const bareme = {};
-  g('t-bareme').querySelectorAll('tr[data-niveau]').forEach(tr => { bareme[tr.dataset.niveau] = Object.fromEntries(['inscription', 'reinscription', 'ecolage'].map(k => [k, Math.max(0, Math.round(n0(tr.querySelector(`[data-f=${k}]`).value)))])); });
+  const bareme = {}, LIB = { inscription: 'l\'inscription', reinscription: 'la réinscription', ecolage: 'l\'écolage' };
+  let erreur = '';
+  g('t-bareme').querySelectorAll('tr[data-niveau]').forEach(tr => { const nv = EC.niveau(tr.dataset.niveau)?.nom || tr.dataset.niveau; bareme[tr.dataset.niveau] = Object.fromEntries(['inscription', 'reinscription', 'ecolage'].map(k => {
+    const v = n0(tr.querySelector(`[data-f=${k}]`).value);
+    if (!erreur && v < 0) erreur = 'Montant négatif pour ' + LIB[k] + ' en ' + nv + ' : un tarif ne peut pas être négatif';
+    else if (!erreur && aDesCentimes(v)) erreur = MSG_CENTIMES + ' (' + LIB[k] + ' en ' + nv + ')';
+    return [k, Math.round(v)];
+  })); });
+  if (erreur){ toast(erreur, 'red'); return; }
   await commitEcole(() => { db.bareme = bareme; db.reglagesEcole.tarifsVerifies = true; }, 'Barème enregistré');
   renderSetupGuide();
 }
@@ -629,6 +671,7 @@ function openFraisAnnexe(i = -1){
     <div class="fg"><label class="fl">Montant (FCFA) *</label><input class="fi" type="number" min="0" id="fa-montant" value="${esc(f.montant)}"/></div></div>
     <label class="sec-check"><input type="checkbox" id="fa-actif"${f.actif !== false ? ' checked' : ''}/> Proposé à l'inscription et dans les fiches</label>`, async () => {
     const nom = gv('fa-nom').trim(), montant = Math.round(n0(gv('fa-montant'))); if (!nom || montant <= 0){ toast('Nom et montant requis', 'red'); return; }
+    if (aDesCentimes(gv('fa-montant'))){ toast(MSG_CENTIMES, 'red'); return; }
     const data = { ...f, id: f.id || nid('FA'), nom, categorie: gv('fa-cat'), periodicite: gv('fa-per'), montant, actif: g('fa-actif').checked };
     const ok = await commitEcole(() => { if (i >= 0) db.fraisAnnexes[i] = data; else db.fraisAnnexes.push(data); }, 'Frais enregistré');
     if (ok) closeM('m-ec');
@@ -669,7 +712,7 @@ function renderClasses(){
     const pct = c.capacite ? Math.min(100, Math.round(eleves.length / c.capacite * 100)) : 0, color = pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#16a34a';
     const n = EC.niveau(c.niveau);
     return `<tr class="cl-row" onclick="if(!event.target.closest('button'))openClasseVue('${esc(c.id)}')" title="Voir les élèves de ${esc(c.nom)}">
-      <td class="bold"><button type="button" class="cl-nom" onclick="openClasseVue('${esc(c.id)}')">${esc(c.nom)}</button>${n?.examen ? ` <span class="badge b-purple">${esc(typeof examenDe === 'function' ? examenDe(c) : n.examen)}</span>` : ''}</td>
+      <td class="bold"><button type="button" class="cl-nom" onclick="openClasseVue('${esc(c.id)}')">${esc(c.nom)}</button>${n?.examen ? ` <span class="badge b-purple">${esc(typeof examenDe === 'function' ? examenDe(c) : n.examen)}</span>` : ''}${c.site ? `<div class="sec-sub">Site ${esc(c.site)}</div>` : ''}</td>
       <td>${esc(n?.nom || c.niveau)}<div class="sec-sub">${esc(n?.cycle || '')}</div></td>
       <td style="min-width:120px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${color}"></div></div><div class="sec-sub">${eleves.length} / ${c.capacite || '∞'}${pct >= 100 ? ' · complète' : ''}</div></td>
       <td>${f} F · ${eleves.length - f} G</td><td>${esc(c.titulaire || '—')}</td><td>${esc(c.salle || '—')}</td>
@@ -689,6 +732,7 @@ function openClasse(id){
   syncClasseForm(); g('clf-serie').value = c?.serie || g('clf-serie').value;
   g('clf-lettre').value = c ? (c.lettre ?? '') : 'A'; g('clf-capacite').value = c?.capacite || 50; g('clf-titulaire').value = c?.titulaire || ''; g('clf-salle').value = c?.salle || '';
   g('clf-nom').value = c?.nom || ''; g('clf-nom').oninput = () => { nomClasseManuel = true; };
+  g('clf-site').value = c?.site || ''; g('clf-sites').innerHTML = sitesConnus().map(s => `<option value="${esc(s)}"></option>`).join('');
   if (!c) syncClasseForm(true);
   openM('m-classe');
 }
@@ -697,25 +741,39 @@ function syncClasseForm(nomSeulement){
   if (!nomSeulement){ g('clf-serie-wrap').style.display = n?.series ? '' : 'none'; g('clf-serie').innerHTML = (n?.series || []).map(s => `<option>${s}</option>`).join(''); }
   if (!nomClasseManuel && n) g('clf-nom').value = n.code + (n.series ? ' ' + gv('clf-serie') : '') + (gv('clf-lettre').trim() ? ' ' + gv('clf-lettre').trim().toUpperCase() : '');
 }
+// Sites (bâtiments) déjà donnés aux classes, proposés quand on en crée une autre.
+const sitesConnus = () => [...new Set((db.classes || []).map(c => String(c.site || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+// Effectif maximum saisi : vide = 50 ; 0, négatif ou illisible = refusé.
+function lireCapacite(id){
+  const v = String(gv(id)).trim(), n = v === '' ? 50 : Math.round(n0(v));
+  if (!(n >= 1)){ toast('L\'effectif maximum doit être d\'au moins 1 élève', 'red'); g(id)?.focus(); return null; }
+  return n;
+}
 async function saveClasse(){
   const niveau = gv('clf-niveau'), n = EC.niveau(niveau), nom = gv('clf-nom').trim();
   if (!n || !nom){ toast('Niveau et nom requis', 'red'); return; }
   if ((db.classes || []).some(c => c.nom.toLowerCase() === nom.toLowerCase() && c.id !== classeEdit)){ toast('Une classe porte déjà ce nom', 'red'); return; }
-  const data = { id: classeEdit || nid('CL'), niveau, serie: n.series ? gv('clf-serie') : '', lettre: gv('clf-lettre').trim().toUpperCase(), nom, capacite: Math.max(1, Math.round(n0(gv('clf-capacite')))) || 50, titulaire: gv('clf-titulaire').trim(), salle: gv('clf-salle').trim() };
+  const capacite = lireCapacite('clf-capacite'); if (capacite === null) return;
+  const data = { id: classeEdit || nid('CL'), niveau, serie: n.series ? gv('clf-serie') : '', lettre: gv('clf-lettre').trim().toUpperCase(), nom, capacite, titulaire: gv('clf-titulaire').trim(), salle: gv('clf-salle').trim(), site: gv('clf-site').trim().replace(/\s+/g, ' ') };
   const ok = await commitEcole(() => { const i = db.classes.findIndex(c => c.id === classeEdit); if (i >= 0) db.classes[i] = data; else db.classes.push(data); }, 'Classe ' + nom + ' enregistrée');
   if (ok){ closeM('m-classe'); renderSetupGuide(); }
 }
 async function saveClassesLot(){
   const niveaux = [...document.querySelectorAll('#lot-niveaux input:checked')].map(i => i.value);
-  const div = Math.max(1, Math.min(8, Math.round(n0(gv('lot-divisions'))))), cap = Math.max(1, Math.round(n0(gv('lot-capacite')))) || 50;
+  const div = Math.max(1, Math.min(8, Math.round(n0(gv('lot-divisions')))));
   if (!niveaux.length){ toast('Cochez au moins un niveau', 'red'); return; }
+  const cap = lireCapacite('lot-capacite'); if (cap === null) return;
   const nouvelles = [];
   niveaux.forEach(code => { const n = EC.niveau(code); (n.series || ['']).forEach(serie => { for (let i = 0; i < div; i++){ const lettre = div > 1 ? String.fromCharCode(65 + i) : ''; const nom = code + (serie ? ' ' + serie : '') + (lettre ? ' ' + lettre : ''); if (!(db.classes || []).some(c => c.nom === nom) && !nouvelles.some(c => c.nom === nom)) nouvelles.push({ id: nid('CL'), niveau: code, serie, lettre, nom, capacite: cap, titulaire: '', salle: '' }); } }); });
   if (!nouvelles.length){ toast('Ces classes existent déjà', 'amber'); return; }
   const ok = await commitEcole(() => { db.classes.push(...nouvelles); }, nouvelles.length + ' classe(s) créée(s)');
   if (ok){ closeM('m-classes-lot'); renderSetupGuide(); }
 }
-function supprimerClasse(id){ const c = classeById(id); confirmDo('Supprimer la classe ' + c.nom + ' ?', () => commitEcole(() => { db.classes = db.classes.filter(x => x.id !== id); }, 'Classe supprimée')); }
+function supprimerClasse(id){
+  const c = classeById(id); if (!c) return;
+  const eleves = (db.eleves || []).filter(e => e.classeId === id), partis = eleves.filter(e => (e.statut || 'Inscrit') !== 'Inscrit').length;
+  if (eleves.length){ toast(`La classe ${c.nom} a encore ${eleves.length} élève${eleves.length > 1 ? 's' : ''}${partis ? ` (dont ${partis} parti${partis > 1 ? 's' : ''} ou en attente)` : ''} : changez-les de classe avant de la supprimer.`, 'red'); return; }
+  confirmDo('Supprimer la classe ' + c.nom + ' ?', () => commitEcole(() => { db.classes = db.classes.filter(x => x.id !== id); }, 'Classe supprimée')); }
 
 /* ════════════════ CALENDRIER ════════════════ */
 let calTab = 'calendrier';
@@ -782,6 +840,12 @@ async function saveAnnee(){
   const id = gv('an-id').trim(), debut = gv('an-debut'), fin = gv('an-fin');
   if (!/^\d{4}-\d{4}$/.test(id) || !debut || !fin || fin <= debut){ toast('Année (ex. 2026-2027) et dates valides requises', 'red'); return; }
   const trimestres = [...g('an-trimestres').querySelectorAll('tr')].map(tr => ({ id: tr.dataset.id, ...Object.fromEntries([...tr.querySelectorAll('[data-f]')].map(el => [el.dataset.f, el.value])) }));
+  for (let i = 0; i < trimestres.length; i++){
+    const t = trimestres[i], prec = trimestres[i - 1], nomT = t.nom || 'Le trimestre ' + (i + 1);
+    if (!t.debut || !t.fin){ toast(nomT + ' : indiquez la date de début et la date de fin', 'red'); return; }
+    if (t.fin <= t.debut){ toast(nomT + ' : la date de fin (' + fmtDate(t.fin) + ') doit être après la date de début (' + fmtDate(t.debut) + ')', 'red'); return; }
+    if (prec && t.debut <= prec.fin){ toast(nomT + ' commence le ' + fmtDate(t.debut) + ', avant la fin du ' + (prec.nom || 'trimestre précédent') + ' (' + fmtDate(prec.fin) + ') : les trimestres ne doivent pas se chevaucher', 'red'); return; }
+  }
   const changeDates = db.charges.length && (debut !== annee().debut || Number(gv('an-mois')) !== Number(annee().moisEcolage) || Number(gv('an-jour')) !== Number(annee().jourEcheance));
   if (changeDates && !confirm('Les frais déjà créés gardent leurs dates. Les nouveaux réglages s\'appliqueront aux prochaines inscriptions. Continuer ?')) return;
   await commitEcole(() => {

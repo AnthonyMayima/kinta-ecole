@@ -193,8 +193,19 @@
   const JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
   const minutes = h => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
   // Conflits d'emploi du temps : même professeur, même salle ou même classe à la même heure.
-  function conflitsCreneau(liste, c){
-    return liste.filter(x => x.id !== c.id && x.jour === c.jour && minutes(x.debut) < minutes(c.fin) && minutes(c.debut) < minutes(x.fin) && ((c.profId && x.profId === c.profId) || (c.salle && x.salle && x.salle === c.salle) || x.classeId === c.classeId));
+  /* siteDe(classeId) donne le site de la classe : deux salles du même nom sur deux sites
+     différents sont deux salles différentes. Sans site renseigné, le nom suffit. */
+  const autreSite = (siteDe, a, b) => { const sa = siteDe(a), sb = siteDe(b); return !!sa && !!sb && sa !== sb; };
+  function conflitsCreneau(liste, c, siteDe = () => ''){
+    return liste.filter(x => x.id !== c.id && x.jour === c.jour && minutes(x.debut) < minutes(c.fin) && minutes(c.debut) < minutes(x.fin) && ((c.profId && x.profId === c.profId) || (c.salle && x.salle && x.salle === c.salle && !autreSite(siteDe, x.classeId, c.classeId)) || x.classeId === c.classeId));
+  }
+  /* Le même professeur a cours sur un autre site juste avant ou juste après : moins de
+     « marge » minutes pour changer de site. */
+  function enchainementsSites(liste, c, siteDe = () => '', marge = 30){
+    if (!c.profId || !siteDe(c.classeId)) return [];
+    return liste.filter(x => x.id !== c.id && x.profId === c.profId && x.jour === c.jour && autreSite(siteDe, x.classeId, c.classeId))
+      .map(x => ({ cours: x, ecart: minutes(x.fin) <= minutes(c.debut) ? minutes(c.debut) - minutes(x.fin) : minutes(x.debut) - minutes(c.fin), avant: minutes(x.fin) <= minutes(c.debut) }))
+      .filter(e => e.ecart >= 0 && e.ecart < marge);
   }
 
   /* ── PAIE (taux réglables : à faire vérifier par un comptable) ── */
@@ -328,7 +339,7 @@
     TRIMESTRES, MATIERES_DEFAUT, programmeParDefaut, cleProgramme, estMaternelle, matieresClasse, profDe,
     COMPETENCES, moyenneMatiere, competenceMatiere, appreciation, DECISIONS_CONSEIL, decisionProposee, rangs,
     resultatsClasse, resultatsMois, moisComposes, evalsDuMois, estCompo, communicationPour, resultatsAnnuels, avancementSaisie, trimestreDeLaDate,
-    absencesEleve, joursDeClasse, tauxAssiduite, TYPES_INCIDENT, SANCTIONS, JOURS, minutes, conflitsCreneau,
+    absencesEleve, joursDeClasse, tauxAssiduite, TYPES_INCIDENT, SANCTIONS, JOURS, minutes, conflitsCreneau, enchainementsSites,
     reglagesPaieParDefaut, calculPaie, telCle, vueEnfant, vueParents, vueEleve, notificationsEleve, syntheseAnnee, TYPES_RESSOURCE, INCIDENTS_SANTE
   };
 });

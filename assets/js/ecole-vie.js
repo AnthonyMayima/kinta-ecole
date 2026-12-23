@@ -143,7 +143,7 @@ function proposerMessage(i, titre = 'Parents informés'){
 }
 function openIncident(){
   const classes = classesPedagogie(), adm = canVS();
-  ecModal(adm ? 'Enregistrer un incident' : 'Signaler à l\'administration', `<div class="frow ec-frow"><div class="fg"><label class="fl" for="in-classe">Classe *</label><select class="fs" id="in-classe" onchange="remplirSelect(g('in-eleve'),[{value:'',label:'— Choisir l\'élève —'},...elevesClasse(this.value).map(e=>({value:e.id,label:nomEleve(e)}))],'')">${classes.length > 1 ? '<option value="">— Choisir la classe —</option>' : ''}${classes.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl" for="in-eleve">Élève *</label><select class="fs" id="in-eleve"></select></div></div>
+  ecModal(adm ? 'Enregistrer un incident' : 'Signaler à l\'administration', `<div class="frow ec-frow"><div class="fg"><label class="fl" for="in-classe">Classe *</label><select class="fs" id="in-classe" onchange="remplirSelect(g('in-eleve'),[{value:'',label:'— Choisir l\\'élève —'},...elevesClasse(this.value).map(e=>({value:e.id,label:nomEleve(e)}))],'')">${classes.length > 1 ? '<option value="">— Choisir la classe —</option>' : ''}${classes.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('')}</select></div><div class="fg"><label class="fl" for="in-eleve">Élève *</label><select class="fs" id="in-eleve"></select></div></div>
     <div class="frow ec-frow"><div class="fg"><label class="fl" for="in-type">Type *</label><select class="fs" id="in-type" onchange="if(SCOLAIRE.INCIDENTS_SANTE.includes(this.value))g('in-urgent').checked=true"><option value="">— Choisir le type —</option>${SC.TYPES_INCIDENT.map(t => `<option>${esc(t)}</option>`).join('')}</select></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="in-date" max="${today()}" value="${today()}"/></div></div>
     <div class="fg"><label class="fl" for="in-desc">Ce qui s'est passé *</label><textarea class="fi" rows="3" id="in-desc"${adm ? ' oninput="if(!g(\'in-msg\').dataset.modifie)g(\'in-msg\').value=this.value"' : ''}></textarea></div>
     <label class="sec-check" style="margin-bottom:10px"><input type="checkbox" id="in-urgent"/> Urgent : l'administration doit agir tout de suite</label><br>
@@ -242,7 +242,13 @@ function openCoursLibre(id){
   majCoursLibre(!id && !c.profId);
 }
 async function retirerCours(id){ if (await commitEcole(() => { db.emploiDuTemps = db.emploiDuTemps.filter(x => x.id !== id); }, 'Cours retiré')) closeM('m-ec'); }
-const conflitsCoursLibre = x => SC.conflitsCreneau(db.emploiDuTemps.filter(y => y.id !== x.id), x);
+const siteClasse = id => classeById(id)?.site || '';
+const conflitsCoursLibre = x => SC.conflitsCreneau(db.emploiDuTemps.filter(y => y.id !== x.id), x, siteClasse);
+// Même professeur sur un autre site juste avant ou juste après : on le signale, sans bloquer.
+function alerteTrajet(liste, c, profNom){
+  const l = SC.enchainementsSites(liste, c, siteClasse);
+  return l.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>🚶</span><span>${l.map(({ cours: y, ecart, avant }) => `${esc(profNom || y.profNom || 'Le professeur')} a cours en ${esc(nomClasse(y.classeId))} (site ${esc(siteClasse(y.classeId))}) ${avant ? 'jusqu\'à ' + esc(y.fin) : 'dès ' + esc(y.debut)} : ${ecart ? ecart + ' min' : 'aucun temps'} pour se déplacer jusqu'au site ${esc(siteClasse(c.classeId))}.`).join('<br>')}</span></div>` : '';
+}
 function lireCoursLibre(){
   const [debut, fin] = gv('cl-seance').split('-'), profId = gv('cl-prof');
   return { id: gv('cl-id'), classeId: gv('cl-classe'), jour: Number(gv('cl-jour')), debut, fin, matiereId: gv('cl-mat'), profId, profNom: profId ? g('cl-prof').selectedOptions[0].textContent : '', salle: gv('cl-salle').trim() };
@@ -255,8 +261,8 @@ function majCoursLibre(profAuto){
   verifierCoursLibre();
 }
 function verifierCoursLibre(){
-  const x = lireCoursLibre(), l = conflitsCoursLibre(x);
-  g('cl-conflit').innerHTML = l.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${l.map(y => esc(nomMatiere(y.matiereId)) + ' en ' + esc(nomClasse(y.classeId)) + (y.profNom ? ' avec ' + esc(y.profNom) : '')).join(' ; ')}.</span></div>` : x.matiereId ? '<div class="alert-box ab-green" style="margin-top:8px"><span>✓</span><span>La classe, le professeur et la salle sont libres à cette heure.</span></div>' : '';
+  const x = lireCoursLibre(), l = conflitsCoursLibre(x), trajet = x.matiereId ? alerteTrajet(db.emploiDuTemps.filter(y => y.id !== x.id), x, x.profNom) : '';
+  g('cl-conflit').innerHTML = (l.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${l.map(y => esc(nomMatiere(y.matiereId)) + ' en ' + esc(nomClasse(y.classeId)) + (y.profNom ? ' avec ' + esc(y.profNom) : '')).join(' ; ')}.</span></div>` : x.matiereId && !trajet ? '<div class="alert-box ab-green" style="margin-top:8px"><span>✓</span><span>La classe, le professeur et la salle sont libres à cette heure.</span></div>' : '') + trajet;
 }
 function openCours(classeId, jour, debut, fin){
   const classe = classeById(classeId), c = db.emploiDuTemps.find(x => x.classeId === classeId && x.jour === jour && x.debut === debut);
@@ -276,8 +282,9 @@ function openCours(classeId, jour, debut, fin){
 function verifierCours(classeId, jour, debut, fin){
   const box = g('co-conflit'); if (!box) return;
   const c = { id: db.emploiDuTemps.find(x => x.classeId === classeId && x.jour === jour && x.debut === debut)?.id || 'nouveau', classeId, jour, debut, fin, profId: gv('co-prof'), salle: gv('co-salle').trim() };
-  const conflits = gv('co-mat') ? SC.conflitsCreneau(db.emploiDuTemps.filter(x => !(x.classeId === classeId && x.jour === jour && x.debut === debut)), c) : [];
-  box.innerHTML = conflits.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${conflits.map(x => esc(nomMatiere(x.matiereId)) + ' en ' + esc(nomClasse(x.classeId)) + (x.profNom ? ' avec ' + esc(x.profNom) : '') + (x.salle ? ' (' + esc(x.salle) + ')' : '')).join(' ; ')}.</span></div>` : '';
+  const autres = db.emploiDuTemps.filter(x => !(x.classeId === classeId && x.jour === jour && x.debut === debut));
+  const conflits = gv('co-mat') ? SC.conflitsCreneau(autres, c, siteClasse) : [];
+  box.innerHTML = (conflits.length ? `<div class="alert-box ab-amber" style="margin-top:8px"><span>⚠</span><span>Déjà occupé à ce moment : ${conflits.map(x => esc(nomMatiere(x.matiereId)) + ' en ' + esc(nomClasse(x.classeId)) + (x.profNom ? ' avec ' + esc(x.profNom) : '') + (x.salle ? ' (' + esc(x.salle) + ')' : '')).join(' ; ')}.</span></div>` : '') + (gv('co-mat') ? alerteTrajet(autres, c, g('co-prof')?.selectedOptions[0]?.textContent) : '');
 }
 function openCreneaux(){
   ecModal('Horaires des séances', `<div class="sec-sub" style="margin-bottom:8px">Une séance par ligne, au format 07:30-08:25.</div><textarea class="fi" rows="10" id="cr-liste">${esc(creneaux().join('\n'))}</textarea>`, async () => {

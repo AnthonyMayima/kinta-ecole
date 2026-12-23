@@ -1917,12 +1917,12 @@
 <div class="toast-container" id="toasts"></div>
 
 <div class="modal-overlay" id="m-register-shop"><div class="modal">
-  <div class="modal-hdr"><div class="modal-title">Créer ma boutique</div><button class="modal-close" onclick="closeM('m-register-shop')">×</button></div>
-  <div class="fg"><label class="fl" for="reg-shop-name">Nom du commerce *</label><input class="fi" id="reg-shop-name" placeholder="Ex. Boutique Centrale"/></div>
+  <div class="modal-hdr"><div class="modal-title">Créer une nouvelle école</div><button class="modal-close" onclick="closeM('m-register-shop')">×</button></div>
+  <div class="fg"><label class="fl" for="reg-shop-name">Nom de l'école *</label><input class="fi" id="reg-shop-name" placeholder="Ex. Complexe scolaire La Source"/></div>
   <div class="frow"><div class="fg"><label class="fl" for="reg-shop-address">Adresse</label><input class="fi" id="reg-shop-address"/></div><div class="fg"><label class="fl" for="reg-shop-city">Ville</label><input class="fi" id="reg-shop-city"/></div></div>
-  <div class="fg"><label class="fl" for="reg-admin-name">Nom du responsable</label><input class="fi" id="reg-admin-name"/></div>
+  <div class="fg"><label class="fl" for="reg-admin-name">Nom du directeur ou de la directrice</label><input class="fi" id="reg-admin-name"/></div>
   <div class="frow"><div class="fg"><label class="fl" for="reg-admin-login">Identifiant administrateur *</label><input class="fi" id="reg-admin-login" autocomplete="username"/></div><div class="fg"><label class="fl" for="reg-admin-password">Mot de passe *</label><input class="fi" type="password" id="reg-admin-password" minlength="8" autocomplete="new-password"/></div></div>
-  <div class="alert-box ab-blue"><span>ℹ</span><span>La boutique sera créée vide. Vous pourrez ensuite renseigner le téléphone, le RCCM, le NIU, les produits et les utilisateurs.</span></div>
+  <div class="alert-box ab-blue"><span>ℹ</span><span>L'école sera créée vide. Vous pourrez ensuite renseigner ses coordonnées, l'année scolaire, les classes, les tarifs et les comptes du personnel.</span></div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-register-shop')">Annuler</button><button class="btn btn-green" id="reg-submit" onclick="registerBoutique()">Créer et commencer</button></div>
 </div></div>
 
@@ -1931,14 +1931,14 @@
     <button class="welcome-close" type="button" onclick="closeWelcome()" aria-label="Clôturer">×</button>
     <div class="welcome-brand"><span class="welcome-brand-mark">K</span><span>Kinta</span></div>
     <div class="welcome-badge">VOTRE ESPACE EST PRÊT</div>
-    <h1>Bienvenue sur Kinta, <span id="welcome-shop-name">votre boutique</span>.</h1>
-    <p class="welcome-lead">Nous sommes heureux de vous accompagner. Nous allons configurer votre boutique ensemble, étape par étape. Votre progression restera visible sur le tableau de bord.</p>
+    <h1>Bienvenue sur Kinta École, <span id="welcome-shop-name">votre école</span>.</h1>
+    <p class="welcome-lead">Nous sommes heureux de vous accompagner. Nous allons configurer votre école ensemble, étape par étape. Votre progression restera visible sur le tableau de bord.</p>
     <div class="welcome-progress"><span></span><span></span><span></span><span></span></div>
     <div class="welcome-steps">
-      <button type="button" onclick="welcomeGo('parametres')"><span class="welcome-step-num">01</span><span><strong>Compléter le commerce</strong><small>Téléphone, adresse, RCCM, NIU et logo</small></span><b>→</b></button>
-      <button type="button" onclick="welcomeGo('produits')"><span class="welcome-step-num">02</span><span><strong>Ajouter les produits</strong><small>Catalogue, prix et stock initial</small></span><b>→</b></button>
-      <button type="button" onclick="welcomeGo('utilisateurs')"><span class="welcome-step-num">03</span><span><strong>Créer votre équipe</strong><small>Administrateurs, caissiers et vendeurs</small></span><b>→</b></button>
-      <button type="button" onclick="welcomeGo('caisse')"><span class="welcome-step-num">04</span><span><strong>Effectuer une vente test</strong><small>Ouvrir la caisse et vérifier votre premier ticket</small></span><b>→</b></button>
+      <button type="button" onclick="welcomeGo('parametres')"><span class="welcome-step-num">01</span><span><strong>Compléter l'école</strong><small>Adresse, téléphone, logo et informations légales</small></span><b>→</b></button>
+      <button type="button" onclick="welcomeGo('classes')"><span class="welcome-step-num">02</span><span><strong>Créer les classes</strong><small>Niveaux, divisions, sites et effectifs maximum</small></span><b>→</b></button>
+      <button type="button" onclick="welcomeGo('scolarite')"><span class="welcome-step-num">03</span><span><strong>Vérifier les tarifs</strong><small>Inscription, écolage mensuel, cantine, transport</small></span><b>→</b></button>
+      <button type="button" onclick="welcomeGo('utilisateurs')"><span class="welcome-step-num">04</span><span><strong>Créer les comptes du personnel</strong><small>Secrétariat, censeur, professeurs</small></span><b>→</b></button>
     </div>
     <div class="welcome-footer"><div><strong>Vous ne serez pas laissé seul.</strong><span>Le guide restera accessible depuis le tableau de bord et « Besoin d’aide ».</span></div><button class="btn btn-green" type="button" onclick="closeWelcome();startNextSetupStep()">Commencer l’étape 1</button></div>
   </div>
@@ -2184,8 +2184,8 @@
     <div class="ins-photo"><div class="ins-photo-box" id="ins-photo-box"><span>Photo</span></div><label class="btn btn-outline btn-xs">Choisir<input type="file" accept="image/*" capture="environment" id="ins-photo-file" onchange="loadInscriptionPhoto(this)" hidden/></label><button type="button" class="btn btn-outline btn-xs" onclick="clearInscriptionPhoto()">Retirer</button></div>
     <div style="flex:1">
       <div class="frow ec-frow">
-        <div class="fg"><label class="fl" for="ins-nom">Nom *</label><input class="fi" id="ins-nom" placeholder="MAKOSSO" oninput="this.value=this.value.toLocaleUpperCase('fr')"/></div>
-        <div class="fg"><label class="fl" for="ins-prenom">Prénom(s) *</label><input class="fi" id="ins-prenom" placeholder="Grâce"/></div>
+        <div class="fg"><label class="fl" for="ins-nom">Nom *</label><input class="fi" id="ins-nom" maxlength="60" placeholder="MAKOSSO" oninput="this.value=this.value.toLocaleUpperCase('fr')"/></div>
+        <div class="fg"><label class="fl" for="ins-prenom">Prénom(s) *</label><input class="fi" id="ins-prenom" maxlength="60" placeholder="Grâce"/></div>
         <div class="fg"><label class="fl" for="ins-sexe">Sexe *</label><select class="fs" id="ins-sexe" required><option value="">— Choisir —</option><option value="F">Fille</option><option value="M">Garçon</option></select></div>
       </div>
       <div class="frow ec-frow">
@@ -2269,7 +2269,10 @@
     <div class="fg" id="clf-serie-wrap"><label class="fl" for="clf-serie">Série</label><select class="fs" id="clf-serie" onchange="syncClasseForm(true)"></select></div>
     <div class="fg"><label class="fl" for="clf-lettre">Division</label><input class="fi" id="clf-lettre" placeholder="A, B, C…" oninput="syncClasseForm(true)"/></div>
   </div>
-  <div class="fg"><label class="fl" for="clf-nom">Nom de la classe</label><input class="fi" id="clf-nom"/></div>
+  <div class="frow ec-frow">
+    <div class="fg"><label class="fl" for="clf-nom">Nom de la classe</label><input class="fi" id="clf-nom"/></div>
+    <div class="fg"><label class="fl" for="clf-site">Site / bâtiment</label><input class="fi" id="clf-site" list="clf-sites" maxlength="40" placeholder="Vide si l'école n'a qu'un site"/><datalist id="clf-sites"></datalist></div>
+  </div>
   <div class="frow ec-frow">
     <div class="fg"><label class="fl" for="clf-capacite">Effectif maximum</label><input class="fi" type="number" min="1" id="clf-capacite" value="50"/></div>
     <div class="fg"><label class="fl" for="clf-titulaire">Titulaire / professeur principal</label><input class="fi" id="clf-titulaire"/></div>

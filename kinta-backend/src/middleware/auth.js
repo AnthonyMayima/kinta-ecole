@@ -42,7 +42,7 @@ function authMiddleware(req, res, next) {
   const user = get('SELECT u.*, b.nom as boutique_nom FROM utilisateurs u JOIN boutiques b ON u.boutique_id = b.id WHERE u.id = ? AND u.actif = 1', [payload.userId]);
   if (!user) return res.status(401).json({ error: 'Utilisateur introuvable' });
   const subscription=get('SELECT statut,fin FROM abonnements WHERE boutique_id=?',[user.boutique_id]);
-  if(subscription?.statut==='suspendu')return res.status(403).json({error:'Commerce suspendu. Contactez Kinta.'});
+  if(subscription?.statut==='suspendu')return res.status(403).json({error:'École suspendue. Contactez Kinta.'});
   if(subscription&&new Date(subscription.fin)<new Date())return res.status(402).json({error:'Abonnement expiré. Renouvelez votre formule Kinta.'});
   // Mot de passe connu de tous ou donné par la direction : rien d'autre n'est possible avant de le changer.
   if (user.mdp_provisoire && !mdpFacultatif(user.boutique_id) && !/^\/api\/auth\/(me|change-password)\b/.test(req.originalUrl))

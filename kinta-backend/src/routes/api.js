@@ -112,7 +112,7 @@ router.post('/caisse/ventes', canOperateCashRegister, (req,res)=>{
   const session=get("SELECT * FROM caisse_sessions WHERE boutique_id=? AND utilisateur_id=? AND statut='ouverte'",[req.user.boutiqueId,req.user.id]);
   if(!session)return res.status(409).json({error:'Ouvrez la caisse avant d’encaisser'});
   const state=readAppState(req.user.boutiqueId);
-  if(!state)return res.status(409).json({error:'Données de la boutique non initialisées'});
+  if(!state)return res.status(409).json({error:'Données de l\'école non initialisées'});
   const lignes=Array.isArray(req.body.lignes)?req.body.lignes:[];
   const rawRemise=finiteNumber(req.body.remise ?? 0),mode=req.body.mode||'Espèces';
   if(!['Espèces','Mobile Money','Mobile Money (MTN)','Mobile Money (Airtel)','Crédit'].includes(mode))return res.status(400).json({error:'Mode de paiement invalide'});
@@ -781,7 +781,7 @@ router.post('/retours', notVendeur, (req, res) => {
   const brut=lignes.reduce((sum,l)=>sum+Number(l.t||Number(l.pu)*Number(l.q)||0),0);
   const montantCalcule=brut>0?Math.round(Number(vente.montant)*Number(line.t||0)/brut/Number(line.q)*qty):0;
   const montant=statut==='Remboursé'?montantCalcule:0,id=uuidv4(),date=today(req);
-  const state=readAppState(req.user.boutiqueId);if(!state)return res.status(409).json({error:'Données de la boutique non initialisées'});
+  const state=readAppState(req.user.boutiqueId);if(!state)return res.status(409).json({error:'Données de l\'école non initialisées'});
   const original=(state.factures||[]).find(f=>f.id===vente.id||f.num===vente.numero);
   if(!original||original.statut!=='Payée'||original.mode==='Crédit')
     return res.status(409).json({error:'Le remboursement nécessite une vente encaissée hors crédit'});
