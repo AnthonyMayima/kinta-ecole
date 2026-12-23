@@ -32,11 +32,13 @@ function tachesBulletins(T, role){
     const cles = c => c.id + '|' + t.id, classes = classesAvecEleves();
     const incompletes = classes.filter(c => SC.avancementSaisie(db, c, t.id).pct < 100);
     const nonValidees = classes.filter(c => !db.validations?.[cles(c)] && !incompletes.includes(c));
-    const nonPubliees = classes.filter(c => !db.conseils?.[cles(c)]?.publie);
+    // Publiables : notes complètes et validées, il ne manque que l'accord du directeur.
+    const nonPubliees = classes.filter(c => !db.conseils?.[cles(c)]?.publie), aPublier = nonPubliees.filter(c => db.validations?.[cles(c)] && !incompletes.includes(c));
     const fini = t.fin && t.fin < today();
     if (incompletes.length) T.push({ niveau: role === 'censeur' && fini ? 'urgent' : 'afaire', titre: `Notes du ${t.nom} incomplètes : ${incompletes.length} classe(s)`, detail: listeNoms(incompletes.map(c => c.nom)) + ' — des matières n\'ont pas encore de composition', action: `ouvrirConseil('${esc(incompletes[0].id)}','${t.id}')`, bouton: 'Voir l\'avancement', groupe: 'Bulletins' });
     if (nonValidees.length) T.push({ niveau: role === 'censeur' ? 'afaire' : 'info', titre: `Notes du ${t.nom} à valider : ${nonValidees.length} classe(s)`, detail: listeNoms(nonValidees.map(c => c.nom)) + ' — la saisie est complète, il reste à verrouiller les notes', action: `ouvrirConseil('${esc(nonValidees[0].id)}','${t.id}')`, bouton: 'Valider', groupe: 'Bulletins' });
-    if (nonPubliees.length) T.push({ niveau: fini ? 'urgent' : 'afaire', titre: `Bulletins du ${t.nom} non publiés : ${nonPubliees.length} classe(s) sur ${classes.length}`, detail: listeNoms(nonPubliees.map(c => c.nom)) + ' — les familles ne les voient pas encore', action: `ouvrirConseil('${esc(nonPubliees[0].id)}','${t.id}')`, bouton: 'Ouvrir', groupe: 'Bulletins' });
+    if (role === 'admin' && aPublier.length) T.push({ niveau: fini ? 'urgent' : 'afaire', titre: `Bulletins du ${t.nom} à publier : ${aPublier.length} classe(s)`, detail: listeNoms(aPublier.map(c => c.nom)) + ' — notes complètes et validées, il ne manque que votre accord', action: `ouvrirConseil('${esc(aPublier[0].id)}','${t.id}')`, bouton: 'Publier', groupe: 'Bulletins' });
+    else if (nonPubliees.length && role !== 'admin') T.push({ niveau: 'info', titre: `Bulletins du ${t.nom} non publiés : ${nonPubliees.length} classe(s) sur ${classes.length}`, detail: listeNoms(nonPubliees.map(c => c.nom)) + ' — le directeur les publie une fois les notes validées', action: `ouvrirConseil('${esc(nonPubliees[0].id)}','${t.id}')`, bouton: 'Ouvrir', groupe: 'Bulletins' });
   }
 }
 function tachesReouvertures(T){
@@ -177,25 +179,94 @@ PAGE_RENDERERS.espace = () => { _espaceAvantHero(); const h = g('pr-hero'); if (
 
 /* ════════════════ RECHERCHE DANS LE MENU ════════════════ */
 const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-let rsResultats = [], rsIndex = 0;
+let rsResultats = [], rsIndex = 0, rsRegistresDemandes = false;
+/* Mots courants qui mènent à une page, même s'ils ne sont pas dans son nom. */
+const MOTS_PAGES = {
+  eleves: 'inscription réinscription fiche élève matricule dossier transfert nouvel élève',
+  classes: 'effectif salle titulaire liste de classe niveau division',
+  scolarite: 'frais écolage scolarité paiement encaisser reçu impayés relance tarif mobile money dette arriéré réduction bourse',
+  calendrier: 'vacances congés jours fériés trimestre événement rentrée agenda date compositions',
+  notes: 'saisie des notes devoir composition interrogation évaluation moyenne note',
+  bulletins: 'bulletin conseil de classe rang examen cepe bepc bac passage redoublement procès-verbal résultats mention publication',
+  programme: 'matière coefficient professeur attribution programme enseignant',
+  appel: 'absence retard présence justificatif assiduité appel',
+  discipline: 'incident sanction exclusion avertissement renvoi bagarre comportement',
+  edt: 'emploi du temps horaire cours séance planning salle de classe heure',
+  paie: 'salaire paie cnss impôt avance bulletin de paie présence du personnel',
+  employes: 'personnel employé enseignant contrat agent',
+  communication: 'convocation notification message aux parents annonce information familles demande des familles',
+  parents: 'code parent code élève accès application famille identifiant connexion parent',
+  utilisateurs: 'compte mot de passe utilisateur rôle collaborateur accès équipe',
+  parametres: 'logo adresse nom de l\'école réglages téléphone en-tête paramètres devise',
+  stats: 'statistiques graphique taux de réussite rapport chiffres évolution',
+  services: 'sauvegarde restauration historique des notes paiements en ligne alertes sms whatsapp',
+  tresorerie: 'trésorerie banque solde caisse mouvement argent',
+  caisse: 'tenue uniforme fourniture vente boutique',
+  accueil: 'courrier visiteur sortie certificat de scolarité attestation document rendez-vous exeat radiation dossier',
+  direction: 'parapheur signature budget rapport de l\'école dossier du personnel',
+  reunions: 'note de service réunion compte rendu procès-verbal décision ordre du jour',
+  cours: 'sujet épreuve corrigé progression fiche de préparation visite de classe',
+  bureau: 'tâches à faire demandes permission photocopies matériel',
+  espace: 'ma semaine cahier de textes devoirs cours publiés élèves à suivre',
+  messagerie: 'message discussion écrire',
+  comptabilite: 'comptabilité journal balance grand livre bilan'
+};
+/* Fiches des registres : où les retrouver, et comment les ouvrir. */
+const RS_REGISTRES = { document: ['accueil', 'documents', 'Document'], courrier: ['accueil', 'courrier', 'Courrier', 'voirCourrier'], rdv: ['accueil', 'rdv', 'Rendez-vous'], visite: ['accueil', 'visites', 'Visite'],
+  sujet: ['cours', 'sujets', 'Sujet'], progression: ['cours', 'progression', 'Progression'], preparation: ['cours', 'preparations', 'Fiche de préparation'],
+  note: ['reunions', 'notes', 'Note de service', 'lireNoteService'], reunion: ['reunions', 'pv', 'Réunion', 'voirReunion'] };
+const visibleDansPage = el => { for (let x = el; x && !x.classList?.contains('page'); x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return true; };
 function rechercheSources(q){
-  const R = [], mots = sansAccent(q).split(/\s+/).filter(Boolean), ok = txt => { const t = sansAccent(txt); return mots.every(m => t.includes(m)); };
-  const ajoute = (groupe, titre, detail, action, ic) => R.push({ groupe, titre, detail, action, ic });
-  document.querySelectorAll('.sb-item[data-p]').forEach(it => { if (!it.hidden && ok(it.textContent)) ajoute('Pages', it.textContent.trim().replace(/\s*\d+$/, ''), 'Ouvrir la page', `nav('${it.dataset.p}')`, 'list'); });
-  const actions = [[canFin(), 'Inscrire un élève', 'openInscription()'], [canFin(), 'Encaisser un paiement', "nav('scolarite');openEncaissement()"], [canEvenements(), 'Ajouter un événement', "nav('calendrier');openEvenement()"], [true, 'Mes tâches', "nav('bureau');switchBureau('taches')"], [true, 'Contacter le support Kinta', 'openHelpCenter()'], [canFin(), 'Imprimer la liste des impayés', "nav('scolarite');switchScolTab('impayes')"], [canAccessPage('bulletins'), 'Liste des candidats aux examens', "nav('bulletins');switchBullTab('examens')"]];
+  // « absences » trouve « absence », « bulletins » trouve « bulletin » : on ignore le s ou le x final.
+  const R = [], vus = new Set(), pagesVues = new Set(), mots = sansAccent(q).split(/\s+/).filter(Boolean).map(m => m.length > 3 ? m.replace(/[sx]$/, '') : m), ok = txt => { const t = sansAccent(txt); return mots.every(m => t.includes(m)); };
+  const ajoute = (groupe, titre, detail, action, ic) => { const k = groupe + '|' + titre + '|' + action; if (vus.has(k)) return; vus.add(k); R.push({ groupe, titre, detail, action, ic }); };
+  const titrePage = p => PAGE_TITLES[p] || p, libre = p => canAccessPage(p);
+  document.querySelectorAll('.sb-item[data-p]').forEach(it => { if (!it.hidden && ok(it.textContent)){ pagesVues.add(it.dataset.p); ajoute('Pages', it.textContent.trim().replace(/\s*\d+$/, ''), 'Ouvrir la page', `nav('${it.dataset.p}')`, 'list'); } });
+  // Onglets à l'intérieur des pages (« Bulletins du mois », « Taux CNSS et impôt », « Courrier »…).
+  document.querySelectorAll('.page[id^="page-"]').forEach(pg => {
+    const p = pg.id.slice(5); if (!libre(p)) return;
+    pg.querySelectorAll('.ptab[onclick]').forEach(t => { const nom = t.textContent.trim().replace(/\s*\d+$/, ''); if (nom && visibleDansPage(t) && ok(nom + ' ' + titrePage(p))) ajoute('Rubriques', nom, 'Dans ' + titrePage(p), `nav('${p}');${t.getAttribute('onclick')}`, 'list'); });
+  });
+  if (typeof PAGES_REG !== 'undefined') for (const [p, l] of Object.entries(PAGES_REG)) if (libre(p)) l.filter(o => o[2].includes(CU?.role)).forEach(([k, nom]) => { if (ok(nom + ' ' + titrePage(p))) ajoute('Rubriques', nom, 'Dans ' + titrePage(p), `allerReg('${p}','${k}')`, 'list'); });
+  for (const [p, txt] of Object.entries(MOTS_PAGES)) if (libre(p) && !pagesVues.has(p) && ok(txt + ' ' + titrePage(p))) ajoute('Rubriques', titrePage(p), 'Ouvrir la page', p === 'utilisateurs' ? "welcomeGo('utilisateurs')" : `nav('${p}')`, 'list');
+  const actions = [[canFin(), 'Inscrire un élève', 'openInscription()'], [canFin(), 'Encaisser un paiement', "nav('scolarite');openEncaissement()"], [canEvenements(), 'Ajouter un événement', "nav('calendrier');openEvenement()"], [true, 'Mes tâches', "nav('bureau');switchBureau('taches')"], [true, 'Contacter le support Kinta', 'openHelpCenter()'], [canFin(), 'Imprimer la liste des impayés', "nav('scolarite');switchScolTab('impayes')"], [canAccessPage('bulletins'), 'Liste des candidats aux examens', "nav('bulletins');switchBullTab('examens')"], [canAccessPage('edt') && canVS(), 'Ajouter un cours à l\'emploi du temps', "nav('edt');openCoursLibre()"], [canAccessPage('appel'), 'Faire l\'appel', "nav('appel');switchAppelTab('appel')"]];
   actions.forEach(([peut, t, a]) => { if (peut && (canAccessPage('bureau') || !/bureau/.test(a)) && ok(t)) ajoute('Actions', t, '', a, 'send'); });
   const eleves = (db.eleves || []).filter(e => ok([e.nom, e.prenom, e.matricule, nomClasse(e.classeId), ...(e.parents || []).flatMap(p => [p.nom, p.tel])].join(' ')));
   const parNom = e => ok([e.nom, e.prenom, e.matricule].join(' ')) ? 0 : 1;
   eleves.sort((a, b) => parNom(a) - parNom(b) || ((a.statut || 'Inscrit') !== 'Inscrit') - ((b.statut || 'Inscrit') !== 'Inscrit') || nomEleve(a).localeCompare(nomEleve(b), 'fr')).slice(0, 7)
     .forEach(e => ajoute('Élèves', nomEleve(e), [nomClasse(e.classeId), e.matricule, (e.statut || 'Inscrit') !== 'Inscrit' ? e.statut : ''].filter(Boolean).join(' · '), `openFiche('${esc(e.id)}')`, 'users'));
   if (eleves.length > 7) ajoute('Élèves', 'Voir les ' + eleves.length + ' élèves trouvés', 'Liste complète', `nav('eleves');g('el-q').value='${esc(q.replace(/['\\]/g, ''))}';g('el-statut').value='';renderEleves()`, 'users');
-  (roleIs('professeur') ? classesPedagogie() : classesTriees()).filter(c => ok(c.nom + ' ' + (EC.niveau(c.niveau)?.nom || '') + ' ' + (c.titulaire || ''))).slice(0, 4)
+  // Parents : par leur nom ou leur numéro de téléphone.
+  let nParents = 0;
+  for (const e of db.eleves || []){ if (nParents >= 4) break; for (const p of e.parents || []) if (nParents < 4 && (p.nom || p.tel) && ok([p.nom, p.tel].join(' '))){ nParents++; ajoute('Parents', p.nom || p.tel, [(p.lien || 'Parent') + ' de ' + nomEleve(e), nomClasse(e.classeId), p.tel].filter(Boolean).join(' · '), `openFiche('${esc(e.id)}')`, 'users'); } }
+  (roleIs('professeur') ? classesPedagogie() : classesTriees()).filter(c => ok(c.nom + ' ' + (EC.niveau(c.niveau)?.nom || '') + ' ' + (c.titulaire || '') + ' ' + (c.salle || ''))).slice(0, 4)
     .forEach(c => ajoute('Classes', c.nom, effectif(c.id) + ' élève(s)' + (c.titulaire ? ' · ' + c.titulaire : ''), `openClasseVue('${esc(c.id)}')`, 'book'));
+  // Professeurs : par leur nom, ou par la matière qu'ils enseignent. On ouvre leur emploi du temps.
+  if (typeof PROFS !== 'undefined' && !roleIs('professeur')) PROFS.filter(p => ['professeur', 'censeur'].includes(p.role)).map(p => {
+    const aff = (db.affectations || []).filter(a => a.profId === p.id), mats = [...new Set(aff.map(a => nomMatiere(a.matiereId)))], cls = [...new Set(aff.map(a => nomClasse(a.classeId)))];
+    return { p, mats, cls, txt: [p.nom, p.login, ...mats].join(' ') };
+  }).filter(x => ok(x.txt)).slice(0, 4).forEach(({ p, mats, cls }) => ajoute('Professeurs', p.nom || p.login, [mats.slice(0, 3).join(', '), cls.length ? cls.length + ' classe(s)' : ''].filter(Boolean).join(' · ') || ROLE_LABELS[p.role] || '', canAccessPage('edt') ? `voirEdtProf('${esc(p.id)}')` : `nav('programme');switchProgTab('profs')`, 'users'));
+  if (canAccessPage('programme')) (db.matieres || []).filter(m => ok(m.nom + ' ' + (m.id || ''))).slice(0, 3).forEach(m => ajoute('Matières', m.nom, 'Coefficients et professeurs', `nav('programme');switchProgTab('coef')`, 'book'));
   if (canFin() && mots.length && q.length >= 3) (db.paiements || []).filter(p => ok(p.num + ' ' + (p.ref || ''))).slice(0, 3).forEach(p => ajoute('Reçus', 'Reçu ' + p.num, nomEleve(eleveById(p.eleveId)) + ' · ' + money(p.montant) + ' · ' + fmtDate(p.date), `openFiche('${esc(p.eleveId)}')`, 'receipt'));
-  (db.calendrier?.evenements || []).filter(ev => ok(ev.titre + ' ' + (ev.type || ''))).slice(0, 3).forEach(ev => ajoute('Événements', ev.titre, fmtDate(ev.date) + (ev.lieu ? ' · ' + ev.lieu : ''), `nav('calendrier')`, 'calendar'));
-  if (canAccessPage('employes')) (db.employes || []).filter(e => ok((e.nom || '') + ' ' + (e.poste || ''))).slice(0, 3).forEach(e => ajoute('Personnel', e.nom, e.poste || '', `nav('employes')`, 'users'));
+  (db.calendrier?.evenements || []).filter(ev => ok(ev.titre + ' ' + (ev.type || '') + ' ' + (ev.lieu || ''))).slice(0, 3).forEach(ev => ajoute('Événements', ev.titre, fmtDate(ev.date) + (ev.lieu ? ' · ' + ev.lieu : ''), `nav('calendrier')`, 'calendar'));
+  if (canAccessPage('discipline')) (db.incidents || []).filter(i => ok([i.type, i.description, i.sanction, nomEleve(eleveById(i.eleveId))].join(' '))).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3)
+    .forEach(i => ajoute('Discipline', (i.type || 'Incident') + ' — ' + nomEleve(eleveById(i.eleveId)), [fmtDate(i.date), i.statut, i.sanction && i.sanction !== 'Aucune' ? i.sanction : ''].filter(Boolean).join(' · '), `nav('discipline')`, 'flag'));
+  if (canAccessPage('communication')) (db.notifications || []).filter(n => ok([n.titre, n.texte].join(' '))).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3)
+    .forEach(n => ajoute('Communications', n.titre, fmtDate(n.date), `nav('communication');switchComTab('notifications')`, 'send'));
+  if (roleIs('professeur') && canAccessPage('espace')) (db.ressources || []).filter(r => r.profId === CU?.id && ok([r.titre, r.type, r.description, nomMatiere(r.matiereId)].join(' '))).slice(0, 3)
+    .forEach(r => ajoute('Cours & devoirs', r.titre, [r.type, nomMatiere(r.matiereId)].filter(Boolean).join(' · '), `nav('espace');switchProfTab('ressources')`, 'book'));
+  // Registres : courrier, attestations, sujets, notes de service, procès-verbaux…
+  if (typeof REG !== 'undefined'){
+    if (!REG_CHARGE && !rsRegistresDemandes && typeof chargerRegistres === 'function' && PERSONNEL_ECOLE.includes(CU?.role)){ rsRegistresDemandes = true; chargerRegistres().then(() => { if (!g('rs-panel')?.hidden) rechercheGlobale(); }); }
+    REG.filter(f => { const r = RS_REGISTRES[f.type]; return r && canAccessPage(r[0]) && PAGES_REG[r[0]]?.some(o => o[0] === r[1] && o[2].includes(CU?.role)); })
+      .filter(f => ok([f.numero, f.auteur, f.statut, f.data?.titre, f.data?.objet, f.data?.correspondant, f.data?.reference, f.data?.eleveNom, f.data?.nom, f.data?.motif].filter(Boolean).join(' '))).slice(0, 5)
+      .forEach(f => { const [p, k, nom, voir] = RS_REGISTRES[f.type]; ajoute('Registres', f.data?.titre || f.data?.objet || f.data?.nom || f.data?.eleveNom || f.numero || nom, [nom, f.numero, f.statut].filter(Boolean).join(' · '), `allerReg('${p}','${k}')` + (voir ? `;${voir}('${esc(f.id)}')` : ''), 'list'); });
+  }
+  if (canAccessPage('employes')) (db.employes || []).filter(e => ok((e.nom || '') + ' ' + (e.poste || '') + ' ' + (e.tel || ''))).slice(0, 3).forEach(e => ajoute('Personnel', e.nom, e.poste || '', `nav('employes')`, 'users'));
   return R;
 }
+// Emploi du temps d'un professeur trouvé par la recherche.
+async function voirEdtProf(id){ if (!nav('edt')) return; g('edt-vue').value = 'prof'; await renderEDT(); g('edt-cible').value = id; await renderEDT(); }
 function placerPanneauRecherche(){
   const p = g('rs-panel'), i = g('sb-q'); if (!p || !i) return;
   const r = i.getBoundingClientRect(), largeur = Math.min(window.innerWidth - 16, Math.max(r.width, 360));
@@ -208,7 +279,7 @@ function rechercheGlobale(){
   rsResultats = rechercheSources(q); rsIndex = 0; placerPanneauRecherche();
   let groupe = '';
   p.innerHTML = rsResultats.map((r, i) => { const titre = r.groupe !== groupe ? `<div class="rs-g">${esc(groupe = r.groupe)}</div>` : ''; return `${titre}<button type="button" class="rs-item${i === rsIndex ? ' on' : ''}" role="option" data-i="${i}" onmousedown="event.preventDefault()" onclick="choisirRecherche(${i})"><span class="rs-ic">${icon(r.ic)}</span><span class="rs-t"><strong>${esc(r.titre)}</strong>${r.detail ? `<em>${esc(r.detail)}</em>` : ''}</span></button>`; }).join('')
-    || `<div class="rs-vide">Aucun résultat pour « ${esc(q)} »<span>Essayez un nom, un matricule, une classe ou un numéro de reçu.</span></div>`;
+    || `<div class="rs-vide">Aucun résultat pour « ${esc(q)} »<span>Essayez un nom d'élève, de parent ou de professeur, une matière, un matricule, un numéro de reçu ou un mot comme « absences », « salaire », « bulletin ».</span></div>`;
   p.hidden = false;
 }
 function choisirRecherche(i){
@@ -289,7 +360,7 @@ function suiviEleve(e){
     const notes = (db.evaluations || []).filter(ev => ev.classeId === e.classeId && ev.notes?.[id] !== undefined && ev.notes[id] !== '').sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 10);
     const ex = db.examens?.[id];
     onglets.push(['resultats', 'Résultats', '', (lignes ? `<div class="tbl-wrap"><table><thead><tr><th>Période</th><th>Moyenne</th><th>Rang</th><th>Moy. classe</th><th>Décision</th><th>Familles</th></tr></thead><tbody>${lignes}</tbody></table></div>` : '')
-      + (ex ? `<div class="alert-box ${ex.resultat === 'Admis' ? 'ab-green' : 'ab-amber'}" style="margin-top:10px"><span>🎓</span><span>Examen (${esc(typeof examenDe === 'function' ? examenDe(classe) : '')}) : <strong>${esc(ex.resultat)}</strong>${ex.mention ? ' · mention ' + esc(ex.mention) : ''}</span></div>` : '')
+      + (ex ? `<div class="alert-box ${ex.resultat === 'Admis' ? 'ab-green' : 'ab-amber'}" style="margin-top:10px"><span>🎓</span><span>Examen d'État (${esc(typeof examenDe === 'function' ? examenDe(classe) : '')}) : <strong>${esc(ex.resultat)}</strong>${ex.mention ? ' · mention ' + esc(ex.mention) : ''}${ex.publieLe ? ' · résultat officiel publié le ' + esc(fmtDate(ex.publieLe)) : ''}${ex.source ? ' (' + esc(ex.source) + ')' : ''}</span></div>` : '')
       + `<div class="sec-subtitle">Dernières notes${prof ? ' de vos matières' : ''}</div>` + (notes.map(ev => { const v = typeof note20 === 'function' ? note20(ev, ev.notes[id]) : ev.notes[id], n = Number(String(v).replace(',', '.')); return `<div class="ca-row"><div><strong>${esc(nomMatiere(ev.matiereId))}</strong> <span class="sec-sub">${esc(ev.libelle || '')}</span><div class="sec-sub">${esc(fmtDate(ev.date))} · ${esc(TRI_LABEL[ev.trimestre] || '')}</div></div><strong class="${Number.isFinite(n) && n < 10 ? 'txt-red' : ''}">${v === 'abs' ? 'Absent' : esc(String(v)) + (Number.isFinite(n) ? '/20' : '')}</strong></div>`; }).join('') || '<div class="sec-empty">Aucune note pour le moment</div>')]);
   }
   // Absences et retards.
@@ -404,8 +475,7 @@ function renderSupport(){
     return;
   }
   if (spOnglet === 'guides'){
-    const g2 = [[isDir(), 'flag', 'Reprendre le guide de démarrage', 'Retrouvez vos étapes et votre progression.', "closeM('m-help');nav('dashboard');setTimeout(()=>g('setup-guide')?.scrollIntoView({behavior:'smooth'}),100)"],
-      [canFin(), 'users', 'Inscrire un élève', 'Fiche, parents, classe et premier paiement.', "closeM('m-help');openInscription()"],
+    const g2 = [[canFin(), 'users', 'Inscrire un élève', 'Fiche, parents, classe et premier paiement.', "closeM('m-help');openInscription()"],
       [canFin(), 'cash', 'Encaisser un paiement', 'Reçu numéroté avec le reste à payer.', "closeM('m-help');nav('scolarite');openEncaissement()"],
       [canEvenements(), 'calendar', 'Ajouter un événement', 'Réunion, conseil de classe, activité.', "closeM('m-help');nav('calendrier');openEvenement()"],
       [true, 'list', 'Voir mes tâches', 'Ce qui reste à faire aujourd\'hui.', "closeM('m-help');nav('bureau');switchBureau('taches')"],

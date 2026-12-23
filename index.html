@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=9"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=10"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -102,7 +102,7 @@
   </div>
   <div class="sb-search" role="search">
     <button type="button" class="sb-search-ic" onclick="ouvrirRecherche()" aria-label="Rechercher" title="Rechercher (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
-    <input id="sb-q" type="search" autocomplete="off" spellcheck="false" placeholder="Rechercher…" aria-label="Rechercher un élève, une classe, une page" aria-controls="rs-panel" oninput="rechercheGlobale()" onfocus="rechercheGlobale()" onkeydown="rechercheClavier(event)"/>
+    <input id="sb-q" type="search" autocomplete="off" spellcheck="false" placeholder="Rechercher…" aria-label="Rechercher un élève, un parent, un professeur, une classe, une rubrique" aria-controls="rs-panel" oninput="rechercheGlobale()" onfocus="rechercheGlobale()" onkeydown="rechercheClavier(event)"/>
     <kbd class="sb-kbd" aria-hidden="true">Ctrl K</kbd>
   </div>
   <nav class="sb-nav">
@@ -301,19 +301,6 @@
       <section class="ec-hero" id="ec-hero" aria-label="Accueil" hidden></section>
       <nav class="ec-actions" id="ed-actions" aria-label="Actions rapides"></nav>
       <div id="ed-taches"></div>
-      <section class="setup-guide" id="setup-guide" aria-labelledby="setup-guide-title">
-        <div class="setup-guide-head">
-          <div>
-            <span class="setup-eyebrow">BIEN DÉMARRER AVEC KINTA</span>
-            <h2 id="setup-guide-title">Préparons votre école ensemble</h2>
-            <p id="setup-guide-message">Suivez ces étapes dans l’ordre. Kinta valide automatiquement votre progression.</p>
-          </div>
-          <div class="setup-score"><strong id="setup-percent">0%</strong><span id="setup-count">0 sur 4 étapes</span><button type="button" class="btn btn-outline btn-xs" id="setup-toggle" onclick="basculerGuide()" aria-expanded="true">Réduire</button></div>
-        </div>
-        <div class="setup-progress" aria-hidden="true"><span id="setup-progress-bar"></span></div>
-        <div class="setup-list" id="setup-list"></div>
-        <div class="setup-guide-foot"><button class="btn btn-outline btn-sm" type="button" onclick="openHelpCenter()">Comprendre le fonctionnement</button><button class="btn btn-green btn-sm" id="setup-next" type="button" onclick="startNextSetupStep()">Commencer la configuration</button></div>
-      </section>
       <section class="ec-dash" id="ec-dash" aria-label="Tableau de bord de l'école">
         <div class="ec-kpis">
           <button type="button" class="ec-kpi" onclick="nav('eleves')"><span class="ec-kpi-lbl">Élèves inscrits</span><strong id="ed-eleves">0</strong><em id="ed-eleves-s">—</em></button>
@@ -779,7 +766,7 @@
       <div class="period-tabs" style="margin-bottom:14px">
         <button class="ptab on" id="bu-tab-conseil" onclick="switchBullTab('conseil')">Conseils de classe &amp; bulletins</button>
         <button class="ptab" id="bu-tab-mois" onclick="switchBullTab('mois')">Bulletins du mois</button>
-        <button class="ptab" id="bu-tab-examens" onclick="switchBullTab('examens')">Examens (CEPE, BEPC, BAC)</button>
+        <button class="ptab" id="bu-tab-examens" onclick="switchBullTab('examens')">Examens d'État (CEPE, BEPC, BAC)</button>
         <button class="ptab ec-dir" id="bu-tab-passage" onclick="switchBullTab('passage')">Fin d'année &amp; passage</button>
       </div>
       <div id="bu-pane-conseil">
@@ -800,9 +787,10 @@
         </div>
         <div id="bm-etat"></div>
         <div class="card"><div class="tbl-wrap"><table class="ec-edit"><thead><tr><th>Rang</th><th>Élève</th><th>Moyenne du mois</th><th>Observation</th><th></th></tr></thead><tbody id="t-mensuel"></tbody></table></div>
-          <div id="bm-actions"><div class="modal-ftr ec-peda-edit" style="border:0"><button class="btn btn-outline" onclick="enregistrerMois(false)">Enregistrer les observations</button><button class="btn btn-green" id="bm-publier" onclick="enregistrerMois(true)">Publier aux familles</button></div></div></div>
+          <div id="bm-actions"><div class="modal-ftr ec-peda-edit" style="border:0"><button class="btn btn-outline" onclick="enregistrerMois(false)">Enregistrer les observations</button><span class="sec-sub" id="bm-accord" style="align-self:center"></span><button class="btn btn-green" id="bm-publier" onclick="enregistrerMois(true)">Publier aux familles</button></div></div></div>
       </div>
       <div id="bu-pane-examens" style="display:none">
+        <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span><strong>Le CEPE, le BEPC et le BAC sont des examens d'État</strong> : ils sont organisés et corrigés par le ministère, pas par l'école. L'école présente ses candidats, puis reporte ici les résultats officiels quand ils sont publiés (liste affichée, journal, site du ministère), avec la date de publication. La moyenne annuelle de l'école n'est donnée qu'à titre de comparaison.</span></div>
         <div class="ex-listes" id="ex-listes" aria-label="Choisir la liste des candidats"></div>
         <div class="ec-filters">
           <div class="fg"><label class="fl" for="ex-annee">Année scolaire</label><select class="fs" id="ex-annee" onchange="renderExamens()"></select></div>
@@ -815,8 +803,9 @@
           <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="effacerFiltresExamens()">Effacer les filtres</button></div>
         </div>
         <div class="ec-totals" id="ex-totaux"></div>
-        <div class="card"><div class="card-hdr"><div><div class="card-title">Candidats et résultats</div><div class="sec-sub" id="ex-nb"></div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer la liste affichée</button><button class="btn btn-green btn-sm ec-peda-edit" id="ex-save" onclick="saveExamens()">Enregistrer les résultats</button></div></div>
-          <div class="tbl-wrap"><table><thead><tr><th>Examen</th><th>Classe</th><th>Élève</th><th>Né(e) le</th><th>Moyenne annuelle</th><th>Résultat</th><th>Mention</th></tr></thead><tbody id="t-examens"></tbody></table></div></div>
+        <div class="card"><div class="card-hdr"><div><div class="card-title">Candidats et résultats officiels</div><div class="sec-sub" id="ex-nb"></div></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="imprimerCandidats()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer la liste affichée</button><button class="btn btn-green btn-sm ec-peda-edit" id="ex-save" onclick="saveExamens()">Enregistrer les résultats officiels</button></div></div>
+          <div class="ec-filters ec-peda-edit" id="ex-officiel" style="margin:0 0 10px"><div class="fg"><label class="fl" for="ex-publie">Résultats publiés par l'État le</label><input class="fi" type="date" id="ex-publie" oninput="this.dataset.touche='1'"/></div><div class="fg" style="flex:2"><label class="fl" for="ex-source">Source officielle</label><input class="fi" id="ex-source" oninput="g('ex-publie').dataset.touche='1'" placeholder="Ex. : liste de la Direction des examens et concours, journal officiel, site du ministère"/></div></div>
+          <div class="tbl-wrap"><table><thead><tr><th>Examen</th><th>Classe</th><th>Élève</th><th>Né(e) le</th><th>Moy. annuelle (école)</th><th>Résultat officiel</th><th>Mention</th></tr></thead><tbody id="t-examens"></tbody></table></div></div>
       </div>
       <div id="bu-pane-passage" style="display:none">
         <div class="alert-box ab-blue" style="margin-bottom:12px"><span>ℹ</span><span>À la fin de l'année : vérifiez les décisions (onglet « Conseils », période « Année »), choisissez la classe d'accueil de chaque classe, puis préparez l'année suivante. L'année qui se termine est <strong>archivée</strong> (notes, frais, paiements, absences), les restes à payer deviennent un <strong>arriéré</strong> sur la nouvelle année, et les élèves passent dans leur nouvelle classe.</span></div>
@@ -2338,23 +2327,23 @@
 </div></div>
 
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=9"></script>
-<script src="assets/js/ecole-core.js?v=9"></script>
-<script src="assets/js/ecole-scolaire.js?v=9"></script>
-<script src="assets/js/mini-pdf.js?v=9"></script>
-<script src="assets/js/ecole-demo.js?v=9"></script>
-<script src="assets/js/app.js?v=9"></script>
-<script src="assets/js/mobile-money.js?v=9"></script>
-<script src="assets/js/ecole.js?v=9"></script>
-<script src="assets/js/ecole-peda.js?v=9"></script>
-<script src="assets/js/ecole-vie.js?v=9"></script>
-<script src="assets/js/ecole-admin.js?v=9"></script>
-<script src="assets/js/ecole-stats.js?v=9"></script>
-<script src="assets/js/ecole-espace.js?v=9"></script>
-<script src="assets/js/ecole-import.js?v=9"></script>
-<script src="assets/js/ecole-services.js?v=9"></script>
-<script src="assets/js/ecole-bureau.js?v=9"></script>
-<script src="assets/js/ecole-outils.js?v=9"></script>
-<script src="assets/js/ecole-registres.js?v=9"></script>
+<script src="assets/js/devise.js?v=10"></script>
+<script src="assets/js/ecole-core.js?v=10"></script>
+<script src="assets/js/ecole-scolaire.js?v=10"></script>
+<script src="assets/js/mini-pdf.js?v=10"></script>
+<script src="assets/js/ecole-demo.js?v=10"></script>
+<script src="assets/js/app.js?v=10"></script>
+<script src="assets/js/mobile-money.js?v=10"></script>
+<script src="assets/js/ecole.js?v=10"></script>
+<script src="assets/js/ecole-peda.js?v=10"></script>
+<script src="assets/js/ecole-vie.js?v=10"></script>
+<script src="assets/js/ecole-admin.js?v=10"></script>
+<script src="assets/js/ecole-stats.js?v=10"></script>
+<script src="assets/js/ecole-espace.js?v=10"></script>
+<script src="assets/js/ecole-import.js?v=10"></script>
+<script src="assets/js/ecole-services.js?v=10"></script>
+<script src="assets/js/ecole-bureau.js?v=10"></script>
+<script src="assets/js/ecole-outils.js?v=10"></script>
+<script src="assets/js/ecole-registres.js?v=10"></script>
 </body>
 </html>

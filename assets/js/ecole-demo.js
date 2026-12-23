@@ -269,7 +269,10 @@
       decisionsAnnuelles[x.id] = 'Admis';
       if (!E.niveau(c.niveau).examen) return;
       const ok = (x.moyenne ?? 0) >= 9.5;
-      examens[x.id] = { resultat: ok ? 'Admis' : 'Ajourné', mention: !ok ? '' : x.moyenne >= 16 ? 'Très bien' : x.moyenne >= 14 ? 'Bien' : x.moyenne >= 12 ? 'Assez bien' : 'Passable' };
+      // Résultats publiés par l'État en été (le CEPE d'abord, puis le BEPC et le BAC), reportés ensuite par l'école.
+      const ex = E.niveau(c.niveau).examen, fin = annee.id.slice(5, 9);
+      examens[x.id] = { resultat: ok ? 'Admis' : 'Ajourné', mention: !ok ? '' : x.moyenne >= 16 ? 'Très bien' : x.moyenne >= 14 ? 'Bien' : x.moyenne >= 12 ? 'Assez bien' : 'Passable',
+        publieLe: fin + (ex === 'CEPE' ? '-07-04' : ex === 'BEPC' ? '-07-18' : '-08-01'), source: 'Liste officielle de la Direction des examens et concours' };
     }));
 
     /* ── Cours publiés (avec de vrais PDF pour l'année en cours) et cahier de textes ── */

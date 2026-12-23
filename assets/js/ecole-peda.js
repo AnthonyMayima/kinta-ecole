@@ -260,8 +260,13 @@ function renderConseil(){
   const av = SC.avancementSaisie(db, classe, tri);
   const t = (db.calendrier.trimestres || []).find(x => x.id === tri);
   const manquantes = SC.matieresClasse(db, classe).filter(m => !(db.evaluations || []).some(e => e.classeId === classe.id && e.trimestre === tri && e.matiereId === m.matiereId)).map(m => m.matiere.nom);
-  g('bu-etat').innerHTML = `<div class="ec-totals">
-    <div class="ec-total ${av.pct === 100 ? 'main' : ''}"><span>Saisie des notes</span><strong>${av.avecNote}/${av.total}</strong><em>${manquantes.length ? 'Manque : ' + esc(manquantes.slice(0, 4).join(', ')) + (manquantes.length > 4 ? '…' : '') : 'Toutes les matières ont des notes'}</em></div>
+  const complet = av.pct === 100, etape = (n, fait, titre, texte) => `<div class="bu-etape${fait ? ' fait' : ''}"><span>${fait ? '✓' : n}</span><div><strong>${titre}</strong><em>${texte}</em></div></div>`;
+  g('bu-etat').innerHTML = `<div class="bu-circuit" aria-label="Étapes avant la publication des bulletins">
+      ${etape(1, complet, 'Notes complètes', complet ? 'Toutes les matières ont leur composition' : 'Les professeurs saisissent : ' + av.avecCompo + '/' + av.total + ' matières')}
+      ${etape(2, !!verrou, 'Notes validées', verrou ? 'par ' + esc(verrou.par || '') : 'Le censeur ou le directeur verrouille la saisie')}
+      ${etape(3, !!cons.publie, 'Accord du directeur', cons.publie ? 'Publié le ' + esc(fmtDate(cons.publieLe || cons.date || '')) : 'Il publie : parents et élèves le voient dans l\'application')}
+    </div><div class="ec-totals">
+    <div class="ec-total ${complet ? 'main' : ''}"><span>Saisie des notes</span><strong>${av.avecNote}/${av.total}</strong><em>${manquantes.length ? 'Manque : ' + esc(manquantes.slice(0, 4).join(', ')) + (manquantes.length > 4 ? '…' : '') : 'Toutes les matières ont des notes'}</em></div>
     ${res.maternelle ? '' : `<div class="ec-total"><span>Moyenne de la classe</span><strong>${fmtNote(res.stats.moyenneClasse)}</strong><em>Plus forte ${fmtNote(res.stats.plusForte)} · plus faible ${fmtNote(res.stats.plusFaible)}</em></div><div class="ec-total"><span>Moyenne ≥ 10</span><strong>${res.stats.reussite ?? '—'} %</strong><em>${res.stats.classes} élève(s) classé(s) sur ${res.stats.effectif}</em></div>`}
     <div class="ec-total ${verrou ? 'main' : ''}"><span>Notes</span><strong>${verrou ? 'Validées' : 'Ouvertes'}</strong><em>${verrou ? 'le ' + esc(fmtDate(verrou.date)) + ' par ' + esc(verrou.par) : 'les professeurs peuvent encore saisir'}${verrou?.rouvertes?.length ? '<br>rouvertes : ' + esc(verrou.rouvertes.map(nomMatiere).join(', ')) : ''}</em></div>
     <div class="ec-total ${cons.publie ? 'main' : ''}"><span>Espace parents</span><strong>${cons.publie ? 'Publié' : 'Non publié'}</strong></div></div>`;
@@ -275,7 +280,10 @@ function renderConseil(){
       <td><input class="fi" data-f="obs" value="${esc(cons.observations?.[x.id] || '')}" placeholder="Bon trimestre, peut mieux faire…"${edit ? '' : ' disabled'}/></td>
       <td><div style="display:flex;gap:4px"><button class="btn btn-outline btn-xs" onclick="imprimerBulletins(['${esc(x.id)}'])">Bulletin</button><button class="btn btn-outline btn-xs" onclick="imprimerReleve('${esc(x.id)}')">Relevé</button></div></td></tr>`;
   }).join('') || emptyR(7, 'Aucun élève');
-  g('bu-actions').innerHTML = edit ? `<button class="btn btn-outline" onclick="toggleValidation()">${verrou ? 'Rouvrir la saisie de toutes les matières' : '🔒 Valider les notes du trimestre'}</button><button class="btn btn-outline" onclick="togglePublication()">${cons.publie ? 'Retirer de l\'espace parents' : 'Publier aux parents'}</button><button class="btn btn-green" onclick="saveConseil()">Enregistrer le conseil</button>` : '';
+  const peutPublier = cons.publie || (complet && verrou);
+  const publication = !isDir() ? '<span class="sec-sub" style="align-self:center">La publication aux familles revient au directeur.</span>'
+    : `<button class="btn btn-outline" onclick="togglePublication()"${peutPublier ? '' : ` disabled title="${complet ? 'Validez d\'abord les notes' : 'Il manque des compositions'}"`}>${cons.publie ? 'Retirer de l\'espace parents' : 'Publier aux parents et aux élèves'}</button>`;
+  g('bu-actions').innerHTML = edit ? `<button class="btn btn-outline" onclick="toggleValidation()">${verrou ? 'Rouvrir la saisie de toutes les matières' : '🔒 Valider les notes du trimestre'}</button>${publication}<button class="btn btn-green" onclick="saveConseil()">Enregistrer le conseil</button>` : '';
 }
 function renderConseilAnnuel(classe, edit){
   const an = SC.resultatsAnnuels(db, classe);
@@ -295,17 +303,26 @@ async function saveDecisionsAnnuelles(){
   g('t-conseil').querySelectorAll('tr[data-eleve]').forEach(tr => { const v = tr.querySelector('[data-f=annuel]').value; if (v) d[tr.dataset.eleve] = v; else delete d[tr.dataset.eleve]; });
   await commitEcole(() => { db.decisionsAnnuelles = d; }, 'Décisions de fin d\'année enregistrées');
 }
+const compositionsManquantes = (classe, tri) => SC.matieresClasse(db, classe).filter(m => !(db.evaluations || []).some(e => e.classeId === classe.id && e.trimestre === tri && e.matiereId === m.matiereId && (e.type === 'composition' || SC.estMaternelle(classe)))).map(m => m.matiere.nom);
 async function toggleValidation(){
-  const classe = classeById(gv('bu-classe')), cle = cleConseil(classe.id, gv('bu-tri'));
+  const classe = classeById(gv('bu-classe')), tri = gv('bu-tri'), cle = cleConseil(classe.id, tri);
+  const manque = compositionsManquantes(classe, tri);
+  if (!db.validations?.[cle] && manque.length){ toast('Impossible de valider : composition manquante en ' + manque.slice(0, 4).join(', ') + (manque.length > 4 ? '…' : ''), 'red'); return; }
   const v = { ...db.validations };
   if (v[cle]) delete v[cle]; else v[cle] = { par: CU?.label || '', date: today() };
   await commitEcole(() => { db.validations = v; }, v[cle] ? 'Notes validées : les professeurs ne peuvent plus les modifier' : 'Saisie des notes rouverte');
 }
 async function togglePublication(){
   const classe = classeById(gv('bu-classe')), cle = cleConseil(classe.id, gv('bu-tri'));
+  if (!isDir()){ toast('Seul le directeur publie les bulletins aux familles', 'amber'); return; }
   const c = { ...(db.conseils[cle] || {}) }; c.publie = !c.publie; if (c.publie) c.publieLe = today();
-  if (c.publie && !db.validations?.[cle] && !confirm('Les notes ne sont pas encore validées. Publier quand même les résultats aux parents ?')) return;
-  await commitEcole(() => { db.conseils = { ...db.conseils, [cle]: c }; }, c.publie ? 'Résultats publiés dans l\'espace parents' : 'Résultats retirés de l\'espace parents');
+  if (c.publie){
+    const manque = compositionsManquantes(classe, gv('bu-tri'));
+    if (manque.length){ toast('Toutes les notes ne sont pas remplies : ' + manque.slice(0, 4).join(', ') + (manque.length > 4 ? '…' : ''), 'red'); return; }
+    if (!db.validations?.[cle]){ toast('Validez d\'abord les notes du trimestre : la saisie sera verrouillée avant la publication', 'red'); return; }
+    if (!confirm('Publier les bulletins de ' + classe.nom + ' ? Les parents et les élèves les verront aussitôt dans l\'application.')) return;
+  }
+  await commitEcole(() => { db.conseils = { ...db.conseils, [cle]: c }; }, c.publie ? 'Bulletins publiés : parents et élèves les voient dans l\'application' : 'Bulletins retirés de l\'application');
 }
 
 /* Bulletins imprimés */
@@ -412,16 +429,26 @@ function afficherExamens(){
   remplirSelect(g('ex-classe'), [{ value: '', label: 'Toutes les classes' }, ...unique(tous.filter(x => !gv('ex-examen') || x.examen === gv('ex-examen')).map(x => [x.c.id, x.c.nom]))]);
   const liste = candidatsFiltres(tous), edit = canPeda() && !exArchive;
   sg('ex-nb', liste.length + ' candidat(s) affiché(s) sur ' + tous.length + (exArchive ? ' · année archivée, consultation seule' : ''));
-  g('ex-save').style.display = exArchive ? 'none' : '';
-  const parExamen = {}; liste.forEach(x => { const r = db.examens?.[x.e.id]?.resultat; const p = parExamen[x.examen] = parExamen[x.examen] || { n: 0, admis: 0, presents: 0 }; p.n++; if (r && r !== 'Absent') p.presents++; if (r === 'Admis') p.admis++; });
-  g('ex-totaux').innerHTML = Object.entries(parExamen).map(([ex, p]) => `<div class="ec-total ${p.presents ? 'main' : ''}"><span>${esc(ex)}</span><strong>${p.presents ? Math.round(p.admis / p.presents * 100) + ' %' : '—'}</strong><em>${p.n} candidat(s) · ${p.admis} admis sur ${p.presents} résultat(s)</em></div>`).join('') || '<div class="sec-sub">Aucune classe d\'examen (CM2, 3e, Terminale) dans l\'école.</div>';
+  g('ex-save').style.display = exArchive ? 'none' : ''; g('ex-officiel').style.display = exArchive || !edit ? 'none' : '';
+  // Date et source de la publication officielle : reprises du dernier résultat enregistré dans la liste affichée.
+  const dejaPublie = liste.map(x => db.examens?.[x.e.id]).find(r => r?.publieLe);
+  if (!g('ex-publie').dataset.touche){ g('ex-publie').value = dejaPublie?.publieLe || ''; g('ex-source').value = dejaPublie?.source || ''; }
+  const parExamen = {}; liste.forEach(x => { const r = db.examens?.[x.e.id]?.resultat; const p = parExamen[x.examen] = parExamen[x.examen] || { n: 0, admis: 0, presents: 0 }; p.n++; if (r && r !== 'Absent') p.presents++; if (r === 'Admis') p.admis++; const le = db.examens?.[x.e.id]?.publieLe; if (le && (!p.publieLe || le > p.publieLe)) p.publieLe = le; });
+  g('ex-totaux').innerHTML = Object.entries(parExamen).map(([ex, p]) => `<div class="ec-total ${p.presents ? 'main' : ''}"><span>${esc(ex)}</span><strong>${p.presents ? Math.round(p.admis / p.presents * 100) + ' %' : '—'}</strong><em>${p.n} candidat(s) · ${p.admis} admis sur ${p.presents} résultat(s)${p.publieLe ? '<br>résultats officiels du ' + esc(fmtDate(p.publieLe)) : p.presents ? '' : '<br>en attente des résultats de l\'État'}</em></div>`).join('') || '<div class="sec-sub">Aucune classe d\'examen (CM2, 3e, Terminale) dans l\'école.</div>';
   g('t-examens').innerHTML = liste.map(({ e, c, examen, moyenne }) => { const r = db.examens?.[e.id] || {}; return `<tr data-eleve="${esc(e.id)}"><td><span class="badge b-purple">${esc(examen)}</span></td><td>${esc(c.nom)}</td><td class="bold">${esc(nomEleve(e))}</td><td>${esc(fmtDate(e.dateNaissance || ''))}</td><td>${fmtNote(moyenne)}</td><td><select class="fs" data-f="resultat"${edit ? '' : ' disabled'}><option value="">—</option>${['Admis', 'Ajourné', 'Absent'].map(v => `<option${r.resultat === v ? ' selected' : ''}>${v}</option>`).join('')}</select></td><td><select class="fs" data-f="mention"${edit ? '' : ' disabled'}><option value="">—</option>${['Passable', 'Assez bien', 'Bien', 'Très bien'].map(v => `<option${r.mention === v ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>`; }).join('') || emptyR(7, tous.length ? 'Aucun candidat ne correspond à ces filtres' : 'Aucun candidat');
 }
 async function saveExamens(){
   if (exArchive) return;
-  const ex = { ...db.examens };
-  g('t-examens').querySelectorAll('tr[data-eleve]').forEach(tr => { const resultat = tr.querySelector('[data-f=resultat]').value, mention = tr.querySelector('[data-f=mention]').value; if (resultat) ex[tr.dataset.eleve] = { resultat, mention: resultat === 'Admis' ? mention : '' }; else delete ex[tr.dataset.eleve]; });
-  await commitEcole(() => { db.examens = ex; }, 'Résultats des examens enregistrés');
+  const ex = { ...db.examens }, publieLe = gv('ex-publie'), source = gv('ex-source').trim(), lignes = [...g('t-examens').querySelectorAll('tr[data-eleve]')];
+  const avecResultat = lignes.filter(tr => tr.querySelector('[data-f=resultat]').value);
+  // Les résultats viennent de l'État : on note quand et où ils ont été publiés.
+  if (avecResultat.length && !publieLe){ toast('Indiquez la date à laquelle l\'État a publié ces résultats', 'red'); g('ex-publie').focus(); return; }
+  if (publieLe && publieLe > today()){ toast('La date de publication ne peut pas être dans le futur', 'red'); return; }
+  lignes.forEach(tr => { const id = tr.dataset.eleve, resultat = tr.querySelector('[data-f=resultat]').value, mention = tr.querySelector('[data-f=mention]').value, avant = db.examens?.[id];
+    if (!resultat){ delete ex[id]; return; }
+    const change = !avant || avant.resultat !== resultat || (avant.mention || '') !== (resultat === 'Admis' ? mention : '');
+    ex[id] = { resultat, mention: resultat === 'Admis' ? mention : '', publieLe: change || !avant.publieLe ? publieLe : avant.publieLe, source: change || !avant.publieLe ? source : (avant.source || '') }; });
+  if (await commitEcole(() => { db.examens = ex; }, 'Résultats officiels enregistrés')) delete g('ex-publie').dataset.touche;
 }
 function imprimerCandidats(){ avecAnnee(exArchive, imprimerListeCandidats); }
 function imprimerListeCandidats(){
@@ -445,12 +472,21 @@ function renderMensuel(){
   const mats = SC.matieresClasse(db, classe), manque = mats.filter(x => !faites.has(x.matiereId)).map(x => x.matiere.nom), s = r.stats;
   g('bm-etat').innerHTML = `<div class="ec-totals"><div class="ec-total"><span>Matières composées</span><strong>${mats.length - manque.length}/${mats.length}</strong><em>${manque.length ? 'Sans note : ' + esc(manque.slice(0, 4).join(', ')) + (manque.length > 4 ? '…' : '') : 'Toutes les matières'}</em></div>${r.maternelle ? '' : `<div class="ec-total"><span>Moyenne de la classe</span><strong>${fmtNote(s.moyenneClasse)}</strong><em>Plus forte ${fmtNote(s.plusForte)} · plus faible ${fmtNote(s.plusFaible)}</em></div>`}<div class="ec-total ${b.publie ? 'main' : ''}"><span>Espace des familles</span><strong>${b.publie ? 'Publié' : 'Non publié'}</strong>${b.publie ? `<em>le ${esc(fmtDate(b.publieLe))}</em>` : ''}</div></div>`;
   g('t-mensuel').innerHTML = r.eleves.slice().sort((a, c) => (a.rang || 999) - (c.rang || 999)).map(x => `<tr data-eleve="${esc(x.id)}"><td>${x.rang ? x.rang + (x.exaequo ? ' ex æquo' : '') : '—'}</td><td class="bold">${esc(nomEleve(eleveById(x.id)))}</td><td class="${x.moyenne !== null && x.moyenne < 10 ? 'txt-red' : ''}"><strong>${r.maternelle ? x.lignes.filter(l => l.competence === 'A').length + ' acquis' : fmtNote(x.moyenne)}</strong></td><td><input class="fi" data-f="obs" aria-label="Observation" value="${esc(b.observations?.[x.id] || '')}" placeholder="${esc(SC.appreciation(x.moyenne) || 'Observation')}"${edit ? '' : ' disabled'}/></td><td><button class="btn btn-outline btn-xs" onclick="imprimerBulletinsMois(['${esc(x.id)}'])">${icon('printer')} Bulletin</button></td></tr>`).join('') || emptyR(5, 'Aucun élève');
-  g('bm-publier').textContent = b.publie ? 'Retirer de l\'espace des familles' : 'Publier aux familles'; g('bm-publier').className = 'btn ' + (b.publie ? 'btn-outline' : 'btn-green');
+  const bp = g('bm-publier'); bp.style.display = isDir() ? '' : 'none';
+  bp.textContent = b.publie ? 'Retirer de l\'espace des familles' : 'Publier aux familles'; bp.className = 'btn ' + (b.publie ? 'btn-outline' : 'btn-green');
+  bp.disabled = !b.publie && manque.length > 0; bp.title = bp.disabled ? 'Il manque la composition de : ' + manque.join(', ') : '';
+  g('bm-accord').textContent = isDir() ? (manque.length && !b.publie ? 'Publication possible quand toutes les matières sont composées.' : '') : 'La publication aux familles revient au directeur.';
 }
 function enregistrerMois(publier){
   const observations = Object.fromEntries([...g('t-mensuel').querySelectorAll('tr[data-eleve]')].map(tr => [tr.dataset.eleve, tr.querySelector('[data-f=obs]').value.trim()]).filter(([, v]) => v));
   const cle = cleMois(gv('bm-classe'), gv('bm-mois')), b = { ...bulletinDuMois(), observations, par: CU?.label || '' };
-  if (publier){ b.publie = !b.publie; if (b.publie) b.publieLe = today(); }
+  if (publier){
+    if (!isDir()){ toast('Seul le directeur publie les bulletins aux familles', 'amber'); return; }
+    const classe = classeById(gv('bm-classe')), faites = new Set(SC.evalsDuMois(db, classe, gv('bm-mois')).map(e => e.matiereId));
+    const manque = SC.matieresClasse(db, classe).filter(x => !faites.has(x.matiereId)).map(x => x.matiere.nom);
+    if (!b.publie && manque.length){ toast('Toutes les matières n\'ont pas encore leur composition : ' + manque.slice(0, 4).join(', ') + (manque.length > 4 ? '…' : ''), 'red'); return; }
+    b.publie = !b.publie; if (b.publie) b.publieLe = today();
+  }
   return commitEcole(() => { db.bulletinsMensuels = { ...db.bulletinsMensuels, [cle]: b }; }, !publier ? 'Observations enregistrées' : b.publie ? 'Bulletins du mois publiés : les familles sont prévenues dans leur application' : 'Bulletins du mois retirés');
 }
 function imprimerBulletinsMois(ids){

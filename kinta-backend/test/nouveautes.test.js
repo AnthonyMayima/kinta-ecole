@@ -77,7 +77,8 @@ test('bulletin du mois : visible par la famille seulement une fois publié, avec
   assert.ok(ev, 'la démonstration contient des compositions mensuelles');
   const eleve = s.eleves.find(x => x.classeId === ev.classeId && avecCode(s)(x)), cles = Object.keys(s.bulletinsMensuels).filter(k => k.startsWith(ev.classeId + '|') && s.bulletinsMensuels[k].publie);
   const jeton = await parentDe(s, eleve), vue = async () => { const d = (await req('/api/parents/espace', { jeton })).d; return JSON.stringify(d).match(new RegExp('BUL-' + eleve.id + '-\\d{4}-\\d{2}(?!\\d)', 'g')) || []; };
-  const publier = v => changer(cen, x => { for (const k of cles) x.bulletinsMensuels[k].publie = v; });
+  const publier = (v, qui = admin) => changer(qui, x => { for (const k of cles) x.bulletinsMensuels[k].publie = v; });
+  assert.equal((await publier(false, cen)).statut, 403, 'le censeur ne retire pas un bulletin publié');
   assert.ok(cles.length); reussi(await publier(false)); assert.deepEqual(await vue(), []);
   reussi(await publier(true)); assert.ok((await vue()).length >= cles.length);
   const n = SC.notificationsEleve((await etat(admin)).state, eleve, 'parents', JOUR).find(x => x.lien?.mois);

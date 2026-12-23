@@ -72,12 +72,19 @@ test('notes des professeurs, validation, appel, bulletins publiés et espace par
   st.data.state.evaluations[0].notes.E1 = 25;
   assert.equal((await A('/state', { method: 'PUT', token: prof.token, body: { state: st.data.state, base_version: st.data.version } })).status, 400);
 
-  // Le censeur valide le trimestre et publie le bulletin : le professeur ne peut plus modifier.
+  // Le censeur valide le trimestre et tient le conseil : le professeur ne peut plus modifier.
   st = await A('/state', { token: cen.token });
   const c = st.data.state;
   c.validations = { 'C6|T1': { par: 'censeur', date: '2026-12-15' } };
-  c.conseils = { 'C6|T1': { decisions: { E1: 'Tableau d\'honneur' }, publie: true } };
+  c.conseils = { 'C6|T1': { decisions: { E1: 'Tableau d\'honneur' } } };
   assert.equal((await A('/state', { method: 'PUT', token: cen.token, body: { state: c, base_version: st.data.version } })).status, 200);
+  // Le censeur ne publie pas aux familles : c'est le dernier accord du directeur.
+  st = await A('/state', { token: cen.token });
+  st.data.state.conseils['C6|T1'].publie = true;
+  assert.equal((await A('/state', { method: 'PUT', token: cen.token, body: { state: st.data.state, base_version: st.data.version } })).status, 403);
+  st = await A('/state', { token: dirT });
+  st.data.state.conseils['C6|T1'].publie = true;
+  assert.equal((await A('/state', { method: 'PUT', token: dirT, body: { state: st.data.state, base_version: st.data.version } })).status, 200);
   st = await A('/state', { token: prof.token });
   st.data.state.evaluations[0].notes.E1 = 18;
   assert.equal((await A('/state', { method: 'PUT', token: prof.token, body: { state: st.data.state, base_version: st.data.version } })).status, 403);

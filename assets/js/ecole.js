@@ -847,19 +847,7 @@ function renderActionsRapides(){
   box.hidden = !A.length;
 }
 
-/* ── Guide de démarrage ── */
-const GUIDE_REDUIT_KEY = 'kinta_guide_reduit';
-function basculerGuide(){ localStorage.setItem(GUIDE_REDUIT_KEY, localStorage.getItem(GUIDE_REDUIT_KEY) === '1' ? '0' : '1'); renderSetupGuide(); }
-const _baseRenderSetupGuide = renderSetupGuide;
-// Le guide sert à la direction ; il se réduit à sa barre de progression sans perdre l'avancement.
-window.renderSetupGuide = function(){
-  const guide = g('setup-guide'); if (!guide) return;
-  if (!isDir()){ guide.hidden = true; guide.style.display = 'none'; return; }
-  _baseRenderSetupGuide();
-  const reduit = localStorage.getItem(GUIDE_REDUIT_KEY) === '1';
-  guide.classList.toggle('reduit', reduit);
-  const b = g('setup-toggle'); if (b){ b.textContent = reduit ? 'Afficher' : 'Réduire'; b.setAttribute('aria-expanded', String(!reduit)); }
-};
+/* Le guide de démarrage du tableau de bord a été retiré : renderSetupGuide ne trouve plus de section et ne fait rien. */
 window.setupSteps = function(){
   const st = db.settings || {};
   return [

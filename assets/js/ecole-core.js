@@ -463,6 +463,9 @@
     }
     if (role === 'censeur'){
       const out = { ...current, classes: envoye.classes || current.classes, calendrier: envoye.calendrier || current.calendrier };
+      // Le censeur valide les notes et prépare le conseil ; seul le directeur publie (ou retire) les bulletins aux familles.
+      const publicationChangee = (avant, apres) => apres !== undefined && Object.keys({ ...avant, ...apres }).some(k => !!avant?.[k]?.publie !== !!apres?.[k]?.publie);
+      if (publicationChangee(current.conseils, envoye.conseils) || publicationChangee(current.bulletinsMensuels, envoye.bulletinsMensuels)) return err('Seul le directeur publie les bulletins aux familles');
       for (const k of [...CLES_PEDAGOGIE, ...CLES_VIE_SCOLAIRE, ...CLES_COMMUNICATION, ...CLES_RESSOURCES]) if (k !== 'evaluations' && envoye[k] !== undefined) out[k] = envoye[k];
       // Le censeur ne change que les notes des matières qu'il enseigne lui-même.
       if (envoye.evaluations !== undefined){ const notes = fusionnerNotes(current, envoye.evaluations, user?.id, aujourdhui); if (notes.erreur) return err(notes.erreur); out.evaluations = notes.evaluations; }

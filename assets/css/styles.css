@@ -965,7 +965,7 @@ body[data-role="secretaire"] .ec-gestion-classes, body[data-role="professeur"] .
 body[data-role="secretaire"] .ec-cal-edit, body[data-role="professeur"] .ec-cal-edit { display: none !important; }
 body[data-role="professeur"] .ec-ev-edit { display: none !important; }
 /* Le tableau de bord de la boutique est masqué : seuls restent ceux de l'école (bandeau, tâches, actions rapides, guide, chiffres). */
-#page-dashboard > *:not(#setup-guide):not(#ec-dash):not(#ec-hero):not(#ed-taches):not(#ed-actions) { display: none !important; }
+#page-dashboard > *:not(#ec-dash):not(#ec-hero):not(#ed-taches):not(#ed-actions) { display: none !important; }
 #page-dashboard > #ec-hero[hidden], #page-dashboard > #ed-actions[hidden] { display: none !important; }
 /* Tableau de bord */
 /* auto-fit : quand des cartes sont masquées pour un rôle, les autres reprennent la place (pas de trous). */
@@ -1047,7 +1047,6 @@ body[data-role="professeur"] .ec-ev-edit { display: none !important; }
 [data-theme="dark"] .sec-check { color: var(--text-s); }
 
 #t-impayes a, #t-encaissements a { color: inherit; text-decoration: none; } #t-impayes a:hover, #t-encaissements a:hover { color: var(--ink-texte); text-decoration: underline; }
-body:not([data-role="admin"]) #setup-guide { display: none !important; }
 @media (max-width: 600px) {
   #page-classes th:nth-child(2), #page-classes td:nth-child(2), #page-classes th:nth-child(4), #page-classes td:nth-child(4),
   #page-classes th:nth-child(5), #page-classes td:nth-child(5), #page-classes th:nth-child(6), #page-classes td:nth-child(6) { display: none; }
@@ -1130,16 +1129,13 @@ body:not([data-role="professeur"]) .ec-prof { display: none !important; }
 /* Actions rapides du tableau de bord (avant les chiffres, y compris sur téléphone). */
 .ec-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 @media (max-width: 600px) { .ec-actions { display: grid; grid-template-columns: 1fr; } .ec-actions .btn { justify-content: center; padding: 12px; } }
-/* Guide de démarrage réduit : seulement le titre et la progression. */
-.setup-guide.reduit .setup-list, .setup-guide.reduit .setup-guide-foot, .setup-guide.reduit #setup-guide-message, .setup-guide.reduit .setup-eyebrow { display: none; }
-.setup-score #setup-toggle { margin-top: 6px; }
 
 /* ════════════ Outils du quotidien (ecole-outils.js) ════════════ */
 /* Écran de connexion : photo de l'école à gauche sur grand écran. */
 .auth-photo { display: none; }
 @media (min-width: 980px) {
   .auth-wrap { padding-left: 50%; }
-  .auth-photo { display: block; position: absolute; inset: 0 auto 0 0; width: 50%; background: url('../img/direction.jpg') center/cover no-repeat; }
+  .auth-photo { display: block; position: absolute; inset: 0 auto 0 0; width: 50%; background: url('../img/direction.jpg') 80% center/cover no-repeat; }
   .auth-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23,31,90,.05) 35%, rgba(23,31,90,.88) 100%); }
   .auth-photo-txt { position: absolute; left: 44px; right: 44px; bottom: 44px; z-index: 1; color: #fff; display: flex; flex-direction: column; gap: 8px; }
   .auth-photo-txt strong { font-size: 28px; line-height: 1.15; letter-spacing: -.6px; max-width: 460px; }
@@ -1327,3 +1323,12 @@ body:not([data-role="professeur"]) .ec-prof { display: none !important; }
 @media (max-width: 700px) { .rf-grid { grid-template-columns: 1fr; } .rf-ligne { grid-template-columns: 1fr 1fr 28px; } .rf-ligne > :nth-child(3) { grid-column: 1 / 3; } }
 [data-theme="dark"] .rg-sig, [data-theme="dark"] .rg-canvas { background: #f8fafc; }
 [data-theme="dark"] .rg-prog-a { background: #f1f5f9; }
+
+/* Bulletins : les trois étapes avant que les familles les voient. */
+.bu-circuit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.bu-etape { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.bu-etape > span { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: #f1f5f9; color: #64748b; }
+.bu-etape.fait { border-color: #bbf7d0; background: #f0fdf4; } .bu-etape.fait > span { background: #16a34a; color: #fff; }
+.bu-etape strong { display: block; font-size: 13px; color: #0f172a; } .bu-etape em { font-style: normal; font-size: 11.5px; color: #64748b; }
+@media (max-width: 700px) { .bu-circuit { grid-template-columns: 1fr; } }
+[data-theme="dark"] .bu-etape { background: #1e293b; border-color: #334155; } [data-theme="dark"] .bu-etape strong { color: #f8fafc; } [data-theme="dark"] .bu-etape.fait { background: #153622; border-color: #166534; }
