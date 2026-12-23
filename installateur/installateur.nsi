@@ -14,6 +14,7 @@ OutFile "${SORTIE}"
 InstallDir "$PROGRAMFILES64\Kinta Ecole"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 BrandingText "Kinta École ${VERSION}"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1036 "ProductName" "${NOM}"

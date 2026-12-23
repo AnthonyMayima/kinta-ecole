@@ -21,6 +21,8 @@ git -C "$RACINE" ls-files -z -- app.html app.webmanifest index.html manifest.web
   kinta-backend/package.json kinta-backend/package-lock.json kinta-backend/src kinta-backend/outils kinta-backend/database \
   | (cd "$RACINE" && xargs -0 cp --parents -t "$T/contenu/app")
 (cd "$T/contenu/app/kinta-backend" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --silent && rm -rf node_modules/.bin)
+# sql.js livre aussi des variantes de débogage et pour navigateur (18 Mo) : le serveur n'utilise que ces deux fichiers.
+find "$T/contenu/app/kinta-backend/node_modules/sql.js/dist" -type f ! -name sql-wasm.js ! -name sql-wasm.wasm -delete
 if find "$T/contenu" -name '*.db' -o -name 'cle-*.txt' | grep .; then echo 'Des données se sont glissées dans l'"'"'installateur' >&2; exit 1; fi
 cp "$ICI/lanceur.js" "$T/contenu/"
 
