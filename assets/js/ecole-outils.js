@@ -7,12 +7,7 @@
    · Fiche élève : résultats, absences, discipline, convocations, messages et alertes ;
    · Cloche : paiements faits par les parents depuis leur espace (direction et secrétariat) ;
    · Besoin d'aide : demande au support Kinta, suivi des réponses ;
-   · Photos de l'école sur l'écran de connexion et l'accueil.
 ════════════════════════════════════════════ */
-
-/* ════════════════ PHOTOS ════════════════ */
-const PHOTOS_ROLE = { admin: 'direction', secretaire: 'famille', censeur: 'corde', professeur: 'classe' };
-const photoDuRole = () => 'assets/img/' + (PHOTOS_ROLE[CU?.role] || 'marelle') + '.jpg';
 
 /* ════════════════ MES TÂCHES ════════════════ */
 const NIVEAUX_TACHE = { urgent: ['Urgent', 'b-red', 0], afaire: ['À faire', 'b-amber', 1], info: ['À suivre', 'b-blue', 2] };
@@ -121,7 +116,7 @@ function ajouterTachePerso(){
 }
 function cocherTachePerso(id, fait){ garderTachesPerso(tachesPerso().map(t => t.id === id ? { ...t, fait, faitLe: fait ? today() : '' } : t)); rafraichirTaches(); }
 function retirerTachePerso(id){ garderTachesPerso(tachesPerso().filter(t => t.id !== id)); rafraichirTaches(); }
-function rafraichirTaches(){ if (buTab === 'taches' && g('page-bureau')?.classList.contains('on')) bureauTaches(); if (g('page-dashboard')?.classList.contains('on')) renderHeroTaches(); updateEcoleBadges(); }
+function rafraichirTaches(){ if (buTab === 'taches' && g('page-bureau')?.classList.contains('on')) bureauTaches(); if (g('page-dashboard')?.classList.contains('on')) renderTachesDash(); updateEcoleBadges(); }
 
 function mesTaches(){
   const T = [];
@@ -152,30 +147,15 @@ window.updateEcoleBadges = function(){
   majCloche();
 };
 
-/* ════════════════ ACCUEIL : PHOTO ET TÂCHES DU JOUR ════════════════ */
-const MOMENT = () => { const h = new Date().getHours(); return h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'; };
-function heroHTML(T){
-  const n = k => T.filter(t => t.niveau === k).length, jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const sansCours = EC.jourSansCours(db.calendrier, today());
-  return `<div class="ec-hero-photo" style="background-image:url('${photoDuRole()}')" aria-hidden="true"></div>
-    <div class="ec-hero-txt"><span class="ec-hero-date">${esc(jour.charAt(0).toUpperCase() + jour.slice(1))}${sansCours ? ' · ' + esc(sansCours) : ''}</span>
-      <h2>${MOMENT()}, ${esc(CU?.label || '')}</h2><p>${esc(db.settings?.nom || 'Kinta École')} · ${esc(ROLE_LABELS[CU?.role] || '')} · Année ${esc(annee().id || '')}</p>
-      <div class="ec-hero-chips">${n('urgent') ? `<span class="u">${n('urgent')} urgente(s)</span>` : ''}${n('afaire') ? `<span class="a">${n('afaire')} à faire</span>` : ''}${!n('urgent') && !n('afaire') ? '<span class="ok">Tout est à jour ✓</span>' : ''}</div>
-      <button type="button" class="ec-hero-btn" onclick="nav('bureau');switchBureau('taches')">Voir toutes mes tâches</button></div>`;
+/* ════════════════ ACCUEIL : TÂCHES DU JOUR ════════════════ */
+// Tableau de bord : pas de bandeau photo, seulement « Mes tâches du jour ».
+function renderTachesDash(){
+  const box = g('ed-taches'); if (!box || !CU) return;
+  const T = mesTaches(), top = T.filter(t => t.niveau !== 'info').slice(0, 5);
+  box.innerHTML = top.length ? `<div class="card tk-dash"><div class="card-hdr"><div><div class="card-title">Mes tâches du jour</div><div class="sec-sub">Calculées par Kinta : elles disparaissent quand c'est fait.</div></div><button class="btn btn-outline btn-xs" onclick="nav('bureau');switchBureau('taches')">Tout voir (${T.length})</button></div>${top.map(ligneTache).join('')}</div>` : '';
 }
-function renderHeroTaches(){
-  const hero = g('ec-hero'), box = g('ed-taches'); if (!hero || !CU) return;
-  const T = mesTaches(); hero.innerHTML = heroHTML(T); hero.hidden = false;
-  if (box){
-    const top = T.filter(t => t.niveau !== 'info').slice(0, 5);
-    box.innerHTML = top.length ? `<div class="card tk-dash"><div class="card-hdr"><div><div class="card-title">Mes tâches du jour</div><div class="sec-sub">Calculées par Kinta : elles disparaissent quand c'est fait.</div></div><button class="btn btn-outline btn-xs" onclick="nav('bureau');switchBureau('taches')">Tout voir (${T.length})</button></div>${top.map(ligneTache).join('')}</div>` : '';
-  }
-}
-const _dashAvantHero = window.renderDash;
-window.renderDash = function(){ _dashAvantHero(); try { renderHeroTaches(); } catch (e) { console.error(e); } };
-// Espace du professeur : même bandeau, au-dessus de sa semaine.
-const _espaceAvantHero = PAGE_RENDERERS.espace;
-PAGE_RENDERERS.espace = () => { _espaceAvantHero(); const h = g('pr-hero'); if (h && CU){ h.innerHTML = heroHTML(mesTaches()); h.hidden = false; } };
+const _dashAvantTaches = window.renderDash;
+window.renderDash = function(){ _dashAvantTaches(); try { renderTachesDash(); } catch (e) { console.error(e); } };
 
 /* ════════════════ RECHERCHE DANS LE MENU ════════════════ */
 const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

@@ -964,9 +964,9 @@ body[data-role="censeur"] .ec-inscrire, body[data-role="professeur"] .ec-inscrir
 body[data-role="secretaire"] .ec-gestion-classes, body[data-role="professeur"] .ec-gestion-classes { display: none !important; }
 body[data-role="secretaire"] .ec-cal-edit, body[data-role="professeur"] .ec-cal-edit { display: none !important; }
 body[data-role="professeur"] .ec-ev-edit { display: none !important; }
-/* Le tableau de bord de la boutique est masqué : seuls restent ceux de l'école (bandeau, tâches, actions rapides, guide, chiffres). */
-#page-dashboard > *:not(#ec-dash):not(#ec-hero):not(#ed-taches):not(#ed-actions) { display: none !important; }
-#page-dashboard > #ec-hero[hidden], #page-dashboard > #ed-actions[hidden] { display: none !important; }
+/* Le tableau de bord de la boutique est masqué : seuls restent ceux de l'école (tâches, actions rapides, guide, chiffres). */
+#page-dashboard > *:not(#ec-dash):not(#ed-taches):not(#ed-actions) { display: none !important; }
+#page-dashboard > #ed-actions[hidden] { display: none !important; }
 /* Tableau de bord */
 /* auto-fit : quand des cartes sont masquées pour un rôle, les autres reprennent la place (pas de trous). */
 .ec-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -1174,28 +1174,6 @@ body:not([data-role="professeur"]) .ec-prof { display: none !important; }
 .sb-badge.sb-badge-urgent { animation: kintaPulse 2s ease-in-out 3; }
 @keyframes kintaPulse { 50% { box-shadow: 0 0 0 5px rgba(239,68,68,.25); } }
 
-/* Bandeau d'accueil avec la photo de l'école */
-.ec-hero { position: relative; border-radius: 16px; overflow: hidden; min-height: 178px; margin-bottom: 14px; display: flex; align-items: stretch; background: var(--ink-fort); color: #fff; }
-.ec-hero[hidden] { display: none; }
-.ec-hero-photo { position: absolute; inset: 0; background-size: cover; background-position: center 35%; }
-.ec-hero::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(23,31,90,.96) 0%, rgba(23,31,90,.86) 38%, rgba(23,31,90,.25) 70%, rgba(23,31,90,.05) 100%); }
-.ec-hero-txt { position: relative; z-index: 2; padding: 24px 28px; display: flex; flex-direction: column; gap: 6px; max-width: 620px; justify-content: center; }
-.ec-hero-date { font-size: 11.5px; font-weight: 600; letter-spacing: .4px; opacity: .8; }
-.ec-hero h2 { font-size: 25px; font-weight: 800; letter-spacing: -.6px; line-height: 1.15; }
-.ec-hero p { font-size: 13px; opacity: .85; }
-.ec-hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-.ec-hero-chips span { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); }
-.ec-hero-chips .u { background: #ef4444; border-color: #ef4444; }
-.ec-hero-chips .a { background: #f59e0b; border-color: #f59e0b; color: #1f1300; }
-.ec-hero-chips .ok { background: #16a34a; border-color: #16a34a; }
-.ec-hero-btn { align-self: flex-start; margin-top: 8px; background: #fff; color: var(--ink-fort); border: 0; border-radius: 9px; padding: 9px 14px; font: 700 12.5px 'Inter', sans-serif; cursor: pointer; }
-.ec-hero-btn:hover { background: var(--ink-doux); }
-@media (max-width: 700px) {
-  .ec-hero { min-height: 200px; }
-  .ec-hero::before { background: linear-gradient(180deg, rgba(23,31,90,.35) 0%, rgba(23,31,90,.92) 62%); }
-  .ec-hero-txt { padding: 70px 18px 18px; }
-  .ec-hero h2 { font-size: 21px; }
-}
 .ec-banniere { position: relative; border-radius: 14px; overflow: hidden; min-height: 130px; margin-bottom: 14px; background-size: cover; background-position: center 30%; display: flex; align-items: flex-end; }
 .ec-banniere::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(23,31,90,.92), rgba(23,31,90,.35) 65%, transparent); }
 .ec-banniere > div { position: relative; padding: 18px 22px; color: #fff; display: flex; flex-direction: column; gap: 4px; max-width: 560px; }
