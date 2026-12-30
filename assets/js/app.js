@@ -2567,8 +2567,6 @@ function closeMobileMenu(){document.body.classList.remove('sidebar-open');}
 const SIDEBAR_KEY='kinta_menu_reduit';
 function setSidebarCollapsed(collapsed){
   document.body.classList.toggle('sidebar-collapsed',collapsed);
-  const b=document.querySelector('.sb-collapse');
-  if(b){const label=collapsed?'Agrandir le menu':'Réduire le menu';b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-expanded',String(!collapsed));}
   document.querySelector('.sb-logo')?.setAttribute('aria-expanded',String(!collapsed));
   document.getElementById('sidebar-tooltip')?.classList.remove('visible');
   try{localStorage.setItem(SIDEBAR_KEY,collapsed?'1':'0');}catch(_){}
