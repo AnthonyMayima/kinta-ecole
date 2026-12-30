@@ -102,9 +102,9 @@ Vous créez ensuite les autres comptes depuis l'interface.
 | Rôle | Accès |
 |------|-------|
 | **admin** | Tout (paramètres, utilisateurs, suppression) |
-| **caissier** | Caisse, ventes, messagerie |
+| **caissier** | Caisse, ventes |
 | **vendeur** | Lecture seule (tableau de bord, produits, clients) |
-| **comptable** | Comptabilité, messagerie |
+| **comptable** | Comptabilité |
 
 ---
 

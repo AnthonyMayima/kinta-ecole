@@ -283,17 +283,16 @@ const PAGE_TITLES = {
   rapports:'Rapports','autres-rapports':'Rapports',employes:'Employés',utilisateurs:'Utilisateurs',
   fournisseurs:'Fournisseurs',retours:'Retours',comptabilite:'Comptabilité',
   controle:'Contrôle et sauvegarde',parametres:'Paramètres',
-  messagerie:'Messagerie',
 };
 
 const ROLE_ACCESS = Object.freeze({
-  admin: Object.freeze(['dashboard','bureau','reunions','direction','accueil','cours','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres','messagerie']),
-  secretaire: Object.freeze(['dashboard','bureau','reunions','accueil','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services','messagerie']),
-  censeur: Object.freeze(['dashboard','bureau','reunions','accueil','cours','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services','messagerie']),
-  professeur: Object.freeze(['espace','bureau','reunions','cours','notes','appel','discipline','edt','classes','calendrier','messagerie']),
-  caissier: Object.freeze(['caisse','ventes','messagerie']),
+  admin: Object.freeze(['dashboard','bureau','reunions','direction','accueil','cours','eleves','classes','scolarite','calendrier','notes','bulletins','programme','appel','discipline','edt','caisse','produits','stock','ventes','tresorerie','depenses','stats','employes','paie','communication','parents','utilisateurs','comptabilite','services','controle','parametres']),
+  secretaire: Object.freeze(['dashboard','bureau','reunions','accueil','eleves','classes','scolarite','calendrier','bulletins','edt','caisse','communication','parents','services']),
+  censeur: Object.freeze(['dashboard','bureau','reunions','accueil','cours','eleves','classes','calendrier','notes','bulletins','programme','appel','discipline','edt','communication','services']),
+  professeur: Object.freeze(['espace','bureau','reunions','cours','notes','appel','discipline','edt','classes','calendrier']),
+  caissier: Object.freeze(['caisse','ventes']),
   vendeur: Object.freeze(['dashboard','produits','clients']),
-  comptable: Object.freeze(['comptabilite','messagerie']),
+  comptable: Object.freeze(['comptabilite']),
 });
 function canAccessPage(page){
   const normalized=page==='stock'?'produits':page;
@@ -301,7 +300,6 @@ function canAccessPage(page){
 }
 function applyRolePermissions(){
   document.body.dataset.role=CU?.role||'';
-  const messageButton=document.querySelector('.tb-message');if(messageButton)messageButton.hidden=!canAccessPage('messagerie');
   document.querySelectorAll('.sb-item[data-p]').forEach(item=>{
     item.hidden=!canAccessPage(item.dataset.p);
     item.setAttribute('aria-hidden',String(item.hidden));
@@ -332,7 +330,6 @@ const PAGE_RENDERERS = {
   comptabilite:()=>{renderComptabilite();renderBalance();renderGrandLivre();renderTVA();renderBilanV62();},
   controle:()=>renderControle(),
   parametres:()=>loadParams(),
-  messagerie:()=>loadMessenger(),
 };
 function nav(p,el){
   if(!canAccessPage(p)){toast('Accès non autorisé pour le rôle '+(CU?.label||CU?.role||''),'red');return false;}
@@ -2631,75 +2628,6 @@ function togglePasswordVisibility(){
   button.title=visible?'Afficher le mot de passe':'Masquer le mot de passe';input.focus();
 }
 
-/* ════════════════════════════════════════════
-   MESSAGERIE INTERNE
-════════════════════════════════════════════ */
-let messageContact='general',messageAttachment=null,messageUsers=[];
-const msgEsc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const msgInitials=value=>String(value||'?').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();
-function openMessenger(){
-  if(!canAccessPage('messagerie')){toast('Messagerie réservée au gérant, aux caissiers et aux comptables','red');return;}
-  openM('m-messagerie');loadMessenger();setTimeout(()=>g('msg-content')?.focus(),150);
-}
-function messageDate(value){
-  if(!value)return '';
-  const date=new Date(String(value).replace(' ','T')+(String(value).includes('Z')?'':'Z'));
-  return Number.isNaN(date.getTime())?String(value):date.toLocaleString(LOCALE,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-}
-async function loadMessageUnread(){
-  if(!API_TOKEN||!canAccessPage('messagerie'))return;
-  try{const result=await apiCall('GET','/messagerie/utilisateurs'),badge=g('msg-nav-badge'),count=Number(result.total_non_lus||0);if(badge){badge.textContent=count>99?'99+':String(count);badge.style.display=count?'inline-flex':'none';}}
-  catch(_){}
-}
-async function loadMessenger(refresh=false){
-  if(!API_TOKEN||!canAccessPage('messagerie'))return;
-  try{
-    const result=await apiCall('GET','/messagerie/utilisateurs');messageUsers=result.utilisateurs||[];
-    const general=g('msg-unread-general');if(general){general.textContent=result.general_non_lus||'';general.style.display=result.general_non_lus?'inline-block':'none';}
-    const list=g('msg-contact-list');if(list)list.innerHTML=messageUsers.map(user=>`<button class="messenger-contact ${messageContact===user.id?'on':''}" type="button" onclick="selectMessageContact('${user.id}',this)"><span class="messenger-avatar">${msgEsc(msgInitials(user.nom||user.login))}</span><span><strong>${msgEsc(user.nom||user.login)}</strong><small>${msgEsc(user.role)}</small></span><b style="display:${Number(user.non_lus)?'block':'none'}">${Number(user.non_lus)||''}</b></button>`).join('')||'<div class="messenger-empty">Aucun autre utilisateur actif.</div>';
-    const badge=g('msg-nav-badge'),count=Number(result.total_non_lus||0);if(badge){badge.textContent=count>99?'99+':String(count);badge.style.display=count?'inline-flex':'none';}
-    document.querySelectorAll('.messenger-contact').forEach(button=>button.classList.remove('on'));
-    if(messageContact==='general')g('msg-contact-general')?.classList.add('on');
-    else [...document.querySelectorAll('#msg-contact-list .messenger-contact')].find(button=>button.getAttribute('onclick')?.includes(messageContact))?.classList.add('on');
-    await loadMessages(refresh);
-  }catch(e){toast('Messagerie : '+e.message,'red');}
-}
-async function selectMessageContact(contact,button){
-  messageContact=contact;document.querySelectorAll('.messenger-contact').forEach(item=>item.classList.remove('on'));button?.classList.add('on');
-  const user=messageUsers.find(item=>item.id===contact),title=user?(user.nom||user.login):'Canal général';
-  sg('msg-chat-title',title);sg('msg-chat-subtitle',user?('Conversation privée · '+user.role):'Visible par toute l’équipe');sg('msg-chat-avatar',user?msgInitials(title):'#');
-  g('msg-chat-avatar')?.classList.toggle('general',!user);
-  try{await apiCall('PATCH','/messagerie/lire',{contact});}catch(_){}
-  await loadMessages();await loadMessageUnread();
-}
-async function loadMessages(preserveScroll=false){
-  const box=g('msg-messages');if(!box)return;
-  try{
-    const result=await apiCall('GET','/messagerie/messages?contact='+encodeURIComponent(messageContact)),messages=result.messages||[],nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-    box.innerHTML=messages.map(message=>{
-      const mine=message.expediteur_id===CU?.id||message.expediteur_login===CU?.username,body=msgEsc(message.contenu).replace(/\n/g,'<br>');
-      const attachment=message.piece_data?`<a class="message-file-link" href="${message.piece_data}" download="${msgEsc(message.piece_nom||'piece-jointe')}">${icon('clip')} ${msgEsc(message.piece_nom||'Pièce jointe')}</a>`:'';
-      return `<div class="message-row ${mine?'mine':''}"><article class="message-bubble ${message.epingle?'pinned':''}">${messageContact==='general'?`<div class="message-author">${msgEsc(message.expediteur_nom||message.expediteur_login)}</div>`:''}<div>${body}</div>${message.ticket_ref?`<span class="message-ticket">${icon('receipt')} ${msgEsc(message.ticket_ref)}</span>`:''}${attachment}<div class="message-meta"><span>${message.epingle?icon('pin')+' ':''}${messageDate(message.created_at)}</span>${mine&&messageContact!=='general'?`<span>${Number(message.lectures)?'✓✓ Lu':'✓ Envoyé'}</span>`:''}</div><div class="message-actions">${CU?.role==='admin'?`<button type="button" onclick="toggleMessagePin('${message.id}',${message.epingle?0:1})">${message.epingle?'Désépingler':'Épingler'}</button>`:''}<button type="button" onclick="archiveMessage('${message.id}')">Archiver</button></div></article></div>`;
-    }).join('')||'<div class="messenger-empty">Aucun message. Commencez la conversation.</div>';
-    if(!preserveScroll||nearBottom)box.scrollTop=box.scrollHeight;
-    await apiCall('PATCH','/messagerie/lire',{contact:messageContact});
-  }catch(e){box.innerHTML='<div class="messenger-empty">'+msgEsc(e.message)+'</div>';}
-}
-function prepareMessageAttachment(input){
-  const file=input.files?.[0];if(!file){messageAttachment=null;return;}
-  if(file.size>1024*1024){toast('La pièce jointe ne doit pas dépasser 1 Mo','red');input.value='';return;}
-  const reader=new FileReader();reader.onload=()=>{messageAttachment={nom:file.name,type:file.type,data:reader.result};const preview=g('msg-attachment-preview');if(preview){preview.style.display='block';preview.innerHTML=icon('clip')+' '+msgEsc(file.name)+' <button type="button" onclick="clearMessageAttachment()">Retirer</button>';}};reader.readAsDataURL(file);
-}
-function clearMessageAttachment(){messageAttachment=null;const input=g('msg-file');if(input)input.value='';const preview=g('msg-attachment-preview');if(preview){preview.style.display='none';preview.innerHTML='';}}
-async function sendMessage(event){
-  event?.preventDefault?.();const contenu=gv('msg-content').trim(),button=g('msg-send');if(!contenu&&!messageAttachment){toast('Écrivez un message ou joignez un fichier','amber');return;}
-  if(button)button.disabled=true;
-  try{await apiCall('POST','/messagerie/messages',{contenu,destinataire_id:messageContact==='general'?null:messageContact,ticket_ref:gv('msg-ticket-ref').trim(),piece:messageAttachment});g('msg-content').value='';g('msg-ticket-ref').value='';clearMessageAttachment();await loadMessages();}
-  catch(e){toast(e.message,'red');}finally{if(button)button.disabled=false;g('msg-content')?.focus();}
-}
-async function archiveMessage(id){try{await apiCall('PATCH','/messagerie/messages/'+encodeURIComponent(id)+'/archiver',{});await loadMessages();toast('Message archivé pour vous','green');}catch(e){toast(e.message,'red');}}
-async function toggleMessagePin(id,epingle){try{await apiCall('PATCH','/messagerie/messages/'+encodeURIComponent(id)+'/epingler',{epingle:!!epingle});await loadMessages();}catch(e){toast(e.message,'red');}}
-
 if(location.protocol==='file:'){
   window.addEventListener('DOMContentLoaded',()=>{
     const err=g('auth-err');if(err){err.textContent='Kinta École doit être ouvert sur http://localhost:3200. Lancez d’abord demarrer-ecole.bat.';err.style.display='block';}
@@ -2722,11 +2650,6 @@ window.initApp = async function(){
   }finally{g('app')?.classList.remove('is-loading');}
   await loadCashSession();
   await loadUsersServer();
-  await loadMessageUnread();
-  if(!window._kintaMessagePoll)window._kintaMessagePoll=setInterval(()=>{
-    loadMessageUnread();
-    if(g('m-messagerie')?.classList.contains('open'))loadMessages(true);
-  },15000);
   prendrePouls();
 };
 

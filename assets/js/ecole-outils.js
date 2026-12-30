@@ -188,7 +188,6 @@ const MOTS_PAGES = {
   cours: 'sujet épreuve corrigé progression fiche de préparation visite de classe',
   bureau: 'tâches à faire demandes permission photocopies matériel',
   espace: 'ma semaine cahier de textes devoirs cours publiés élèves à suivre',
-  messagerie: 'message discussion écrire',
   comptabilite: 'comptabilité journal balance grand livre bilan'
 };
 /* Fiches des registres : où les retrouver, et comment les ouvrir. */

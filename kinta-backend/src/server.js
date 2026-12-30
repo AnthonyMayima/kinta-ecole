@@ -83,6 +83,11 @@ app.use('/api/parents-sync', rateLimit({ windowMs: 60*1000, max: 400 }), publica
 app.use('/api/kinta-admin',loginLimiter,kintaAdminRoutes);
 app.use('/api', apiLimiter, apiRoutes);
 
+// Adresse inconnue : une API répond « introuvable » en JSON, un fichier manquant par une 404.
+// Sans cela, la page de l'application répondait à leur place avec un code 200 trompeur.
+app.use('/api', (req, res) => res.status(404).json({ error: 'Adresse inconnue : ' + req.method + ' ' + req.originalUrl.split('?')[0] }));
+app.use(['/assets', '/kinta-admin/assets'], (req, res) => res.status(404).type('text/plain').send('Fichier introuvable'));
+
 // SPA fallback
 app.get('*', (req, res) => {
   const p = path.join(FRONTEND_ROOT, 'index.html');

@@ -268,19 +268,6 @@ function initSchema() {
       action TEXT NOT NULL, details TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
-    CREATE TABLE IF NOT EXISTS messagerie_messages (
-      id TEXT PRIMARY KEY, boutique_id TEXT NOT NULL, expediteur_id TEXT NOT NULL,
-      destinataire_id TEXT, contenu TEXT, ticket_ref TEXT,
-      piece_nom TEXT, piece_type TEXT, piece_data TEXT,
-      epingle INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS messagerie_etats (
-      message_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
-      lu_at TEXT, archive_at TEXT,
-      PRIMARY KEY(message_id, utilisateur_id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_messagerie_boutique_date ON messagerie_messages(boutique_id, created_at);
-    CREATE INDEX IF NOT EXISTS idx_messagerie_destinataire ON messagerie_messages(destinataire_id, created_at);
     CREATE TABLE IF NOT EXISTS eleve_photos (
       boutique_id TEXT NOT NULL, eleve_id TEXT NOT NULL, data TEXT NOT NULL,
       updated_at TEXT DEFAULT (datetime('now')), PRIMARY KEY(boutique_id, eleve_id)

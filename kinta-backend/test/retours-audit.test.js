@@ -83,9 +83,9 @@ test('aucun eval ni new Function dans les pages : la politique de sécurité les
   }
 });
 
-test('le serveur envoie une politique de sécurité du contenu stricte', async () => {
+test('le serveur envoie une politique de sécurité du contenu stricte et répond 404 aux adresses inconnues', async () => {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'kinta-csp-')), port = '43171', base = 'http://127.0.0.1:' + port;
-  const server = spawn(process.execPath, ['src/server.js'], { cwd: path.resolve(__dirname, '..'), env: { ...process.env, PORT: port, DB_PATH: path.join(dossier, 'test.db'), NODE_ENV: 'test', JWT_SECRET: 'kinta-csp-test' }, stdio: 'ignore' });
+  const server = spawn(process.execPath, ['src/server.js'], { cwd: path.resolve(__dirname, '..'), env: { ...process.env, PORT: port, DB_PATH: path.join(dossier, 'test.db'), NODE_ENV: 'test', JWT_SECRET: 'kinta-csp-test', MDP_FACULTATIF: 'true' }, stdio: 'ignore' });
   try {
     let pret = false;
     for (let i = 0; i < 250 && !pret; i++){ try { pret = (await fetch(base + '/health')).ok; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
@@ -100,6 +100,19 @@ test('le serveur envoie une politique de sécurité du contenu stricte', async (
       assert.doesNotMatch(csp, /unsafe-eval/, chemin);
       assert.doesNotMatch(csp, /upgrade-insecure-requests/, chemin + ' : l\'école doit pouvoir rester en http sur son Wi-Fi');
     }
+    // Une adresse inconnue ne doit jamais recevoir la page de l'application avec un code 200.
+    const jeton = (await (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: 'kinta2026' }) })).json()).token;
+    assert.ok(jeton, 'connexion de la direction');
+    const auth = { Authorization: 'Bearer ' + jeton };
+    for (const [methode, chemin] of [['GET', '/api/messagerie/utilisateurs'], ['GET', '/api/adresse-inconnue'], ['POST', '/api/messagerie/messages']]){
+      const r = await fetch(base + chemin, { method: methode, headers: { ...auth, 'Content-Type': 'application/json' }, body: methode === 'GET' ? undefined : '{}' });
+      assert.equal(r.status, 404, methode + ' ' + chemin);
+      assert.match((await r.json()).error, /Adresse inconnue/, chemin);
+    }
+    assert.equal((await fetch(base + '/api/adresse-inconnue')).status, 401, 'sans connexion, rien ne dit si l\'adresse existe');
+    for (const chemin of ['/assets/js/absent.js', '/kinta-admin/assets/absent.css']) assert.equal((await fetch(base + chemin)).status, 404, chemin);
+    assert.equal((await fetch(base + '/assets/js/app.js')).status, 200, 'les vrais fichiers sont toujours servis');
+    assert.equal((await fetch(base + '/une-page')).headers.get('content-type')?.split(';')[0], 'text/html', 'les autres adresses ouvrent toujours l\'application');
   } finally {
     // Sous Windows, la base reste verrouillée tant que le serveur n'est pas vraiment arrêté.
     const fin = server.exitCode === null && server.signalCode === null ? new Promise(r => server.once('exit', r)) : Promise.resolve();

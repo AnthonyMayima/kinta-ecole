@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=11"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=12"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -277,10 +277,6 @@
           <div class="notification-list" id="notification-list"></div>
         </div>
       </div>
-      <button class="tb-notif tb-message" type="button" onclick="openMessenger()" aria-label="Ouvrir la messagerie" title="Messagerie interne">
-        <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
-        <span class="notif-num msg-nav-badge" id="msg-nav-badge" style="display:none">0</span>
-      </button>
       <div class="profile-wrap" id="profile-wrap">
         <button class="tb-user" type="button" id="profile-button" onclick="toggleProfileMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
           <div style="text-align:right"><div class="tb-uname" id="tb-uname"></div><div class="tb-ushop" id="tb-shop"></div></div>
@@ -1618,28 +1614,6 @@
 
     </div><!-- /page-comptabilite -->
 
-    <!-- ═══ MESSAGERIE INTERNE ═══ -->
-    <div class="modal-overlay messenger-overlay" id="m-messagerie">
-      <div class="messenger-shell messenger-modal">
-        <aside class="messenger-contacts">
-          <div class="messenger-contact-head"><div><strong>Discussions</strong><span>Équipe de l'école</span></div><button type="button" onclick="loadMessenger(true)" title="Actualiser"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
-          <button class="messenger-contact on" id="msg-contact-general" type="button" onclick="selectMessageContact('general',this)"><span class="messenger-avatar general">#</span><span><strong>Canal général</strong><small>Toute l’équipe</small></span><b id="msg-unread-general"></b></button>
-          <div class="messenger-contact-label">MESSAGES PRIVÉS</div>
-          <div id="msg-contact-list"><div class="messenger-loading">Chargement…</div></div>
-        </aside>
-        <section class="messenger-chat">
-          <header class="messenger-chat-head"><div class="messenger-avatar general" id="msg-chat-avatar">#</div><div><strong id="msg-chat-title">Canal général</strong><span id="msg-chat-subtitle">Visible par toute l’équipe</span></div><button class="modal-close messenger-close" type="button" onclick="closeM('m-messagerie')" aria-label="Clôturer">×</button></header>
-          <div class="messenger-messages" id="msg-messages"><div class="messenger-empty">Sélectionnez une conversation.</div></div>
-          <div class="messenger-attachment-preview" id="msg-attachment-preview" style="display:none"></div>
-          <form class="messenger-composer" onsubmit="sendMessage(event)">
-            <div class="messenger-reference"><input id="msg-ticket-ref" maxlength="80" placeholder="N° ticket (facultatif)" title="Associer le message à un ticket de caisse"/><label class="messenger-file" title="Joindre une image ou un PDF"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><input type="file" id="msg-file" accept="image/png,image/jpeg,image/webp,application/pdf" onchange="prepareMessageAttachment(this)"/></label></div>
-            <textarea id="msg-content" maxlength="2000" rows="2" placeholder="Écrivez un message à votre équipe…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage(event)}"></textarea>
-            <button class="btn btn-green" id="msg-send" type="submit">Envoyer</button>
-          </form>
-        </section>
-      </div>
-    </div>
-
     <!-- ═══ CONTRÔLE ET SAUVEGARDE ═══ -->
     <div class="page" id="page-controle">
       <section class="control-hero">
@@ -2334,24 +2308,24 @@
 </div></div>
 
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=11"></script>
-<script src="assets/js/ecole-core.js?v=11"></script>
-<script src="assets/js/ecole-scolaire.js?v=11"></script>
-<script src="assets/js/mini-pdf.js?v=11"></script>
-<script src="assets/js/ecole-demo.js?v=11"></script>
-<script src="assets/js/app.js?v=11"></script>
-<script src="assets/js/mobile-money.js?v=11"></script>
-<script src="assets/js/ecole.js?v=11"></script>
-<script src="assets/js/ecole-peda.js?v=11"></script>
-<script src="assets/js/ecole-vie.js?v=11"></script>
-<script src="assets/js/ecole-admin.js?v=11"></script>
-<script src="assets/js/ecole-stats.js?v=11"></script>
-<script src="assets/js/ecole-espace.js?v=11"></script>
-<script src="assets/js/ecole-import.js?v=11"></script>
-<script src="assets/js/ecole-services.js?v=11"></script>
-<script src="assets/js/ecole-bureau.js?v=11"></script>
-<script src="assets/js/ecole-outils.js?v=11"></script>
-<script src="assets/js/ecole-registres.js?v=11"></script>
-<script src="assets/js/ecole-confort.js?v=11"></script>
+<script src="assets/js/devise.js?v=12"></script>
+<script src="assets/js/ecole-core.js?v=12"></script>
+<script src="assets/js/ecole-scolaire.js?v=12"></script>
+<script src="assets/js/mini-pdf.js?v=12"></script>
+<script src="assets/js/ecole-demo.js?v=12"></script>
+<script src="assets/js/app.js?v=12"></script>
+<script src="assets/js/mobile-money.js?v=12"></script>
+<script src="assets/js/ecole.js?v=12"></script>
+<script src="assets/js/ecole-peda.js?v=12"></script>
+<script src="assets/js/ecole-vie.js?v=12"></script>
+<script src="assets/js/ecole-admin.js?v=12"></script>
+<script src="assets/js/ecole-stats.js?v=12"></script>
+<script src="assets/js/ecole-espace.js?v=12"></script>
+<script src="assets/js/ecole-import.js?v=12"></script>
+<script src="assets/js/ecole-services.js?v=12"></script>
+<script src="assets/js/ecole-bureau.js?v=12"></script>
+<script src="assets/js/ecole-outils.js?v=12"></script>
+<script src="assets/js/ecole-registres.js?v=12"></script>
+<script src="assets/js/ecole-confort.js?v=12"></script>
 </body>
 </html>
