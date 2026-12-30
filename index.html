@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=10"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=11"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -172,20 +172,6 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="22"/><line x1="15" y1="10" x2="15" y2="22"/></svg>
       Emploi du temps
     </div>
-    <div class="sb-sec">Boutique de l'école</div>
-    <div class="sb-item" data-p="caisse" onclick="nav('caisse',this)">
-      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="8" y2="15"/></svg>
-      Caisse (tenues, fournitures)
-    </div>
-    <div class="sb-item" data-p="produits" onclick="nav('produits',this)">
-      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-      Articles &amp; stock
-      <span class="sb-badge" id="badge-stk">0</span>
-    </div>
-    <div class="sb-item" data-p="ventes" onclick="nav('ventes',this)">
-      <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-      Ventes
-    </div>
     <div class="sb-sec">Finance</div>
     <div class="sb-item" data-p="tresorerie" onclick="nav('tresorerie',this)">
       <svg viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
@@ -199,7 +185,7 @@
       <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
       Statistiques
     </div>
-    <div class="sb-sec">Administration</div>
+    <div class="sb-sec">Équipe &amp; familles</div>
     <div class="sb-item" data-p="direction" onclick="nav('direction',this)">
       <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       Direction<span class="sb-badge" id="badge-parapheur" hidden>0</span>
@@ -224,7 +210,21 @@
       <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       Accès parents &amp; élèves
     </div>
-
+    <div class="sb-sec">Boutique de l'école</div>
+    <div class="sb-item" data-p="caisse" onclick="nav('caisse',this)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="8" y2="15"/></svg>
+      Caisse (tenues, fournitures)
+    </div>
+    <div class="sb-item" data-p="produits" onclick="nav('produits',this)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+      Articles &amp; stock
+      <span class="sb-badge" id="badge-stk">0</span>
+    </div>
+    <div class="sb-item" data-p="ventes" onclick="nav('ventes',this)">
+      <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      Ventes
+    </div>
+    <div class="sb-sec">Réglages</div>
     <div class="sb-item" data-p="services" onclick="nav('services',this)">
       <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       Sécurité &amp; services
@@ -257,6 +257,8 @@
     <div class="tb-left">
       <button class="mobile-menu-btn" type="button" onclick="toggleSidebar()" title="Afficher ou masquer le menu" aria-label="Afficher ou masquer le menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
       <div class="tb-pg" id="pg-title">Tableau de bord</div>
+      <button class="tb-outil tb-fav" id="tb-fav" type="button" onclick="basculerFavoriPage()" aria-pressed="false" title="Épingler cette page en haut du menu" aria-label="Épingler cette page en haut du menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button class="tb-outil tb-aide" id="tb-aide" type="button" onclick="afficherAidePage(true)" aria-expanded="false" title="Aide sur cette page" aria-label="Aide sur cette page" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
     </div>
     <div class="tb-right">
       <div class="tb-date">
@@ -264,6 +266,7 @@
         <span id="tb-date">12 mai 2026</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
+      <button class="tb-notif tb-compact" id="tb-compact" type="button" onclick="basculerCompact()" aria-pressed="false" title="Affichage compact des tableaux (plus de lignes par page)" aria-label="Affichage compact des tableaux (plus de lignes par page)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="12.5" x2="21" y2="12.5"/><line x1="3" y1="16" x2="21" y2="16"/></svg></button>
       <div class="notification-wrap" id="notification-wrap">
         <button class="tb-notif" type="button" onclick="toggleAdminNotifications(event)" aria-label="Notifications">
           <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -433,8 +436,8 @@
             <div class="card-hdr">
               <span class="card-title">Comparaison des ventes</span>
               <div style="display:flex;align-items:center;gap:10px">
-                <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:#64748b"><div style="width:10px;height:10px;border-radius:2px;background:#16a34a"></div>Ce mois</div>
-                <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:#64748b"><div style="width:10px;height:10px;border-radius:2px;background:#d1d5db"></div>Mois précédent</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--texte-2,#5b6b80)"><div style="width:10px;height:10px;border-radius:2px;background:#16a34a"></div>Ce mois</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--texte-2,#5b6b80)"><div style="width:10px;height:10px;border-radius:2px;background:#d1d5db"></div>Mois précédent</div>
               </div>
             </div>
             <div style="height:170px;position:relative"><canvas id="dash-chart"></canvas></div>
@@ -1148,9 +1151,9 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
             </div>
             <div>
-              <div style="font-size:12px;color:#64748b;margin-bottom:4px">Trésorerie comptable</div>
+              <div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:4px">Trésorerie comptable</div>
               <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1" id="tr-solde">—</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px" id="tr-updated">Mis à jour maintenant</div>
+              <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:4px" id="tr-updated">Mis à jour maintenant</div>
             </div>
           </div>
         </div>
@@ -1160,9 +1163,9 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><polyline points="7 17 12 12 17 17"/><polyline points="7 11 12 6 17 11"/></svg>
             </div>
             <div>
-              <div style="font-size:12px;color:#64748b;margin-bottom:4px">Entrées ce mois</div>
+              <div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:4px">Entrées ce mois</div>
               <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1" id="tr-enc">—</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px">Ventes + autres entrées</div>
+              <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:4px">Ventes + autres entrées</div>
             </div>
           </div>
         </div>
@@ -1172,9 +1175,9 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="7 7 12 12 17 7"/><polyline points="7 13 12 18 17 13"/></svg>
             </div>
             <div>
-              <div style="font-size:12px;color:#64748b;margin-bottom:4px">Sorties ce mois</div>
+              <div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:4px">Sorties ce mois</div>
               <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1" id="tr-dec">—</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px">Dépenses + autres sorties</div>
+              <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:4px">Dépenses + autres sorties</div>
             </div>
           </div>
         </div>
@@ -1184,9 +1187,9 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2z"/></svg>
             </div>
             <div>
-              <div style="font-size:12px;color:#64748b;margin-bottom:4px">Solde disponible</div>
+              <div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:4px">Solde disponible</div>
               <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1" id="tr-dispo">—</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px">Soldes opérateurs si connectés</div>
+              <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:4px">Soldes opérateurs si connectés</div>
             </div>
           </div>
         </div>
@@ -1196,19 +1199,19 @@
       <div class="tr-grid4">
         <div onclick="openTreasuryOperation('in')" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''">
           <div style="width:38px;height:38px;background:#f0fdf4;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="8" y2="15"/></svg></div>
-          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Encaisser</div><div style="font-size:11.5px;color:#64748b">Ajouter une entrée</div></div>
+          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Encaisser</div><div style="font-size:11.5px;color:var(--texte-2,#5b6b80)">Ajouter une entrée</div></div>
         </div>
         <div onclick="openM('m-depense')" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''">
           <div style="width:38px;height:38px;background:#fef2f2;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Dépenser</div><div style="font-size:11.5px;color:#64748b">Ajouter une sortie</div></div>
+          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Dépenser</div><div style="font-size:11.5px;color:var(--texte-2,#5b6b80)">Ajouter une sortie</div></div>
         </div>
         <div onclick="openTreasuryOperation('transfer')" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''">
           <div style="width:38px;height:38px;background:#eff6ff;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
-          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Transfert</div><div style="font-size:11.5px;color:#64748b">Entre comptes</div></div>
+          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Transfert</div><div style="font-size:11.5px;color:var(--texte-2,#5b6b80)">Entre comptes</div></div>
         </div>
         <div onclick="openTreasuryOptions()" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''">
           <div style="width:38px;height:38px;background:#faf5ff;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
-          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Plus d'options</div><div style="font-size:11.5px;color:#64748b">Voir tous les outils</div></div>
+          <div><div style="font-size:13px;font-weight:600;color:#0f172a">Plus d'options</div><div style="font-size:11.5px;color:var(--texte-2,#5b6b80)">Voir tous les outils</div></div>
         </div>
       </div>
 
@@ -1225,7 +1228,7 @@
             <svg style="margin-left:auto;width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
           <div style="font-size:22px;font-weight:700;color:#0f172a" id="cpt-caisse">0&nbsp;FCFA</div>
-          <div style="font-size:12px;color:#64748b;font-weight:500;margin-top:4px">Solde actuel</div>
+          <div style="font-size:12px;color:var(--texte-2,#5b6b80);font-weight:500;margin-top:4px">Solde actuel</div>
           <div class="cash-negative-warning" id="cpt-caisse-warning" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Solde espèces négatif : une caisse ne peut pas l'être. Vérifiez les opérations saisies.</span></div>
         </div>
         <div class="card card-sm treasury-wallet" onclick="openAccountHistory('mtn')">
@@ -1251,7 +1254,7 @@
             <svg style="margin-left:auto;width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
           </div>
           <div style="font-size:22px;font-weight:700;color:#0f172a" id="cpt-banque">0&nbsp;FCFA</div>
-          <div style="font-size:12px;color:#64748b;font-weight:500;margin-top:4px">Solde actuel</div>
+          <div style="font-size:12px;color:var(--texte-2,#5b6b80);font-weight:500;margin-top:4px">Solde actuel</div>
         </div>
 
         <!-- Résumé du mois — panneau droit -->
@@ -1347,7 +1350,7 @@
         <button class="ptab on" onclick="switchUnified('rapports','rapports')">Ventes</button>
         <button class="ptab" onclick="switchUnified('autres-rapports','rapports')">Autres rapports</button>
       </div>
-      <div style="font-size:13px;color:#64748b;margin-bottom:14px">Consultez et comparez vos ventes sur différentes périodes.</div>
+      <div style="font-size:13px;color:var(--texte-2,#5b6b80);margin-bottom:14px">Consultez et comparez vos ventes sur différentes périodes.</div>
       <div class="period-tabs">
         <button class="ptab" onclick="setPeriod('today',this)">Aujourd'hui</button>
         <button class="ptab" onclick="setPeriod('hier',this)">Hier</button>
@@ -1367,11 +1370,11 @@
       <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px">
         <div class="card">
           <div class="card-title" style="margin-bottom:14px">Comparaison des ventes</div>
-          <div style="height:200px;position:relative"><canvas id="rapport-chart"></canvas><div id="rp-chart-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:#94a3b8;font-size:13px">Le graphique apparaîtra après vos premières ventes.</div></div>
+          <div style="height:200px;position:relative"><canvas id="rapport-chart"></canvas><div id="rp-chart-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--texte-3,#64748b);font-size:13px">Le graphique apparaîtra après vos premières ventes.</div></div>
         </div>
         <div class="card">
-          <div class="card-title" style="margin-bottom:12px">Résumé de la comparaison<br><span id="rp-compare-title" style="font-size:12px;font-weight:400;color:#64748b">Période sélectionnée</span></div>
-          <div id="rp-compare-empty" style="display:none;padding:30px 10px;text-align:center;color:#94a3b8;font-size:13px">Aucune vente à comparer pour ces périodes.</div>
+          <div class="card-title" style="margin-bottom:12px">Résumé de la comparaison<br><span id="rp-compare-title" style="font-size:12px;font-weight:400;color:var(--texte-2,#5b6b80)">Période sélectionnée</span></div>
+          <div id="rp-compare-empty" style="display:none;padding:30px 10px;text-align:center;color:var(--texte-3,#64748b);font-size:13px">Aucune vente à comparer pour ces périodes.</div>
           <div id="rp-compare-stats">
             <div class="stat-row"><span class="stat-lbl">Total ventes</span><span id="rp-diff-total" style="font-weight:600">—</span></div>
             <div class="stat-row"><span class="stat-lbl">Encaissements</span><span id="rp-diff-enc" style="font-weight:600">—</span></div>
@@ -1383,7 +1386,7 @@
       </div>
       <div class="card" style="margin-bottom:12px">
         <div class="card-hdr"><span class="card-title">Détail par mois</span><button class="btn btn-green btn-sm" onclick="genReport('ventes')"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Exporter le rapport</button></div>
-        <div class="tbl-wrap"><table><thead><tr><th>Période</th><th>Total ventes (FCFA)</th><th>Encaissements (FCFA)</th><th>Bénéfice brut (FCFA)</th><th>Nombre de ventes</th><th>Panier moyen (FCFA)</th><th>Statut</th></tr></thead><tbody id="t-rapport-detail"><tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px">Aucune vente enregistrée</td></tr></tbody></table></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Période</th><th>Total ventes (FCFA)</th><th>Encaissements (FCFA)</th><th>Bénéfice brut (FCFA)</th><th>Nombre de ventes</th><th>Panier moyen (FCFA)</th><th>Statut</th></tr></thead><tbody id="t-rapport-detail"><tr><td colspan="7" style="text-align:center;color:var(--texte-3,#64748b);padding:24px">Aucune vente enregistrée</td></tr></tbody></table></div>
         <div style="margin-top:12px"><button class="see-all-btn" onclick="showOlderReportMonths()"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> Voir les 12 derniers mois</button></div>
       </div>
     </div>
@@ -1395,10 +1398,10 @@
         <button class="ptab on" onclick="switchUnified('autres-rapports','rapports')">Autres rapports</button>
       </div>
       <div class="g2">
-        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('stock')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Inventaire complet</div><div style="font-size:12.5px;color:#64748b">Valorisation, mouvements, lots, péremptions</div></div>
-        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('treso')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Trésorerie</div><div style="font-size:12.5px;color:#64748b">Encaissements, décaissements, Mobile Money</div></div>
-        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('rh')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Ressources humaines</div><div style="font-size:12.5px;color:#64748b">Présences, salaires, CNSS patronal 16,5%</div></div>
-        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('bilan')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Bilan mensuel DGI</div><div style="font-size:12.5px;color:#64748b">Résultat net, TVA, CNSS, format DGI Congo</div></div>
+        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('stock')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Inventaire complet</div><div style="font-size:12.5px;color:var(--texte-2,#5b6b80)">Valorisation, mouvements, lots, péremptions</div></div>
+        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('treso')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Trésorerie</div><div style="font-size:12.5px;color:var(--texte-2,#5b6b80)">Encaissements, décaissements, Mobile Money</div></div>
+        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('rh')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Ressources humaines</div><div style="font-size:12.5px;color:var(--texte-2,#5b6b80)">Présences, salaires, CNSS patronal 16,5%</div></div>
+        <div class="card" style="cursor:pointer;transition:box-shadow .15s" onclick="genReport('bilan')" onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.07)'" onmouseout="this.style.boxShadow=''"><div style="font-size:24px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Bilan mensuel DGI</div><div style="font-size:12.5px;color:var(--texte-2,#5b6b80)">Résultat net, TVA, CNSS, format DGI Congo</div></div>
       </div>
     </div>
 
@@ -1487,15 +1490,17 @@
         <button class="ptab" id="ctab-tva" onclick="switchComptaTab('tva')"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg> Déclaration TVA</button>
         <button class="ptab" id="ctab-bilan" onclick="switchComptaTab('bilan')"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg> Bilan</button>
       </div>
+      <div class="cpt-periode" id="cpt-periode"><label class="fl" for="cpt-mois">Mois</label><input class="fi" type="month" id="cpt-mois" onchange="renderComptabilite();renderTVA()"/><span class="sec-sub">Le journal, les chiffres du mois et la TVA portent sur ce mois.</span></div>
 
       <!-- Journal -->
       <div id="ctab-content-journal">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
-        <div class="km"><div class="km-label">Chiffre d'affaires</div><div class="km-val" style="color:#16a34a" id="cpt-ca">—</div><div class="km-sub">Ce mois (TTC)</div></div>
-        <div class="km"><div class="km-label">Charges totales</div><div class="km-val" style="color:#ef4444" id="cpt-charges">—</div><div class="km-sub">Dépenses + salaires</div></div>
-        <div class="km"><div class="km-label">Résultat net</div><div class="km-val" id="cpt-net">—</div><div class="km-sub">CA − Charges</div></div>
-        <div class="km"><div class="km-label">TVA collectée</div><div class="km-val" style="color:#a855f7" id="cpt-tva">—</div><div class="km-sub">À reverser DGI</div></div>
+        <div class="km"><div class="km-label">Produits du mois</div><div class="km-val" style="color:#16a34a" id="cpt-ca">—</div><div class="km-sub">Frais dus ce mois + ventes HT</div></div>
+        <div class="km"><div class="km-label">Encaissements du mois</div><div class="km-val" id="cpt-enc">—</div><div class="km-sub" id="cpt-enc-s">Argent reçu</div></div>
+        <div class="km"><div class="km-label">Charges du mois</div><div class="km-val" style="color:#ef4444" id="cpt-charges">—</div><div class="km-sub" id="cpt-charges-sub">Dépenses + salaires et charges sociales</div></div>
+        <div class="km"><div class="km-label">Résultat du mois</div><div class="km-val" id="cpt-net">—</div><div class="km-sub" id="cpt-net-sub">Produits − charges</div></div>
       </div>
+      <div id="cpt-rappro"></div>
       <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px">
         <div class="card">
           <div class="card-hdr">
@@ -1508,7 +1513,7 @@
           <div class="tbl-wrap"><table>
             <thead><tr><th>Date</th><th>Libellé</th><th>Compte</th><th>Débit</th><th>Crédit</th></tr></thead>
             <tbody id="t-journal"></tbody>
-          </table></div>
+          </table></div><div id="t-journal-pager"></div>
         </div>
         <div class="card">
           <div class="card-title" style="margin-bottom:14px">Comptes — Résumé</div>
@@ -1541,11 +1546,15 @@
         <div class="search-bar">
           <select class="fi" style="width:200px" id="gl-compte-filter" onchange="renderGrandLivre()">
             <option value="">Tous les comptes</option>
+            <option value="706">706 — Frais de scolarité</option>
+            <option value="41">41 — Familles et clients</option>
             <option value="70">70 — Ventes</option>
             <option value="60">60 — Achats</option>
-            <option value="64">64 — Salaires</option>
-            <option value="44">44 — TVA</option>
+            <option value="66">66 — Salaires et charges sociales</option>
+            <option value="44">44 — TVA et impôt sur salaires</option>
             <option value="57">57 — Caisse</option>
+            <option value="52">52 — Banque</option>
+            <option value="55">55 — Mobile Money</option>
           </select>
           <button class="btn btn-green btn-sm" onclick="genReport('grandlivre')"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Exporter</button>
         </div>
@@ -1562,7 +1571,8 @@
       <div id="ctab-content-tva" style="display:none">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
           <div class="card">
-            <div class="card-title" style="margin-bottom:14px">Déclaration TVA mensuelle</div>
+            <div class="card-title" style="margin-bottom:4px">Déclaration TVA mensuelle</div>
+            <div class="sec-sub" style="margin-bottom:12px"><span id="tva-periode"></span> · ventes et achats de la boutique. Kinta ne calcule pas de TVA sur les frais de scolarité : si votre école y est soumise, votre comptable l'ajoutera.</div>
             <div class="stat-row"><span class="stat-lbl">TVA collectée (ventes)</span><span class="stat-val" style="color:#16a34a" id="tva-collectee">—</span></div>
             <div class="stat-row"><span class="stat-lbl">TVA déductible (achats)</span><span class="stat-val" style="color:#3b82f6" id="tva-deductible">—</span></div>
             <div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:2px solid #e2e8f0;margin-top:4px">
@@ -1575,13 +1585,8 @@
             <button class="btn btn-green" style="width:100%;justify-content:center;margin-top:12px" onclick="genReport('tva')"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Générer déclaration TVA PDF</button>
           </div>
           <div class="card">
-            <div class="card-title" style="margin-bottom:14px">Historique déclarations</div>
-            <div id="tva-history-list">
-              <div class="stat-row"><span class="stat-lbl">Avril 2026</span><span class="stat-val" style="color:#16a34a">✓ Payée</span></div>
-              <div class="stat-row"><span class="stat-lbl">Mars 2026</span><span class="stat-val" style="color:#16a34a">✓ Payée</span></div>
-              <div class="stat-row"><span class="stat-lbl">Février 2026</span><span class="stat-val" style="color:#16a34a">✓ Payée</span></div>
-              <div class="stat-row" style="border:none"><span class="stat-lbl">Janvier 2026</span><span class="stat-val" style="color:#16a34a">✓ Payée</span></div>
-            </div>
+            <div class="card-title" style="margin-bottom:14px">Historique des déclarations</div>
+            <div id="tva-history-list"><div class="sec-empty">Kinta n'enregistre pas les déclarations déposées. Gardez les reçus de la DGI avec vos pièces comptables.</div></div>
           </div>
         </div>
       </div>
@@ -1590,10 +1595,10 @@
       <div id="ctab-content-bilan" style="display:none">
         <div class="g2">
           <div class="card">
-            <div class="card-title" style="margin-bottom:14px">Bilan — Actif</div>
+            <div class="card-title" style="margin-bottom:4px">Bilan — Actif</div><div class="sec-sub" style="margin-bottom:12px" id="bilan-periode"></div>
             <div class="stat-row"><span class="stat-lbl">Trésorerie</span><span class="stat-val" style="color:#16a34a" id="bilan-tresorerie">—</span></div>
             <div class="stat-row"><span class="stat-lbl">Valeur du stock</span><span class="stat-val" id="bilan-stock">—</span></div>
-            <div class="stat-row"><span class="stat-lbl">Créances clients</span><span class="stat-val" id="bilan-creances">—</span></div>
+            <div class="stat-row"><span class="stat-lbl">Créances sur les familles et clients</span><span class="stat-val" id="bilan-creances">—</span></div>
             <div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:2px solid #e2e8f0;margin-top:4px"><span style="font-weight:700;color:#0f172a">TOTAL ACTIF</span><span style="font-weight:700;color:#16a34a" id="bilan-actif-total">—</span></div>
           </div>
           <div class="card">
@@ -1601,6 +1606,7 @@
             <div class="stat-row"><span class="stat-lbl">Capital initial</span><span class="stat-val">Non renseigné</span></div>
             <div class="stat-row"><span class="stat-lbl">Résultat de l'exercice</span><span class="stat-val" id="bilan-resultat">—</span></div>
             <div class="stat-row"><span class="stat-lbl">Dettes fournisseurs</span><span class="stat-val" style="color:#ef4444" id="bilan-dettes">—</span></div>
+            <div class="stat-row"><span class="stat-lbl">Avances reçues des familles</span><span class="stat-val" id="bilan-avances">—</span></div>
             <div class="stat-row"><span class="stat-lbl">TVA à reverser</span><span class="stat-val" style="color:#a855f7" id="bilan-tva-p">—</span></div>
             <div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:2px solid #e2e8f0;margin-top:4px"><span style="font-weight:700;color:#0f172a">TOTAL PASSIF</span><span style="font-weight:700;color:#16a34a" id="bilan-passif-total">—</span></div>
           </div>
@@ -1694,7 +1700,7 @@
             <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
               <div id="logo-preview-wrap" style="width:80px;height:80px;border:2px dashed #e2e8f0;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;flex-shrink:0;cursor:pointer" onclick="g('logo-file').click()">
                 <img id="logo-preview" src="" alt="" style="display:none;width:100%;height:100%;object-fit:contain"/>
-                <div id="logo-placeholder" style="text-align:center;color:#94a3b8">
+                <div id="logo-placeholder" style="text-align:center;color:var(--texte-3,#64748b)">
                   <div style="font-size:24px"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></div>
                   <div style="font-size:10px;margin-top:3px">Cliquer</div>
                 </div>
@@ -1703,7 +1709,7 @@
                 <input type="file" id="logo-file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" onchange="handleLogoUpload(this)"/>
                 <button class="btn btn-outline btn-sm" onclick="g('logo-file').click()"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg> Choisir un logo</button>
                 <button class="btn btn-danger btn-xs" onclick="removeLogo()" style="margin-left:6px">✕ Supprimer</button>
-                <div style="font-size:11px;color:#94a3b8;margin-top:6px">Format PNG ou JPG · Taille recommandée : 300×100px · Max 2 MB</div>
+                <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:6px">Format PNG ou JPG · Taille recommandée : 300×100px · Max 2 MB</div>
               </div>
             </div>
           </div>
@@ -1718,7 +1724,7 @@
           <div class="fg"><label class="fl">Couleur principale (apparaît sur les exports)</label>
             <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
               <input type="color" id="p-color" value="#3142a8" style="width:40px;height:34px;border-radius:8px;border:1px solid #d1d5db;cursor:pointer;padding:2px"/>
-              <span style="font-size:12px;color:#64748b">Couleur d'accent pour en-têtes des rapports</span>
+              <span style="font-size:12px;color:var(--texte-2,#5b6b80)">Couleur d'accent pour en-têtes des rapports</span>
             </div>
           </div>
           <div class="fg"><label class="fl" for="p-mentions">Mentions légales</label><textarea class="fta" id="p-mentions" placeholder="En cas de retard de paiement..."></textarea></div>
@@ -1738,7 +1744,7 @@
             <div class="card-title" style="margin-bottom:12px">Horloge de test</div>
             <div class="alert-box ab-amber" style="margin-bottom:12px">Les nouvelles opérations utiliseront cette date et cette heure sur ce serveur de test.</div>
             <div class="fg"><label class="fl" for="test-clock-datetime">Date et heure simulées</label><input class="fi" type="datetime-local" id="test-clock-datetime"/></div>
-            <div id="test-clock-status" style="font-size:12px;color:#64748b;margin-bottom:12px"></div>
+            <div id="test-clock-status" style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:12px"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button class="btn btn-green btn-sm" onclick="setTestClock()">Appliquer</button>
               <button class="btn btn-outline btn-sm" onclick="resetTestClock()">Revenir à l'heure réelle</button>
@@ -1809,7 +1815,7 @@
   <div id="f-lignes"></div>
   <button class="btn btn-outline btn-sm" onclick="addLigne('f-lignes','f-tot')" style="margin-top:8px">+ Ligne</button>
   <div style="text-align:right;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0">
-    <div style="font-size:12px;color:#64748b">TOTAL TTC</div>
+    <div style="font-size:12px;color:var(--texte-2,#5b6b80)">TOTAL TTC</div>
     <div style="font-size:22px;font-weight:700;color:#16a34a;font-family:'Inter',sans-serif" id="f-tot">0&nbsp;FCFA</div>
   </div>
   <div class="modal-ftr"><button class="btn btn-outline" onclick="closeM('m-facture')">Annuler</button><button class="btn btn-green" onclick="saveFacture()">Créer la vente</button></div>
@@ -1886,7 +1892,7 @@
   <div class="scanner-zone" onclick="simScan()" style="margin-bottom:14px">
     <div style="font-size:32px;margin-bottom:8px"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></div>
     <div style="font-size:13px;font-weight:600;color:#374151">Cliquez pour simuler un scan</div>
-    <div style="font-size:12px;color:#64748b;margin-top:4px">Branchez un lecteur USB pour un scan automatique</div>
+    <div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-top:4px">Branchez un lecteur USB pour un scan automatique</div>
   </div>
   <div class="fg"><label class="fl" for="bc-in">Ou saisir manuellement</label><input class="fi" id="bc-in" placeholder="EAN13 / référence..." oninput="lookBC(this.value)" style="font-family:'Inter',sans-serif"/></div>
   <div id="bc-res"></div>
@@ -2046,7 +2052,7 @@
   <div id="cmd-lignes"></div>
   <button class="btn btn-outline btn-sm" onclick="addLigne('cmd-lignes','cmd-tot')" style="margin-top:8px">+ Ajouter un produit</button>
   <div style="text-align:right;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0">
-    <div style="font-size:12px;color:#64748b">TOTAL ESTIMÉ</div>
+    <div style="font-size:12px;color:var(--texte-2,#5b6b80)">TOTAL ESTIMÉ</div>
     <div style="font-size:20px;font-weight:700;color:#16a34a" id="cmd-tot">0&nbsp;FCFA</div>
   </div>
   <div class="fg" style="margin-top:12px"><label class="fl" for="cmd-notes">Notes / Instructions de livraison</label><textarea class="fta" id="cmd-notes" placeholder="Ex: Livrer au magasin principal..."></textarea></div>
@@ -2328,23 +2334,24 @@
 </div></div>
 
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=10"></script>
-<script src="assets/js/ecole-core.js?v=10"></script>
-<script src="assets/js/ecole-scolaire.js?v=10"></script>
-<script src="assets/js/mini-pdf.js?v=10"></script>
-<script src="assets/js/ecole-demo.js?v=10"></script>
-<script src="assets/js/app.js?v=10"></script>
-<script src="assets/js/mobile-money.js?v=10"></script>
-<script src="assets/js/ecole.js?v=10"></script>
-<script src="assets/js/ecole-peda.js?v=10"></script>
-<script src="assets/js/ecole-vie.js?v=10"></script>
-<script src="assets/js/ecole-admin.js?v=10"></script>
-<script src="assets/js/ecole-stats.js?v=10"></script>
-<script src="assets/js/ecole-espace.js?v=10"></script>
-<script src="assets/js/ecole-import.js?v=10"></script>
-<script src="assets/js/ecole-services.js?v=10"></script>
-<script src="assets/js/ecole-bureau.js?v=10"></script>
-<script src="assets/js/ecole-outils.js?v=10"></script>
-<script src="assets/js/ecole-registres.js?v=10"></script>
+<script src="assets/js/devise.js?v=11"></script>
+<script src="assets/js/ecole-core.js?v=11"></script>
+<script src="assets/js/ecole-scolaire.js?v=11"></script>
+<script src="assets/js/mini-pdf.js?v=11"></script>
+<script src="assets/js/ecole-demo.js?v=11"></script>
+<script src="assets/js/app.js?v=11"></script>
+<script src="assets/js/mobile-money.js?v=11"></script>
+<script src="assets/js/ecole.js?v=11"></script>
+<script src="assets/js/ecole-peda.js?v=11"></script>
+<script src="assets/js/ecole-vie.js?v=11"></script>
+<script src="assets/js/ecole-admin.js?v=11"></script>
+<script src="assets/js/ecole-stats.js?v=11"></script>
+<script src="assets/js/ecole-espace.js?v=11"></script>
+<script src="assets/js/ecole-import.js?v=11"></script>
+<script src="assets/js/ecole-services.js?v=11"></script>
+<script src="assets/js/ecole-bureau.js?v=11"></script>
+<script src="assets/js/ecole-outils.js?v=11"></script>
+<script src="assets/js/ecole-registres.js?v=11"></script>
+<script src="assets/js/ecole-confort.js?v=11"></script>
 </body>
 </html>

@@ -58,8 +58,9 @@
   /* Moyenne d'une matière pour un trimestre, selon le calcul choisi par l'école :
      50-50 (devoirs et composition à parts égales), 1-2 (composition comptant double)
      ou toutes (moyenne de toutes les notes). */
+  const notesChiffrees = (evaluations, eleveId) => notesEleve(evaluations, eleveId).filter(x => typeof x.v === 'number' || /^\d+([.,]\d+)?$/.test(String(x.v)));
   function moyenneMatiere(evaluations, eleveId, mode){
-    const notes = notesEleve(evaluations, eleveId).filter(x => typeof x.v === 'number' || /^\d+([.,]\d+)?$/.test(String(x.v)));
+    const notes = notesChiffrees(evaluations, eleveId);
     if (!notes.length) return { moyenne: null, devoirs: null, composition: null };
     const val = x => surVingt(String(x.v).replace(',', '.'), x.e.sur);
     const dev = notes.filter(x => x.e.type !== 'composition'), comp = notes.filter(x => x.e.type === 'composition');
@@ -71,6 +72,14 @@
     else if (c === null) m = d;
     else m = mode === '1-2' ? (d + 2 * c) / 3 : (d + c) / 2;
     return { moyenne: r2(m), devoirs: d === null ? null : r2(d), composition: c === null ? null : r2(c) };
+  }
+  /* Moyenne générale : chaque matière donne ses points (moyenne × coefficient, arrondis au
+     centième), puis le total est divisé par la somme des coefficients et arrondi au centième.
+     Le bulletin, l'espace élève et le simulateur utilisent tous cette même fonction. */
+  function moyenneGeneraleLignes(lignes){
+    const notees = (lignes || []).filter(l => l.moyenne !== null && l.moyenne !== undefined && num(l.coef) > 0);
+    const coefs = notees.reduce((s, l) => s + num(l.coef), 0);
+    return coefs ? r2(notees.reduce((s, l) => s + r2(num(l.moyenne) * num(l.coef)), 0) / coefs) : null;
   }
   function competenceMatiere(evaluations, eleveId){
     const notes = notesEleve(evaluations, eleveId).map(x => x.v).filter(v => COMPETENCES[v]);
@@ -120,7 +129,7 @@
       });
       const notees = lignes.filter(l => l.moyenne !== null && l.moyenne !== undefined);
       const coefs = notees.reduce((s, l) => s + l.coef, 0);
-      const moyenne = !maternelle && coefs ? r2(notees.reduce((s, l) => s + l.points, 0) / coefs) : null;
+      const moyenne = maternelle ? null : moyenneGeneraleLignes(lignes);
       return { id: e.id, eleve: e, lignes, moyenne, totalCoef: coefs, totalPoints: r2(notees.reduce((s, l) => s + (l.points || 0), 0)) };
     });
     const rg = rangs(parEleve);
@@ -268,7 +277,7 @@
       const r = resultatsClasse(state, classe, t), x = r.eleves.find(y => y.id === e.id); if (!x) return null;
       const c = state.conseils[e.classeId + '|' + t], a = absencesEleve(state, e.id, tri(t)?.debut, tri(t)?.fin);
       return { trimestre: t, maternelle: r.maternelle, moyenne: x.moyenne, rang: x.rang, effectif: r.stats.effectif, moyenneClasse: r.stats.moyenneClasse, plusForte: r.stats.plusForte, plusFaible: r.stats.plusFaible, decision: c?.decisions?.[e.id] || '', observation: c?.observations?.[e.id] || '', absences: a.absences, retards: a.retards,
-        lignes: x.lignes.map(l => ({ nom: l.nom, coef: l.coef, devoirs: l.devoirs ?? null, composition: l.composition ?? null, moyenne: l.moyenne ?? null, rang: l.rang || null, competence: l.competence || null, appreciation: l.appreciation || '', prof: profDe(state, classe.id, l.matiereId)?.profNom || '' })) };
+        lignes: x.lignes.map(l => ({ matiereId: l.matiereId, nom: l.nom, coef: l.coef, devoirs: l.devoirs ?? null, composition: l.composition ?? null, moyenne: l.moyenne ?? null, rang: l.rang || null, competence: l.competence || null, appreciation: l.appreciation || '', prof: profDe(state, classe.id, l.matiereId)?.profNom || '' })) };
     }).filter(Boolean) : [];
     const mensuels = classe && !bulletinBloque ? Object.entries(state.bulletinsMensuels || {}).filter(([k, b]) => b?.publie && k.startsWith(classe.id + '|')).map(([k, b]) => {
       const mois = k.split('|')[1], r = resultatsMois(state, classe, mois), x = r.eleves.find(y => y.id === e.id); if (!x) return null;
@@ -277,13 +286,21 @@
     }).filter(Boolean).sort((a, b) => b.mois.localeCompare(a.mois)) : [];
     const notesRecentes = (state.evaluations || []).filter(ev => ev.classeId === e.classeId && ev.notes?.[e.id] !== undefined && ev.publiee !== false).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40)
       .map(ev => { const v = ev.notes[e.id], n = Number(String(v).replace(',', '.')); return { date: ev.date, trimestre: ev.trimestre, matiereId: ev.matiereId, matiere: nomMat(ev.matiereId), libelle: ev.libelle, type: ev.type, note: Number.isFinite(n) && v !== '' ? r2(surVingt(n, ev.sur)) : v, sur: 20 }; });
+    /* Moyennes du trimestre en cours avec toutes les notes publiées (et pas seulement les
+       dernières affichées) : le simulateur part ainsi des mêmes chiffres que le bulletin. */
+    const triEnCours = trimestreDeLaDate(state.calendrier, aujourdhui);
+    const evalsEnCours = classe ? (state.evaluations || []).filter(ev => ev.classeId === e.classeId && ev.trimestre === triEnCours && ev.publiee !== false) : [];
+    const moyennesEnCours = classe && !estMaternelle(classe) ? matieresClasse(state, classe).map(m => {
+      const ev = evalsEnCours.filter(x => x.matiereId === m.matiereId), n = notesChiffrees(ev, e.id), r = moyenneMatiere(ev, e.id, state.reglagesEcole?.calculMoyenne || '50-50');
+      return { matiereId: m.matiereId, coef: num(m.coef), moyenne: r.moyenne, devoirs: r.devoirs, composition: r.composition, nbDevoirs: n.filter(x => x.e.type !== 'composition').length, nbCompositions: n.filter(x => x.e.type === 'composition').length };
+    }) : [];
     const abs = absencesEleve(state, e.id);
     const debutCahier = EC.addDays(aujourdhui, -21);
     const vue = {
       id: e.id, nom: e.nom, prenom: e.prenom, sexe: e.sexe, matricule: e.matricule, classe: classe?.nom || '', salle: classe?.salle || '', titulaire: classe?.titulaire || '', trimestreEnCours: trimestreDeLaDate(state.calendrier, aujourdhui),
       niveau: classe?.niveau || '', maternelle: estMaternelle(classe), calculMoyenne: state.reglagesEcole?.calculMoyenne || '50-50',
       matieres: classe ? matieresClasse(state, classe).map(m => ({ id: m.matiereId, nom: m.matiere.nom, coef: num(m.coef), prof: profDe(state, classe.id, m.matiereId)?.profNom || '' })) : [],
-      bulletins, bulletinsMensuels: mensuels, bulletinBloque: public_ === 'parents' && bulletinBloque, notesRecentes,
+      bulletins, bulletinsMensuels: mensuels, bulletinBloque: public_ === 'parents' && bulletinBloque, notesRecentes, moyennesEnCours,
       absences: { total: abs.absences, justifiees: abs.absencesJustifiees, retards: abs.retards, dernieres: abs.liste.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(a => ({ id: a.id, date: a.date, seance: a.seance || '', type: a.type, justifie: !!a.justifie, motif: a.motif || '' })) },
       discipline: (state.incidents || []).filter(i => i.eleveId === e.id && i.statut === 'Traité' && i.sanction && i.sanction !== 'Aucune').map(i => ({ date: i.date, type: i.type, sanction: i.sanction + (i.jours ? ' (' + i.jours + ' j)' : '') })),
       emploiDuTemps: (state.emploiDuTemps || []).filter(c => c.classeId === e.classeId).map(c => ({ jour: c.jour, debut: c.debut, fin: c.fin, matiereId: c.matiereId, matiere: nomMat(c.matiereId), prof: c.profNom || '', salle: c.salle || '' })),
@@ -293,8 +310,10 @@
       evenements: (state.calendrier?.evenements || []).filter(ev => EC.evenementVisible(ev, public_, [e.classeId])).map(ev => ({ id: ev.id, date: ev.date, heure: ev.heure || '', titre: ev.titre, type: ev.type || '', lieu: ev.lieu || '', description: ev.description || '' })),
       notifications: notificationsEleve(state, e, public_, aujourdhui)
     };
+    const ouvertes = public_ === 'parents' ? EC.chargesOuvertes(e.id, state.charges, state.paiements) : [];
     if (public_ === 'parents') vue.finances = { du: s.du, paye: s.paye, reste: s.reste, echu: s.echu, prochaine: s.prochaine,
-      echeances: EC.chargesOuvertes(e.id, state.charges, state.paiements).map(c => ({ libelle: c.libelle, echeance: c.echeance, reste: c.reste, retard: c.echeance <= aujourdhui })),
+      echeances: ouvertes.map(c => ({ libelle: c.libelle, echeance: c.echeance, reste: c.reste, retard: c.echeance <= aujourdhui })),
+      echeancesParDate: EC.grouperEcheances(ouvertes, aujourdhui),
       paiements: (state.paiements || []).filter(p => p.eleveId === e.id && !p.annule).map(p => ({ num: p.num, date: p.date, montant: p.montant, mode: p.mode, ref: p.ref || '', par: p.par || '', lignes: EC.detailPaiement(p, state.charges).map(l => ({ libelle: l.libelle, montant: l.montant, total: l.totalCharge })) })) };
     return vue;
   }
@@ -338,7 +357,7 @@
   return {
     TRIMESTRES, MATIERES_DEFAUT, programmeParDefaut, cleProgramme, estMaternelle, matieresClasse, profDe,
     COMPETENCES, moyenneMatiere, competenceMatiere, appreciation, DECISIONS_CONSEIL, decisionProposee, rangs,
-    resultatsClasse, resultatsMois, moisComposes, evalsDuMois, estCompo, communicationPour, resultatsAnnuels, avancementSaisie, trimestreDeLaDate,
+    moyenneGeneraleLignes, resultatsClasse, resultatsMois, moisComposes, evalsDuMois, estCompo, communicationPour, resultatsAnnuels, avancementSaisie, trimestreDeLaDate,
     absencesEleve, joursDeClasse, tauxAssiduite, TYPES_INCIDENT, SANCTIONS, JOURS, minutes, conflitsCreneau, enchainementsSites,
     reglagesPaieParDefaut, calculPaie, telCle, vueEnfant, vueParents, vueEleve, notificationsEleve, syntheseAnnee, TYPES_RESSOURCE, INCIDENTS_SANTE
   };

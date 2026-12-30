@@ -1,10 +1,14 @@
 /* KINTA FAMILLE — application mobile des parents et des élèves */
-:root { --p: #2b3a9c; --p2: #232f80; --pale: #e9ecfb; --encre: #171c33; --gris: #626a85; --trait: #e3e6f0; --fond: #f3f5fa; --blanc: #fff; --vert: #15803d; --rouge: #c02626; --ambre: #b45309; --bas: 62px; }
+/* Même police et même bleu que Kinta École. Inter réduite aux caractères latins (≈ 24 Ko par graisse). */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/inter/inter-latin-400.woff') format('woff'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/inter/inter-latin-600.woff') format('woff'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/inter/inter-latin-700.woff') format('woff'); }
+:root { --p: #3142a8; --p2: #232f80; --pale: #eceffb; --encre: #171c33; --gris: #626a85; --trait: #e3e6f0; --fond: #f3f5fa; --blanc: #fff; --vert: #15803d; --rouge: #c02626; --ambre: #b45309; --bas: 62px; }
 body.eleves { --p: #0b7a6b; --p2: #07584d; --pale: #dcf3ee; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overscroll-behavior: none; }
-body { font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--encre); background: #d9deec; }
+body { font: 15px/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--encre); background: #d9deec; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 h1, h2, h3, p { margin: 0; }
@@ -90,6 +94,15 @@ button.row { background: none; border-width: 1px 0 0; border-color: var(--trait)
 .jauge { height: 9px; border-radius: 5px; background: var(--trait); overflow: hidden; margin: 10px 0; } .jauge i { display: block; height: 100%; background: var(--vert); }
 .barre { display: grid; grid-template-columns: 1fr 92px 40px; gap: 10px; align-items: center; padding: 7px 0; font-size: 14px; } .barre div { height: 8px; border-radius: 4px; background: var(--trait); overflow: hidden; } .barre i { display: block; height: 100%; background: var(--p); } .barre strong { text-align: right; font-variant-numeric: tabular-nums; }
 .barre.sim { grid-template-columns: 1fr 86px; } .barre input { width: 100%; min-height: 42px; text-align: center; }
+/* Courbe des bulletins du mois */
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--gris); margin: 2px 0 6px; } .legende span { display: inline-flex; align-items: center; gap: 6px; } .legende i { width: 14px; height: 2px; border-radius: 1px; display: inline-block; } .legende i.tirets { height: 0; border-top: 1.5px dashed #626a85; border-radius: 0; }
+.courbe { position: relative; border-radius: 8px; } .courbe:focus-visible { outline: 3px solid #f2a33a; outline-offset: 2px; }
+.courbe svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
+.courbe text { font-size: 10px; fill: var(--gris); font-variant-numeric: tabular-nums; } .courbe text.fin { font-size: 11px; font-weight: 650; fill: var(--encre); } .courbe text.fin.cl { font-weight: 500; fill: var(--gris); }
+.bulle { position: absolute; top: -6px; min-width: 116px; background: var(--blanc); border: 1px solid var(--trait); border-radius: 10px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(23,28,51,.12); pointer-events: none; }
+.bulle strong { display: block; color: var(--gris); font-weight: 600; margin-bottom: 2px; } .bulle div { display: flex; align-items: center; gap: 6px; } .bulle i { width: 12px; height: 2px; border-radius: 1px; flex: none; } .bulle b { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--encre); } .bulle span { color: var(--gris); }
+details.detail { margin: 8px 0 12px; font-size: 13.5px; } details.detail summary { cursor: pointer; color: var(--p); font-weight: 600; min-height: 36px; display: flex; align-items: center; } details.detail p { margin: 6px 0; color: var(--encre); }
+details.detail table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } details.detail th, details.detail td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--trait); } details.detail th { color: var(--gris); font-weight: 600; font-size: 12.5px; }
 
 /* Emploi du temps */
 .jours { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-bottom: 12px; }
@@ -152,3 +165,10 @@ dialog h2 { font-size: 18px; margin-bottom: 8px; }
 .eleve.photo > * { position: relative; z-index: 1; }
 .eleve.photo .av { background: rgba(255,255,255,.22); backdrop-filter: blur(6px); border: 2px solid rgba(255,255,255,.6); }
 .eleve.photo small { line-height: 1.35; }
+
+/* Marque « Kinta Famille », comme « Kinta École » dans le menu de l'école */
+.marque { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.entree .marque img, .photo-haut + .entree .marque img { margin-bottom: 0; }
+.marque span { font-size: 21px; font-weight: 700; letter-spacing: -.4px; line-height: 1.1; }
+.marque small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .3px; color: #c7cffa; }
+body.eleves .marque small { color: #bfeee3; }

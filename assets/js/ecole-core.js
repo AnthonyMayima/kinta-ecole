@@ -202,6 +202,17 @@
     for (const c of charges || []){ const l = parEleve.get(c.eleveId); if (l) l.push(c); else parEleve.set(c.eleveId, [c]); }
     return { parEleve, paye: payeParCharge(paiements) };
   }
+  /* Échéances regroupées par date : l'écolage, la cantine et le transport d'un même mois
+     tombent le même jour, et la famille doit voir le total à payer ce jour-là. */
+  function grouperEcheances(ouvertes, aujourdhui){
+    const parDate = new Map();
+    for (const c of ouvertes){
+      const g = parDate.get(c.echeance) || { echeance: c.echeance, reste: 0, lignes: [], retard: !!aujourdhui && c.echeance <= aujourdhui };
+      g.reste += num(c.reste); g.lignes.push({ libelle: c.libelle, reste: num(c.reste) }); parDate.set(c.echeance, g);
+    }
+    return [...parDate.values()].sort((a, b) => String(a.echeance).localeCompare(String(b.echeance))).map(g => ({ ...g, libelle: libelleGroupe(g.lignes) }));
+  }
+  const libelleGroupe = lignes => lignes.length <= 2 ? lignes.map(l => l.libelle).join(' + ') : lignes[0].libelle + ' + ' + (lignes.length - 1) + ' autres frais';
   function situationEleve(eleveId, charges, paiements, aujourdhui, index){
     const paye = index ? index.paye : payeParCharge(paiements);
     let du = 0, regle = 0, echu = 0, moisRetard = 0, prochaine = null;
@@ -209,13 +220,98 @@
       const p = Math.min(num(c.montant), paye.get(c.id) || 0), r = num(c.montant) - p;
       du += num(c.montant); regle += p;
       if (r > 0 && c.echeance <= aujourdhui){ echu += r; if (c.categorie === 'ecolage') moisRetard++; }
-      if (r > 0 && c.echeance > aujourdhui && (!prochaine || c.echeance < prochaine.echeance)) prochaine = { echeance: c.echeance, libelle: c.libelle, reste: r };
+      // Prochaine échéance : le total de tous les frais dus ce jour-là, pas seulement le premier.
+      if (r > 0 && c.echeance > aujourdhui){
+        if (!prochaine || c.echeance < prochaine.echeance) prochaine = { echeance: c.echeance, reste: 0, lignes: [] };
+        if (c.echeance === prochaine.echeance){ prochaine.reste += r; prochaine.lignes.push({ libelle: c.libelle, reste: r }); }
+      }
     }
+    if (prochaine) prochaine.libelle = libelleGroupe(prochaine.lignes);
     return { du, paye: regle, reste: du - regle, echu, moisRetard, prochaine, aJour: echu <= 0 };
   }
   // Mois couverts par un paiement (pour le reçu).
   function detailPaiement(paiement, charges){
     return (paiement.affectations || []).map(a => { const c = (charges || []).find(x => x.id === a.chargeId); return { libelle: c ? c.libelle : 'Frais supprimés', categorie: c?.categorie, montant: num(a.montant), totalCharge: num(c?.montant) }; });
+  }
+
+  /* ── COMPTABILITÉ DE L'ÉCOLE ──
+     Produit (droits constatés) : un frais devient un produit à sa date d'échéance, qu'il soit
+     payé ou non. Encaissement : l'argent reçu, à la date du reçu. Les deux diffèrent dès qu'une
+     famille paie en retard (arriérés) ou d'avance : ce n'est pas une erreur, le rapprochement
+     ci-dessous montre d'où vient l'écart. */
+  const moisDe = d => String(d || '').slice(0, 7);
+  // Compte de trésorerie selon le mode de paiement (SYSCOHADA révisé : 55 = monnaie électronique).
+  const compteTresorerie = mode => /mobile|momo|airtel|mtn/i.test(mode || '') ? '55' : /banc|virement|ch[eè]que|carte|banque/i.test(mode || '') ? '52' : '57';
+  function rapprochementMois(state, mois){
+    const charges = new Map((state.charges || []).filter(c => !c.annulee).map(c => [c.id, c]));
+    const r = { mois, produits: 0, encaisse: 0, nbRecus: 0, duMoisPayeDansLeMois: 0, arrieres: 0, avances: 0, nonAffecte: 0, duMoisPayeAvant: 0, duMoisPayeApres: 0, duMoisImpaye: 0, parCategorie: {} };
+    for (const c of charges.values()) if (moisDe(c.echeance) === mois){ r.produits += num(c.montant); r.parCategorie[c.categorie] = (r.parCategorie[c.categorie] || 0) + num(c.montant); }
+    for (const p of paiementsValides(state.paiements)){
+      const mp = moisDe(p.date); let affecte = 0;
+      for (const a of p.affectations || []){
+        const c = charges.get(a.chargeId), v = num(a.montant); affecte += v;
+        if (!c){ if (mp === mois) r.nonAffecte += v; continue; }
+        const mc = moisDe(c.echeance);
+        if (mp === mois){ if (mc < mois) r.arrieres += v; else if (mc > mois) r.avances += v; else r.duMoisPayeDansLeMois += v; }
+        else if (mc === mois){ if (mp < mois) r.duMoisPayeAvant += v; else r.duMoisPayeApres += v; }
+      }
+      if (mp === mois){ r.encaisse += num(p.montant); r.nbRecus++; r.nonAffecte += Math.max(0, num(p.montant) - affecte); }
+    }
+    r.duMoisImpaye = Math.max(0, r.produits - r.duMoisPayeDansLeMois - r.duMoisPayeAvant - r.duMoisPayeApres);
+    return r;
+  }
+  // Salaires du mois de paie : brut et charges patronales (charges), retenues et net (dettes réglées).
+  function paieMois(state, mois){
+    const out = { nb: 0, brut: 0, cnss: 0, its: 0, avances: 0, net: 0, patronal: 0 };
+    for (const p of state.paies || []) if (p.mois === mois){ out.nb++; for (const k of ['brut', 'cnss', 'its', 'avances', 'net']) out[k] += num(p[k]); out.patronal += num(p.chargesEmployeur); }
+    return out;
+  }
+  /* Bilan de l'école à une date : frais échus encore dus (créances sur les familles) et sommes
+     reçues pour des frais pas encore échus (avances des familles, une dette envers elles). */
+  function situationFamilles(state, date){
+    const paye = new Map();
+    for (const p of paiementsValides(state.paiements)) if (String(p.date) <= date) for (const a of p.affectations || []) paye.set(a.chargeId, (paye.get(a.chargeId) || 0) + num(a.montant));
+    let creances = 0, avances = 0;
+    for (const c of state.charges || []){
+      if (c.annulee) continue;
+      const p = Math.min(num(c.montant), paye.get(c.id) || 0);
+      if (c.echeance <= date) creances += num(c.montant) - p; else avances += p;
+    }
+    return { creances, avances };
+  }
+  /* Écritures de l'école, regroupées pour rester lisibles : une par mois et par sorte de frais,
+     une par jour et par mode d'encaissement, une par mois de paie. Chaque groupe est équilibré. */
+  function ecrituresEcole(state){
+    const out = [], ligne = (date, lib, compte, intitule, type, montant) => { if (num(montant) > 0) out.push({ date, lib, compte, intitule, type, montant: num(montant), auto: true }); };
+    const produits = new Map();
+    for (const c of state.charges || []){
+      if (c.annulee || !(num(c.montant) > 0)) continue;
+      const k = moisDe(c.echeance) + '|' + c.categorie, g = produits.get(k) || { date: c.echeance, montant: 0, eleves: new Set(), mois: moisDe(c.echeance), categorie: c.categorie };
+      g.montant += num(c.montant); g.eleves.add(c.eleveId); if (c.echeance < g.date) g.date = c.echeance; produits.set(k, g);
+    }
+    for (const g of produits.values()){
+      const lib = (CATEGORIES_FRAIS[g.categorie] || 'Frais') + ' — ' + labelMois(g.mois) + ' (' + g.eleves.size + ' élève' + (g.eleves.size > 1 ? 's' : '') + ')';
+      ligne(g.date, lib, '41', 'Familles et clients', 'debit', g.montant); ligne(g.date, lib, '706', 'Frais de scolarité', 'credit', g.montant);
+    }
+    const recus = new Map();
+    for (const p of paiementsValides(state.paiements)){ const k = p.date + '|' + compteTresorerie(p.mode), g = recus.get(k) || { date: p.date, compte: compteTresorerie(p.mode), montant: 0, n: 0 }; g.montant += num(p.montant); g.n++; recus.set(k, g); }
+    const NOM_TRESO = { 57: 'Caisse', 52: 'Banque', 55: 'Mobile Money' };
+    for (const g of recus.values()){
+      const lib = 'Scolarité encaissée — ' + NOM_TRESO[g.compte].toLowerCase() + ' (' + g.n + ' reçu' + (g.n > 1 ? 's' : '') + ')';
+      ligne(g.date, lib, g.compte, NOM_TRESO[g.compte], 'debit', g.montant); ligne(g.date, lib, '41', 'Familles et clients', 'credit', g.montant);
+    }
+    const paies = new Map();
+    for (const p of state.paies || []){ const g = paies.get(p.mois) || { date: p.payeLe || p.mois + '-28', mois: p.mois, brut: 0, patronal: 0, cnss: 0, its: 0, avances: 0, net: new Map() }; for (const k of ['brut', 'cnss', 'its', 'avances']) g[k] += num(p[k]); g.patronal += num(p.chargesEmployeur); const t = compteTresorerie(p.mode); g.net.set(t, (g.net.get(t) || 0) + num(p.net)); if (p.payeLe && p.payeLe > g.date) g.date = p.payeLe; paies.set(p.mois, g); }
+    for (const g of paies.values()){
+      const lib = 'Salaires ' + labelMois(g.mois);
+      ligne(g.date, lib, '66', 'Charges de personnel', 'debit', g.brut + g.patronal);
+      ligne(g.date, lib + ' — CNSS', '43', 'Organismes sociaux (CNSS)', 'credit', g.cnss + g.patronal);
+      ligne(g.date, lib + ' — impôt retenu', '447', 'État, impôt sur salaires', 'credit', g.its);
+      ligne(g.date, lib + ' — avances retenues', '42', 'Personnel, avances', 'credit', g.avances);
+      for (const [t, v] of g.net) ligne(g.date, lib + ' — net payé', t, NOM_TRESO[t], 'credit', v);
+    }
+    for (const a of state.avances || []){ const t = compteTresorerie(a.mode); ligne(a.date, 'Avance sur salaire', '42', 'Personnel, avances', 'debit', a.montant); ligne(a.date, 'Avance sur salaire', t, NOM_TRESO[t], 'credit', a.montant); }
+    return out;
   }
 
   /* ── STATISTIQUES ── */
@@ -618,7 +714,8 @@
     PUBLICS, publicsEvenement, evenementVisible, trimestreCommence, refusSaisie, refusDirection, fusionner3,
     paques, anneeParDefaut, moisDeLAnnee, labelMois, deMois, calendrierParDefaut, jourSansCours, addDays,
     baremeParDefaut, fraisAnnexesParDefaut, fraisNiveau, reductionPour, nouvelleCharge, chargesInscription, chargesFrais,
-    payeParCharge, chargesOuvertes, affecterPaiement, indexFrais, situationEleve, detailPaiement, trierCharges,
+    rapprochementMois, paieMois, situationFamilles, ecrituresEcole, compteTresorerie,
+    payeParCharge, chargesOuvertes, grouperEcheances, affecterPaiement, indexFrais, situationEleve, detailPaiement, trierCharges,
     recouvrement, elevesActifs, numeroInternational, MODELES_MESSAGES, remplir, enLettres,
     etatVisible, fusionnerPourRole, validerEtat, etatEcoleVide, reglagesParDefaut, prochainRecu, prochainMatricule, corrigerNumeros
   };

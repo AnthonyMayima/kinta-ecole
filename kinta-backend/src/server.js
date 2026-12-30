@@ -16,7 +16,31 @@ const isProduction = process.env.NODE_ENV === 'production';
 app.disable('x-powered-by');
 // Derrière le proxy de Render : utiliser la vraie IP du visiteur pour que la limite de connexion s'applique par personne.
 if (isProduction) app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+/* Politique de sécurité du contenu : seuls les fichiers de ce serveur peuvent être chargés et
+   exécutés (aucun script, style, police ou connexion vers un autre site, pas d'eval, pas de
+   plugin, pas d'affichage de l'application dans un cadre d'un autre site).
+   'unsafe-inline' reste nécessaire pour les scripts : les pages utilisent encore des attributs
+   onclick. Pas d'upgrade-insecure-requests : l'école peut fonctionner en http sur son Wi-Fi. */
+const CSP = {
+  useDefaults: false,
+  directives: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", "'unsafe-inline'"],
+    styleSrc: ["'self'", "'unsafe-inline'"],
+    imgSrc: ["'self'", 'data:', 'blob:'],
+    fontSrc: ["'self'", 'data:'],
+    connectSrc: ["'self'"],
+    mediaSrc: ["'self'", 'data:', 'blob:'],
+    frameSrc: ["'self'", 'blob:', 'data:'],
+    workerSrc: ["'self'"],
+    manifestSrc: ["'self'"],
+    objectSrc: ["'none'"],
+    baseUri: ["'self'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'self'"]
+  }
+};
+app.use(helmet({ contentSecurityPolicy: CSP, crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: isProduction ? false : true, methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allowedHeaders: ['Content-Type','Authorization'] }));
 app.use(compression());
 // L'état d'une école de plus de 1 000 élèves dépasse 10 Mo en fin d'année (envoyé compressé).

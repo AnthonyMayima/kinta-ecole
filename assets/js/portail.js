@@ -92,14 +92,14 @@ function choisirEspace(e){ espace = e; garder('kinta_app_espace', e); enfants = 
 function pageEntree(){
   coquille(false); document.body.className = '';
   $('contenu').className = 'plein';
-  $('contenu').innerHTML = `<div class="photo-haut grande" style="background-image:url('${photo('famille')}')" role="img" aria-label="Une maman et sa fille consultent l'application devant l'école"></div><div class="entree"><img src="/assets/icons/favicon.svg" alt=""/><h1>L'école dans votre téléphone</h1><p>Qui utilise l'application ?</p>
+  $('contenu').innerHTML = `<div class="photo-haut grande" style="background-image:url('${photo('famille')}')" role="img" aria-label="Une maman et sa fille consultent l'application devant l'école"></div><div class="entree"><div class="marque"><img src="/assets/icons/favicon.svg" alt=""/><span>Kinta<small>Famille</small></span></div><h1>L'école dans votre téléphone</h1><p>Qui utilise l'application ?</p>
     <button class="porte" onclick="choisirEspace('parents')"><span class="ic">${ico('famille')}</span><span><strong>Je suis parent</strong><em>Bulletins, absences, frais et messages</em></span></button>
     <button class="porte v" onclick="choisirEspace('eleves')"><span class="ic">${ico('livre')}</span><span><strong>Je suis élève</strong><em>De la 4e à la Terminale : cours, devoirs, fichiers</em></span></button></div>`;
 }
 function pageConnexion(message = '', ajout = false){
   coquille(false); document.body.className = espace; const c = ajout ? {} : comptes[0] || {};
   $('contenu').className = 'plein';
-  $('contenu').innerHTML = `<div class="photo-haut" style="background-image:url('${photo(PARENT() ? 'famille' : 'football')}')" aria-hidden="true"></div><div class="entree" style="flex:0 1 auto"><img src="/assets/icons/favicon.svg" alt=""/><h1>${ajout ? 'Ajouter un enfant' : PARENT() ? 'Espace parents' : 'Espace élève'}</h1><p>${PARENT() ? 'Les codes sont sur le papier remis par le secrétariat.' : 'Réservé aux élèves de la 4e à la Terminale. Tes codes sont sur le papier remis par le secrétariat.'}</p></div>
+  $('contenu').innerHTML = `<div class="photo-haut" style="background-image:url('${photo(PARENT() ? 'famille' : 'football')}')" aria-hidden="true"></div><div class="entree" style="flex:0 1 auto"><div class="marque"><img src="/assets/icons/favicon.svg" alt=""/><span>Kinta<small>Famille</small></span></div><h1>${ajout ? 'Ajouter un enfant' : PARENT() ? 'Espace parents' : 'Espace élève'}</h1><p>${PARENT() ? 'Les codes sont sur le papier remis par le secrétariat.' : 'Réservé aux élèves de la 4e à la Terminale. Tes codes sont sur le papier remis par le secrétariat.'}</p></div>
     <div class="feuille-c" style="flex:1"><form id="c-form"><label class="l" for="c-ecole">Code de l'école</label><input id="c-ecole" autocomplete="organization" autocapitalize="characters" placeholder="Ex. LAU482" value="${esc(c.ecole || '')}" required/>
       <label class="l" for="c-ident">${PARENT() ? 'Votre numéro de téléphone' : 'Ton matricule'}</label><input id="c-ident" ${PARENT() ? 'type="tel" inputmode="tel" autocomplete="tel" placeholder="06 123 45 67"' : 'autocapitalize="characters" autocomplete="username" placeholder="E26-0001"'} value="${esc(c.ident || '')}" required/>
       <label class="l" for="c-code">${PARENT() ? 'Code parent' : 'Code élève'}</label><input id="c-code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 chiffres" required/>
@@ -167,7 +167,7 @@ function afficher(neuf){
   clearTimeout(minuterie); docs = [];
   const x = moi(), { vue, e } = x, n = enfants.reduce((s, y) => s + nonLues(y).length, 0), racine = MENUS[espace].some(m => m[0] === page), boite = $('contenu'), haut = boite.scrollTop;
   document.body.className = espace; coquille(true);
-  document.querySelector('meta[name=theme-color]').content = PARENT() ? '#2b3a9c' : '#0b7a6b';
+  document.querySelector('meta[name=theme-color]').content = PARENT() ? '#3142a8' : '#0b7a6b';
   $('titre').textContent = page === 'accueil' ? vue.ecole.nom || 'Kinta École' : page === 'matiere' ? matiereDe(e, param)?.nom || 'Matière' : page === 'matieres' && PARENT() ? 'Cours et devoirs' : TITRES[page] || 'Kinta École';
   $('sous-titre').textContent = page === 'accueil' ? 'Année ' + (vue.ecole.annee || '') : PARENT() ? e.prenom + ' · ' + e.classe : e.classe;
   $('b-retour').hidden = racine; $('b-retour').innerHTML = ico('retour');
@@ -213,12 +213,84 @@ const tousBulletins = e => [...(e.bulletinsMensuels || []).map(b => ({ cle: b.mo
 const nomPDF = t => t + ' - ' + moi().e.prenom + ' ' + moi().e.nom + '.pdf';
 const docBulletin = (x, y) => docPDF(nomPDF(y.titre), () => KPDF.bulletin(x.vue.ecole, x.e, y.b));
 const docEDT = x => docPDF(nomPDF('Emploi du temps'), () => KPDF.emploiDuTemps(x.vue.ecole, 'EMPLOI DU TEMPS — ' + x.e.classe, x.e.emploiDuTemps));
-/* Moyenne de chaque matière du trimestre en cours, avec la règle de calcul de l'école. */
-function moyennesMatieres(e){
-  const evs = (e.notesRecentes || []).filter(n => n.trimestre === e.trimestreEnCours).map(n => ({ matiereId: n.matiereId, type: n.type, sur: 20, notes: { moi: n.note } }));
-  return (e.matieres || []).map(m => ({ ...m, moyenne: SCOLAIRE.moyenneMatiere(evs.filter(v => v.matiereId === m.id), 'moi', e.calculMoyenne).moyenne }));
+/* Moyennes du trimestre en cours, calculées par l'école comme le bulletin : celles du bulletin
+   s'il est publié, sinon toutes les notes publiées du trimestre (pas seulement les dernières affichées). */
+function sourceMoyennes(e){
+  const b = (e.bulletins || []).find(y => y.trimestre === e.trimestreEnCours && !y.maternelle);
+  if (b && (b.lignes || []).length && b.lignes.every(l => l.matiereId)) return { type: 'bulletin', b, lignes: b.lignes };
+  if (Array.isArray(e.moyennesEnCours)) return { type: 'notes', lignes: e.moyennesEnCours };
+  return null;
 }
-const moyenneGenerale = l => { const n = l.filter(m => m.moyenne !== null && m.moyenne !== undefined && m.coef > 0), c = n.reduce((s, m) => s + m.coef, 0); return c ? n.reduce((s, m) => s + m.moyenne * m.coef, 0) / c : null; };
+function moyennesMatieres(e){
+  const src = sourceMoyennes(e);
+  if (src){
+    const par = new Map(src.lignes.map(l => [l.matiereId, l]));
+    return (e.matieres || []).map(m => { const l = par.get(m.id) || {}; return { ...m, moyenne: l.moyenne ?? null, devoirs: l.devoirs ?? null, composition: l.composition ?? null, nbDevoirs: l.nbDevoirs || 0, nbCompositions: l.nbCompositions || 0 }; });
+  }
+  // Informations gardées d'une version précédente du serveur : seulement les dernières notes.
+  const evs = (e.notesRecentes || []).filter(n => n.trimestre === e.trimestreEnCours).map(n => ({ matiereId: n.matiereId, type: n.type, sur: 20, notes: { moi: n.note } }));
+  return (e.matieres || []).map(m => ({ ...m, ...SCOLAIRE.moyenneMatiere(evs.filter(v => v.matiereId === m.id), 'moi', e.calculMoyenne) }));
+}
+// Même calcul que le bulletin : points de chaque matière arrondis au centième, puis total ÷ coefficients.
+const moyenneGenerale = l => SCOLAIRE.moyenneGeneraleLignes(l);
+const REGLES_CALCUL = { '50-50': 'la moyenne des devoirs et la note de composition comptent à parts égales', '1-2': 'la composition compte deux fois plus que la moyenne des devoirs', toutes: 'toutes les notes comptent de la même façon' };
+
+/* ── Évolution des bulletins du mois : l'élève et, en comparaison, la moyenne de la classe ── */
+const COUL_ELEVE = () => PARENT() ? '#3a4bbd' : '#007b5e', COUL_CLASSE = '#959cae';
+let courbe = null;
+const moisCourt = m => { const [y, n] = String(m).split('-').map(Number); return n ? new Date(y, n - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }) : m; };
+function courbeMensuelle(e){
+  courbe = null;
+  const p = (e.bulletinsMensuels || []).filter(b => !b.maternelle && b.moyenne !== null && b.moyenne !== undefined).slice().sort((a, b) => a.mois.localeCompare(b.mois));
+  if (e.maternelle || !p.length) return '';
+  if (p.length < 2) return carte('Évolution mois par mois', '<p class="mini">La courbe apparaîtra avec le deuxième bulletin du mois.</p>');
+  const W = 320, H = 170, G = 26, D = 74, T = 14, B = 22, L = W - G - D, Ht = H - T - B, qui = PARENT() ? e.prenom : 'Toi', c = COUL_ELEVE();
+  const X = i => G + i * L / (p.length - 1), Y = v => T + Ht * (1 - Math.min(20, Math.max(0, v)) / 20), f = n => n.toFixed(1);
+  const trace = (k, coul) => { const pts = p.map((b, i) => b[k] === null || b[k] === undefined ? null : [X(i), Y(b[k])]).filter(Boolean); return `<polyline points="${pts.map(([x, y]) => f(x) + ',' + f(y)).join(' ')}" fill="none" stroke="${coul}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="4" fill="${coul}" stroke="#fff" stroke-width="2"/>`).join('')}`; };
+  // Étiquettes de fin : écartées si les deux valeurs sont proches, avec un trait vers leur point.
+  const fin = p[p.length - 1], xe = X(p.length - 1);
+  const etiquettes = [[fin.moyenne, qui + ' ' + note(fin.moyenne), 'fin'], [fin.moyenneClasse, 'Classe ' + note(fin.moyenneClasse), 'fin cl']].filter(x => x[0] !== null && x[0] !== undefined).map(x => ({ y0: Y(x[0]), y: Y(x[0]), t: x[1], k: x[2] }));
+  if (etiquettes.length === 2 && Math.abs(etiquettes[0].y - etiquettes[1].y) < 14){ const [a, b] = etiquettes[0].y <= etiquettes[1].y ? etiquettes : [etiquettes[1], etiquettes[0]], m = (a.y + b.y) / 2; a.y = m - 7; b.y = m + 7; }
+  const fins = etiquettes.map(x => `${Math.abs(x.y - x.y0) > 1 ? `<line x1="${f(xe + 5)}" y1="${f(x.y0)}" x2="${f(xe + 9)}" y2="${f(x.y)}" stroke="#c3c8d6" stroke-width="1"/>` : ''}<text class="${x.k}" x="${f(xe + 11)}" y="${f(x.y + 4)}">${esc(x.t)}</text>`).join('');
+  const grille = [0, 5, 15, 20].map(v => `<line x1="${G}" x2="${W - D}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="#e3e6f0" stroke-width="1"/>`).join('') + [0, 10, 20].map(v => `<text x="${G - 6}" y="${f(Y(v) + 3.5)}" text-anchor="end">${v}</text>`).join('');
+  const moisTxt = p.map((b, i) => `<text x="${f(X(i))}" y="${H - 6}" text-anchor="middle">${esc(moisCourt(b.mois))}</text>`).join('');
+  const resume = p.map(b => b.label + ' ' + note(b.moyenne) + (b.moyenneClasse !== null && b.moyenneClasse !== undefined ? ' (classe ' + note(b.moyenneClasse) + ')' : '')).join(' ; ');
+  courbe = { p, qui, c, X, W };
+  return carte('Évolution mois par mois', `<div class="legende"><span><i style="background:${c}"></i>${esc(qui)}</span><span><i style="background:${COUL_CLASSE}"></i>Moyenne de la classe</span><span><i class="tirets"></i>10, la moyenne</span></div>
+    <div class="courbe" id="courbe" tabindex="0" aria-describedby="courbe-aide"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Moyennes des bulletins du mois : ' + resume)}">${grille}
+      <line x1="${G}" x2="${W - D}" y1="${f(Y(10))}" y2="${f(Y(10))}" stroke="#626a85" stroke-width="1.5" stroke-dasharray="6 4"/>
+      ${trace('moyenneClasse', COUL_CLASSE)}${trace('moyenne', c)}${fins}${moisTxt}
+      <line class="cx" x1="0" x2="0" y1="${T}" y2="${T + Ht}" stroke="#626a85" stroke-width="1" visibility="hidden"/><rect class="zone" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><div class="bulle" hidden></div></div>
+    <p class="mini" id="courbe-aide">Touchez la courbe pour voir les chiffres d'un mois.</p>
+    <details class="detail"><summary>Voir les chiffres</summary><table><thead><tr><th>Mois</th><th>${esc(qui)}</th><th>Classe</th><th>Rang</th></tr></thead><tbody>${p.slice().reverse().map(b => `<tr><td>${esc(b.label)}</td><td>${note(b.moyenne)}</td><td>${note(b.moyenneClasse)}</td><td>${b.rang ? esc(b.rang) + '/' + esc(b.effectif) : '—'}</td></tr>`).join('')}</tbody></table></details>`);
+}
+function activerCourbe(){
+  const w = $('courbe'); if (!w || !courbe) return;
+  const { p, qui, c, X, W } = courbe, svg = w.querySelector('svg'), cx = svg.querySelector('.cx'), bulle = w.querySelector('.bulle');
+  let i = -1;
+  const montrer = n => {
+    i = Math.max(0, Math.min(p.length - 1, n)); const x = X(i), k = svg.clientWidth / W;
+    cx.setAttribute('x1', x); cx.setAttribute('x2', x); cx.setAttribute('visibility', 'visible');
+    const titre = document.createElement('strong'); titre.textContent = p[i].label; bulle.replaceChildren(titre);
+    for (const [nom, v, coul] of [[qui, p[i].moyenne, c], ['Classe', p[i].moyenneClasse, COUL_CLASSE]]){
+      if (v === null || v === undefined) continue;
+      const r = document.createElement('div'), cle = document.createElement('i'), val = document.createElement('b'), lib = document.createElement('span');
+      cle.style.background = coul; val.textContent = note(v); lib.textContent = nom; r.append(cle, val, lib); bulle.append(r);
+    }
+    bulle.hidden = false;
+    bulle.style.left = Math.max(0, Math.min(w.clientWidth - bulle.offsetWidth, x * k - bulle.offsetWidth / 2)) + 'px';
+  };
+  const cacher = () => { i = -1; cx.setAttribute('visibility', 'hidden'); bulle.hidden = true; };
+  const versIndice = ev => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / (r.width / W); return Math.round((x - X(0)) / (X(1) - X(0))); };
+  svg.onpointermove = svg.onpointerdown = ev => montrer(versIndice(ev));
+  svg.onpointerleave = ev => { if (ev.pointerType === 'mouse') cacher(); };
+  w.onkeydown = ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight'){ ev.preventDefault(); montrer((i < 0 ? p.length - 1 : i) + (ev.key === 'ArrowLeft' ? -1 : 1)); } else if (ev.key === 'Escape') cacher(); };
+  w.onfocus = () => { if (i < 0) montrer(p.length - 1); };
+  w.onblur = cacher;
+}
+
+/* ── Échéances : les frais d'un même jour sont additionnés ── */
+const groupesFrais = f => f?.echeancesParDate || ECOLE.grouperEcheances(f?.echeances || [], jourIci());
 
 /* ════════════════ NOTIFICATIONS : chacune mène à sa page ════════════════ */
 const TYPES = { incident: ['absent', 'r', 'Incident'], convocation: ['cal', 'a', 'Convocation'], information: ['info', '', 'Information'], bulletin: ['notes', 'g', 'Bulletin'], ressource: ['livre', '', 'Cours'], correction: ['ok', 'g', 'Correction'] };
@@ -300,7 +372,8 @@ const PAGES = {
     const { e } = x, l = tousBulletins(e), m = moyennesMatieres(e).filter(y => y.moyenne !== null), g = moyenneGenerale(m);
     return `${e.bulletinBloque ? '<div class="info a">Le bulletin sera visible après régularisation des frais en retard. Contactez le secrétariat.</div>' : ''}
       ${carte('Bulletins', l.map(y => lien(`aller('bulletin','${esc(y.cle)}')`, 'doc', y.titre, y.b.maternelle ? 'Appréciations' : `Rang ${esc(y.b.rang || '—')} sur ${esc(y.b.effectif)} · classe ${note(y.b.moyenneClasse)}`, y.b.maternelle ? '' : `<strong class="nb ${y.b.moyenne < 10 ? 'bas' : 'haut'}">${note(y.b.moyenne)}</strong>`)).join('') || vide('Les bulletins apparaissent ici dès que l\'école les publie.'))}
-      ${m.length && !e.maternelle ? carte('Ce trimestre, par matière', m.slice().sort((a, b) => b.moyenne - a.moyenne).map(y => `<div class="barre"><span>${esc(y.nom)}</span><div><i style="width:${y.moyenne * 5}%"></i></div><strong class="${y.moyenne < 10 ? 'bas' : ''}">${note(y.moyenne)}</strong></div>`).join('') + `<p class="mini">Moyenne générale estimée avec les notes déjà saisies : <strong>${note(g)}/20</strong></p>`, PARENT() ? '' : '<button class="lien" onclick="aller(\'simulateur\')">Simuler</button>') : ''}
+      ${courbeMensuelle(e)}
+      ${m.length && !e.maternelle ? carte('Ce trimestre, par matière', m.slice().sort((a, b) => b.moyenne - a.moyenne).map(y => `<div class="barre"><span>${esc(y.nom)}</span><div><i style="width:${y.moyenne * 5}%"></i></div><strong class="${y.moyenne < 10 ? 'bas' : ''}">${note(y.moyenne)}</strong></div>`).join('') + `<p class="mini">${sourceMoyennes(e)?.type === 'bulletin' ? 'Moyenne générale du bulletin' : 'Moyenne générale avec les notes déjà publiées, calculée comme le bulletin'} : <strong>${note(g)}/20</strong></p>`, PARENT() ? '' : '<button class="lien" onclick="aller(\'simulateur\')">Simuler</button>') : ''}
       ${carte('Dernières notes', (e.notesRecentes || []).slice(0, 20).map(ligneNote).join('') || vide('Aucune note pour le moment'))}`;
   },
   bulletin: x => {
@@ -325,10 +398,16 @@ const PAGES = {
   },
   planning: x => `<div class="info">Tes devoirs sont répartis tout seuls sur les soirs avant la date limite. Les soirs plus légers servent à réviser les matières où ta moyenne est la plus basse.</div>${planning(x).map(j => carte(nomJour(j.d), j.t.map(ligneTache).join('') || vide('Libre'))).join('')}`,
   simulateur: x => {
-    const l = moyennesMatieres(x.e).filter(m => m.coef > 0);
+    const e = x.e, l = moyennesMatieres(e).filter(m => m.coef > 0), src = sourceMoyennes(e), tri = TRI[e.trimestreEnCours] || 'trimestre';
+    const depart = src?.type === 'bulletin' ? `Point de départ : ton bulletin du ${tri}, ${note(src.b.moyenne)}/20. Le trimestre est terminé : fixe-toi des objectifs pour le suivant.`
+      : src ? `Point de départ : tes moyennes du ${tri} avec toutes les notes déjà publiées, calculées comme le bulletin.` : 'Point de départ : tes dernières notes.';
     return `<div class="card centre moy"><span>Ma moyenne générale</span><br><strong id="s-total">—</strong><span>/20</span><div class="mini" id="s-aide"></div></div>
-      ${carte('Moyenne espérée dans chaque matière', l.map(m => `<div class="barre sim"><label for="s-${esc(m.id)}">${esc(m.nom)}<em class="mini">coef. ${esc(m.coef)}${m.moyenne !== null ? ' · actuelle ' + note(m.moyenne) : ' · pas encore de note'}</em></label><input id="s-${esc(m.id)}" class="s-in" inputmode="decimal" data-coef="${esc(m.coef)}" data-dep="${m.moyenne ?? ''}" value="${m.moyenne === null ? '' : note(m.moyenne)}" placeholder="—" oninput="simuler()"/></div>`).join('') || vide('Les matières ne sont pas encore publiées'))}
-      <label class="l" for="s-but">Mon objectif</label><input id="s-but" inputmode="decimal" value="12" oninput="simuler()"/><p class="mini" style="margin-top:8px">C'est une estimation pour te fixer un but. Seul le bulletin de l'école compte.</p>`;
+      <p class="mini" style="margin:-4px 2px 12px">${esc(depart)}</p>
+      ${carte('Moyenne espérée dans chaque matière', l.map(m => `<div class="barre sim"><label for="s-${esc(m.id)}">${esc(m.nom)}<em class="mini">coef. ${esc(m.coef)}${m.moyenne !== null ? ' · actuelle ' + note(m.moyenne) : ' · pas encore de note'}</em></label><input id="s-${esc(m.id)}" class="s-in" inputmode="decimal" data-id="${esc(m.id)}" data-nom="${esc(m.nom)}" data-coef="${esc(m.coef)}" data-dep="${m.moyenne ?? ''}" data-dev="${m.devoirs ?? ''}" data-comp="${m.composition ?? ''}" data-nd="${m.nbDevoirs || 0}" data-nc="${m.nbCompositions || 0}" value="${m.moyenne === null ? '' : note(m.moyenne)}" placeholder="—" oninput="simuler()"/></div>`).join('') || vide('Les matières ne sont pas encore publiées'))}
+      <label class="l" for="s-but">Mon objectif</label><input id="s-but" inputmode="decimal" value="12" oninput="simuler()"/>
+      ${l.length ? carte(src?.type === 'bulletin' ? 'Objectifs pour le prochain trimestre' : 'Mes objectifs par matière', `<div id="s-obj" data-src="${esc(src?.type || '')}"></div>`, '<button class="lien" onclick="appliquerObjectifs()">Essayer</button>') : ''}
+      <details class="detail"><summary>Comment ma moyenne est calculée</summary><p>Dans chaque matière, ${esc(REGLES_CALCUL[e.calculMoyenne] || REGLES_CALCUL['50-50'])}. Tant qu'il n'y a pas de composition, la moyenne de la matière est celle des devoirs. Elle est arrondie au centième.</p><p>Chaque moyenne est multipliée par le coefficient de sa matière. On additionne ces points, on divise par le total des coefficients et on arrondit au centième. Le bulletin fait exactement ce calcul.</p><p>${src?.type === 'bulletin' ? 'Tes moyennes de départ sont celles de ton bulletin : les deux chiffres sont identiques.' : 'Le bulletin peut encore changer si un professeur n\'a pas publié toutes ses notes ou s\'il reste des évaluations ce trimestre.'}</p></details>
+      <p class="mini" style="margin-top:8px">C'est une estimation pour te fixer un but. Seul le bulletin de l'école compte.</p>`;
   },
   fichiers: x => {
     const { vue, e } = x, l = fichiersEleve(x), cats = [...new Set(l.map(f => f.cat))], q = filtreF.q.toLocaleLowerCase('fr'), vus = l.filter(f => (!filtreF.cat || f.cat === filtreF.cat) && (!q || (f.nom + ' ' + f.s).toLocaleLowerCase('fr').includes(q)));
@@ -341,7 +420,7 @@ const PAGES = {
     const releve = f.paiements.length ? docPDF(nomPDF('Releve des paiements'), () => KPDF.releve(vue.ecole, e, f)) : -1;
     return `${carte('', `<div class="moy"><span>${f.echu > 0 ? 'En retard' : f.reste > 0 ? 'Reste sur l\'année' : 'Tout est réglé'}</span><br><strong class="${f.echu > 0 ? 'bas' : ''}" style="font-size:32px">${money(f.echu > 0 ? f.echu : f.reste)}</strong></div><div class="jauge" role="img" aria-label="Payé ${money(f.paye)} sur ${money(total)}"><i style="width:${total ? Math.round(f.paye / total * 100) : 100}%"></i></div><p class="mini">Payé ${money(f.paye)} sur ${money(total)}${f.prochaine ? '. Prochaine échéance : ' + money(f.prochaine.reste) + ' le ' + date(f.prochaine.echeance) : ''}</p>${(vue.paiement || []).length && f.reste > 0 ? `<button class="btn" style="margin-top:12px" onclick="aller('payer')">${ico('tel')} Payer par Mobile Money</button>` : ''}`)}
       ${enLigne.length ? carte('Paiements Mobile Money', enLigne.slice(0, 6).map(p => ligne(`<strong>${money(p.montant)}</strong><em>${date(p.date)} · ${esc(p.operateur)}${p.simulation ? ' · simulation' : ''}${p.recu ? ' · reçu ' + esc(p.recu) : ''}</em>${p.message ? `<em>${esc(p.message)}</em>` : ''}`, badge(p.statut, FRAIS_TYPE[p.statut] || 'a'))).join('')) : ''}
-      ${carte('Échéances', (f.echeances || []).map(c => ligne(`${esc(c.libelle)}<em>${date(c.echeance)}</em>`, `<strong class="nb">${money(c.reste)}</strong>${c.retard ? '<br>' + badge('En retard', 'r') : ''}`)).join('') || vide('Tout est réglé, merci !'))}
+      ${carte('Échéances', groupesFrais(f).map(c => ligne(`<strong>${date(c.echeance)}</strong>${c.lignes.map(l => `<em>${esc(l.libelle)}${c.lignes.length > 1 ? ' : ' + money(l.reste) : ''}</em>`).join('')}`, `<strong class="nb">${money(c.reste)}</strong>${c.retard ? '<br>' + badge('En retard', 'r') : ''}`)).join('') || vide('Tout est réglé, merci !'))}
       ${carte('Reçus', f.paiements.slice().reverse().map(p => { const i = docRecu(x, p); return `<button type="button" class="row" onclick="telechargerDoc(${i})"><span class="ic g">${ico('bas')}</span><span class="c"><strong>${money(p.montant)}</strong><em>Reçu ${esc(p.num)} · ${date(p.date)} · ${esc(p.mode)}</em></span></button>`; }).join('') || vide('Aucun paiement enregistré'), releve >= 0 ? `<button class="lien" onclick="telechargerDoc(${releve})">Relevé (PDF)</button>` : '')}`;
   },
   payer: () => '<div id="pay"></div>',
@@ -367,7 +446,10 @@ const PAGES = {
   calendrier: x => carte('', agenda(x).slice(0, 40).map(v => ligne(`<strong>${esc(v.t)}</strong><em>${badge(v.l, v.b)} ${esc(v.s || '')}</em>`, date(v.d))).join('') || vide('Rien de prévu')),
   famille: () => {
     const f = enfants.filter(x => x.e.finances), echu = f.reduce((s, x) => s + x.e.finances.echu, 0);
+    // Prochaine échéance de la famille : tous les frais de tous les enfants dus ce jour-là.
+    const proch = f.map(x => ({ x, g: groupesFrais(x.e.finances).find(c => !c.retard) })).filter(y => y.g), jour = proch.map(y => y.g.echeance).sort()[0], ceJour = proch.filter(y => y.g.echeance === jour);
     return `<div class="chiffres"><div class="chiffre ${echu > 0 ? 'bad' : 'good'}"><span>Frais en retard</span><strong>${money(echu)}</strong></div><div class="chiffre"><span>Reste sur l'année</span><strong>${money(f.reduce((s, x) => s + x.e.finances.reste, 0))}</strong></div></div>
+      ${ceJour.length ? carte('Prochaine échéance de la famille', ligne(`<strong>${date(jour)}</strong>${ceJour.map(y => `<em>${esc(y.x.e.prenom)} : ${money(y.g.reste)} (${esc(y.g.libelle)})</em>`).join('')}`, `<strong class="nb">${money(ceJour.reduce((s, y) => s + y.g.reste, 0))}</strong>`)) : ''}
       ${carte('Mes enfants', enfants.map((x, i) => { const b = tousBulletins(x.e)[0]; return lien(`actif=${i};aller('accueil')`, 'famille', x.e.prenom + ' ' + x.e.nom, `${esc([x.e.classe, x.vue.ecole.nom].filter(Boolean).join(' · '))}<br>${b && !b.b.maternelle ? 'Moyenne ' + note(b.b.moyenne) + '/20 · ' : ''}${x.e.absences.total} absence(s)`, nonLues(x).length ? badge(nonLues(x).length, 'a') : ''); }).join(''))}<button class="btn b2" onclick="pageConnexion('',true)">Ajouter un enfant d'une autre école</button>`;
   },
   plus: x => {
@@ -382,6 +464,7 @@ const APRES = {
   payer: () => { if (!pay || pay.id !== moi().e.id) pay = null; etapePaiement(); },
   absence: () => { $('a-form').onsubmit = envoyerAbsence; $('a-du').onchange = () => { if ($('a-au').value < $('a-du').value) $('a-au').value = $('a-du').value; $('a-au').min = $('a-du').value; }; },
   simulateur: () => simuler(),
+  resultats: () => activerCourbe(),
   fichiers: () => { const q = $('f-q'); q.oninput = () => { filtreF.q = q.value; clearTimeout(minuterie); minuterie = setTimeout(() => { afficher(); const n = $('f-q'); if (n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
 };
 const ligneNote = n => ligne(`<strong>${esc(n.matiere)}</strong><em>${esc(n.libelle)} · ${date(n.date)}</em>`, n.note === 'abs' ? badge('Absent', 'a') : COMP[n.note] ? badge(COMP[n.note], n.note === 'A' ? 'g' : 'a') : `<strong class="nb ${Number(n.note) < 10 ? 'bas' : ''}">${note(n.note)}/20</strong>`);
@@ -468,6 +551,54 @@ function simuler(){
     else t = 'Il te manque ' + note((but - m) * coefs) + ' points avec les coefficients, soit ' + note(but - m) + ' point(s) de plus partout.';
   }
   $('s-aide').textContent = t;
+  afficherObjectifs(but);
+}
+/* Objectifs par matière : on part des moyennes actuelles et on ajoute des demi-points là où ils
+   rapportent le plus (gros coefficient, matière encore loin de 20) jusqu'à l'objectif général. */
+let objectifs = [];
+function objectifsMatieres(l, but){
+  const m = l.filter(x => x.coef > 0).map(x => ({ ...x, cible: x.actuelle ?? Math.min(20, but) })), C = m.reduce((s, x) => s + x.coef, 0);
+  if (!C) return { liste: [], atteint: false, possible: false };
+  const total = () => moyenneGenerale(m.map(x => ({ coef: x.coef, moyenne: x.cible })));
+  const deja = total() >= but;
+  for (let garde = 0; total() < but && garde < 1000; garde++){
+    const x = m.filter(y => y.cible < 20).sort((a, b) => b.coef * (20 - b.cible) - a.coef * (20 - a.cible))[0]; if (!x) break;
+    x.cible = Math.min(20, Math.floor(x.cible * 2) / 2 + 0.5);
+  }
+  return { liste: m, atteint: deja, possible: total() >= but };
+}
+// La prochaine note à viser pour que la matière atteigne son objectif, selon la règle de l'école.
+function prochaineNote(x, mode){
+  const t = x.cible, d = x.devoirs, c = x.composition, k = x.nbDevoirs, n = x.nbDevoirs + x.nbCompositions;
+  if (x.actuelle === null) return null;
+  if (mode === 'toutes') return { a: 'à la prochaine note', v: t * (n + 1) - x.actuelle * n };
+  if (c === null) return { a: 'à la composition', v: d === null ? t : mode === '1-2' ? (3 * t - d) / 2 : 2 * t - d };
+  const dv = mode === '1-2' ? 3 * t - 2 * c : 2 * t - c;
+  return { a: 'au prochain devoir', v: d === null || !k ? dv : dv * (k + 1) - d * k };
+}
+function afficherObjectifs(but){
+  const boite = $('s-obj'); if (!boite) return;
+  const nb = v => v === '' || v === undefined ? null : Number(v);
+  const l = [...document.querySelectorAll('.s-in')].map(i => ({ id: i.dataset.id, nom: i.dataset.nom, coef: Number(i.dataset.coef), actuelle: nb(i.dataset.dep), devoirs: nb(i.dataset.dev), composition: nb(i.dataset.comp), nbDevoirs: Number(i.dataset.nd) || 0, nbCompositions: Number(i.dataset.nc) || 0 }));
+  objectifs = [];
+  if (but === null){ boite.innerHTML = '<p class="mini">Écris ton objectif pour voir ce qu\'il faut viser dans chaque matière.</p>'; return; }
+  const r = objectifsMatieres(l, but), mode = moi().e.calculMoyenne, enCours = boite.dataset.src !== 'bulletin';
+  if (r.atteint){ boite.innerHTML = `<p class="mini">Tes moyennes actuelles atteignent déjà ${note(but)}/20 : garde ton niveau dans chaque matière.</p>`; return; }
+  objectifs = r.liste;
+  const hausse = r.liste.filter(x => x.actuelle === null || x.cible > x.actuelle + 0.001).sort((a, b) => (b.cible - (b.actuelle ?? b.cible)) * b.coef - (a.cible - (a.actuelle ?? a.cible)) * a.coef);
+  const stables = r.liste.filter(x => !hausse.includes(x));
+  boite.innerHTML = (r.possible ? '' : '<p class="mini">Même avec 20 dans les matières qui restent, cet objectif est trop haut pour ce trimestre. Essaie un objectif plus proche.</p>')
+    + hausse.map(x => {
+      const pn = enCours ? prochaineNote(x, mode) : null, v = pn && Math.ceil(pn.v * 2) / 2;
+      const conseil = !pn ? '' : v > 20 ? 'Une seule note ne suffira pas : progresse à chaque évaluation.' : `Vise au moins ${note(Math.max(0, v))}/20 ${pn.a}.`;
+      return ligne(`<strong>${esc(x.nom)}</strong><em>coef. ${esc(x.coef)} · ${x.actuelle === null ? 'pas encore de note' : 'actuelle ' + note(x.actuelle)}</em>${conseil ? `<em>${esc(conseil)}</em>` : ''}`, `<strong class="nb">${note(x.cible)}</strong>${x.actuelle !== null ? `<em class="mini">+${note(x.cible - x.actuelle)}</em>` : ''}`);
+    }).join('')
+    + (stables.length ? `<p class="mini" style="margin-top:8px">Garde ton niveau en ${esc(stables.map(x => x.nom).join(', '))}.</p>` : '');
+}
+function appliquerObjectifs(){
+  if (!objectifs.length) return;
+  for (const x of objectifs){ const i = document.querySelector(`.s-in[data-id="${CSS.escape(x.id)}"]`); if (i) i.value = note(x.cible); }
+  simuler();
 }
 
 /* ════════════════ ENVOIS DES PARENTS ════════════════ */
@@ -517,10 +648,10 @@ function etapePaiement(){
   if (!pay) pay = { id: x.e.id, etape: 1, montant: 0, choix: '', tel: x.compte.ident, op: ops.find(o => o.id === opDuNumero(x.compte.ident))?.id || ops[0].id };
   const simu = ops.some(o => o.simulation) ? '<div class="info a"><strong>Simulation.</strong> Aucun argent n\'est débité. Pour voir un refus, utilisez un numéro qui finit par 00.</div>' : '', p = pay;
   if (p.etape === 1){
-    const ech = f.echeances || [], suivante = ech.find(c => !c.retard), choix = [];
+    const ech = groupesFrais(f), suivante = ech.find(c => !c.retard), choix = [];
     if (f.echu > 0) choix.push(['retard', 'Tout ce qui est en retard', ech.filter(c => c.retard).length + ' échéance(s)', f.echu]);
-    if (ech[0]) choix.push(['une', ech[0].libelle, 'La plus ancienne échéance', ech[0].reste]);
-    if (suivante && f.echu > 0) choix.push(['mois', 'Le retard et ' + suivante.libelle, 'Pour être en avance', f.echu + suivante.reste]);
+    if (ech[0]) choix.push(['une', 'L\'échéance du ' + date(ech[0].echeance), ech[0].libelle, ech[0].reste]);
+    if (suivante && f.echu > 0) choix.push(['mois', 'Le retard et l\'échéance du ' + date(suivante.echeance), suivante.libelle, f.echu + suivante.reste]);
     choix.push(['tout', 'Toute l\'année', 'Solder tous les frais', f.reste]);
     const uniques = choix.filter((c, i) => choix.findIndex(d => d[3] === c[3]) === i); if (!p.choix){ p.choix = uniques[0][0]; p.montant = uniques[0][3]; }
     boite.innerHTML = `${simu}${etapes(1)}${enfants.filter(y => y.e.finances?.reste > 0).length > 1 ? `<h3>Pour quel enfant ?</h3><div class="puces">${enfants.map((y, i) => y.e.finances?.reste > 0 && (y.vue.paiement || []).length ? `<button type="button" class="${i === actif ? 'on' : ''}" onclick="actif=${i};pay=null;afficher()">${esc(y.e.prenom)}</button>` : '').join('')}</div>` : `<p><strong>${esc(x.e.prenom)} ${esc(x.e.nom)}</strong> · ${esc(x.e.classe)}</p>`}<h3>Que voulez-vous payer ?</h3>${uniques.map(([k, t, s, m]) => `<button type="button" class="choix ${p.choix === k ? 'on' : ''}" onclick="pay.choix='${k}';pay.montant=${Number(m)};etapePaiement()"><span class="c"><strong>${esc(t)}</strong><em>${esc(s)}</em></span><strong class="nb">${money(m)}</strong></button>`).join('')}<button type="button" class="choix ${p.choix === 'autre' ? 'on' : ''}" onclick="pay.choix='autre';etapePaiement();$('p-montant').focus()"><span class="c"><strong>Un autre montant</strong></span></button>${p.choix === 'autre' ? `<label class="l" for="p-montant">Montant (FCFA)</label><input id="p-montant" type="number" inputmode="numeric" min="100" max="${Number(f.reste)}" value="${p.montant || ''}" oninput="pay.montant=Number(this.value)"/>` : ''}<div class="err" id="p-err" role="alert" hidden></div><button class="btn" style="margin-top:14px" onclick="versNumero()">Continuer</button>`;

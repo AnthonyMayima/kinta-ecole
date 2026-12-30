@@ -262,10 +262,18 @@ function rechercheGlobale(){
     || `<div class="rs-vide">Aucun résultat pour « ${esc(q)} »<span>Essayez un nom d'élève, de parent ou de professeur, une matière, un matricule, un numéro de reçu ou un mot comme « absences », « salaire », « bulletin ».</span></div>`;
   p.hidden = false;
 }
+/* Les actions (tâches, résultats de recherche) sont écrites comme les « onclick » des boutons.
+   On les exécute en cliquant un bouton invisible plutôt qu'avec new Function : la politique de
+   sécurité (CSP) du serveur interdit eval et new Function. */
+function executerAction(action){
+  const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.setAttribute('onclick', action);
+  document.body.appendChild(b);
+  try { b.click(); } catch (e) { console.error(e); } finally { b.remove(); }
+}
 function choisirRecherche(i){
   const r = rsResultats[i]; if (!r) return;
   g('rs-panel').hidden = true; g('sb-q').value = ''; g('sb-q').blur(); closeMobileMenu();
-  try { new Function(r.action)(); } catch (e) { console.error(e); }
+  executerAction(r.action);
 }
 function rechercheClavier(ev){
   const p = g('rs-panel');

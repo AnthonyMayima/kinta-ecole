@@ -434,12 +434,12 @@ function updateSummary(){
   sg('s-cli',String(db.clients.length));sg('s-fourn',String(db.fournisseurs.length));sg('s-emp',String(db.employes.length));
   const sales={};db.factures.filter(f=>f.statut!=='Annulée').forEach(f=>(f.lignes||[]).forEach(l=>{const name=l.d||l.desc||'Article',qty=Number(l.q||l.qte)||0,total=Number(l.t)||qty*Number(l.pu||0);sales[name]=sales[name]||{qty:0,total:0};sales[name].qty+=qty;sales[name].total+=total;}));
   const top=Object.entries(sales).sort((a,b)=>b[1].qty-a[1].qty).slice(0,4),el=g('top-prods');
-  if(el)el.innerHTML=top.map(([name,v],i)=>`<div class="tp-row"${i===top.length-1?' style="border:none"':''}><div class="tp-rank">${i+1}</div><div class="tp-name">${esc(name)}</div><div class="tp-qty">${fmt(v.qty)} unités</div><div class="tp-amt">${money(v.total)}</div></div>`).join('')||'<div style="color:#94a3b8;font-size:13px;padding:12px">Aucune vente enregistrée</div>';
+  if(el)el.innerHTML=top.map(([name,v],i)=>`<div class="tp-row"${i===top.length-1?' style="border:none"':''}><div class="tp-rank">${i+1}</div><div class="tp-name">${esc(name)}</div><div class="tp-qty">${fmt(v.qty)} unités</div><div class="tp-amt">${money(v.total)}</div></div>`).join('')||'<div style="color:var(--texte-3,#64748b);font-size:13px;padding:12px">Aucune vente enregistrée</div>';
 }
 function renderActList(){
   const el=g('act-list');if(!el)return;
   const acts=(db.mouvements||[]).slice(0,6).map(m=>({bg:m.type==='out'?'#fef2f2':m.type==='transfer'?'#eff6ff':'#f0fdf4',sc:m.type==='out'?'#ef4444':m.type==='transfer'?'#3b82f6':'#16a34a',icon:m.type==='transfer'?'M3 7h15m-4-4 4-4M21 17H6m4 4-4-4 4-4':m.type==='out'?'M12 2v20M8 6l4-4 4 4':'M12 2v20M8 18l4 4 4-4',title:m.type==='out'?'Sortie de trésorerie':m.type==='transfer'?'Transfert':'Encaissement',sub:(m.lib||'Opération')+' · '+money(Number(m.montant)||0),time:fmtDate(m.date)}));
-  el.innerHTML=acts.map(a=>`<div class="act-item"><div class="act-ic" style="background:${a.bg}"><svg viewBox="0 0 24 24" style="stroke:${a.sc};fill:none;width:14px;height:14px;stroke-width:2"><path d="${a.icon}" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="flex:1"><div class="act-title">${a.title}</div><div class="act-sub">${esc(a.sub)}</div></div><div class="act-time">${esc(a.time)}</div></div>`).join('')||'<div style="color:#94a3b8;font-size:13px;padding:16px">Aucune activité enregistrée</div>';
+  el.innerHTML=acts.map(a=>`<div class="act-item"><div class="act-ic" style="background:${a.bg}"><svg viewBox="0 0 24 24" style="stroke:${a.sc};fill:none;width:14px;height:14px;stroke-width:2"><path d="${a.icon}" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="flex:1"><div class="act-title">${a.title}</div><div class="act-sub">${esc(a.sub)}</div></div><div class="act-time">${esc(a.time)}</div></div>`).join('')||'<div style="color:var(--texte-3,#64748b);font-size:13px;padding:16px">Aucune activité enregistrée</div>';
 }
 const CHART_D={
   m:['Janv.','Févr.','Mars','Avr.','Mai'],
@@ -515,13 +515,13 @@ function encaisser(i){
 function previewInv(i){
   const f=db.factures[i];const s=db.settings;
   const tva=f.tva??s.tva??18;const ht=Math.round(f.montant/(1+tva/100));const tvaA=f.montant-ht;
-  const rows=(f.lignes||[]).map(l=>`<tr><td>${esc(l.d)}</td><td style="text-align:center">${esc(l.q)}</td><td style="text-align:right">${amt(l.pu)}</td><td style="text-align:right">${amt(l.t)}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:12px">Détail non disponible</td></tr>`;
+  const rows=(f.lignes||[]).map(l=>`<tr><td>${esc(l.d)}</td><td style="text-align:center">${esc(l.q)}</td><td style="text-align:right">${amt(l.pu)}</td><td style="text-align:right">${amt(l.t)}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--texte-3,#64748b);padding:12px">Détail non disponible</td></tr>`;
   g('inv-content').innerHTML=`<div class="inv-preview" id="printable-inv">
-    <div class="inv-hdr"><div><div class="inv-co">${esc(s.nom)}</div><div style="color:#64748b;font-size:12px;margin-top:4px">${esc(s.adresse)}</div><div style="color:#64748b;font-size:12px">${esc(s.tel)}</div>${s.rccm?`<div style="color:#9ca3af;font-size:11px;margin-top:3px">RCCM: ${esc(s.rccm)}${s.niu?' · NIU: '+esc(s.niu):''}</div>`:''}</div>
-    <div style="text-align:right"><div class="inv-num-big">${esc(f.num)}</div><span class="inv-badge ${f.statut==='Payée'?'inv-paid':'inv-pend'}">${esc(f.statut)}</span><div style="font-size:12px;color:#64748b;margin-top:6px">Date: ${esc(fmtDate(f.date))}</div>${f.ech?`<div style="font-size:12px;color:#64748b">Échéance: ${esc(fmtDate(f.ech))}</div>`:''}</div></div>
-    <div style="background:#f8fafc;border-radius:8px;padding:12px 14px;margin-bottom:14px"><div style="font-size:11px;color:#9ca3af;margin-bottom:2px">FACTURÉ À</div><div style="font-size:15px;font-weight:700">${esc(f.client)}</div></div>
+    <div class="inv-hdr"><div><div class="inv-co">${esc(s.nom)}</div><div style="color:var(--texte-2,#5b6b80);font-size:12px;margin-top:4px">${esc(s.adresse)}</div><div style="color:var(--texte-2,#5b6b80);font-size:12px">${esc(s.tel)}</div>${s.rccm?`<div style="color:var(--texte-3,#64748b);font-size:11px;margin-top:3px">RCCM: ${esc(s.rccm)}${s.niu?' · NIU: '+esc(s.niu):''}</div>`:''}</div>
+    <div style="text-align:right"><div class="inv-num-big">${esc(f.num)}</div><span class="inv-badge ${f.statut==='Payée'?'inv-paid':'inv-pend'}">${esc(f.statut)}</span><div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-top:6px">Date: ${esc(fmtDate(f.date))}</div>${f.ech?`<div style="font-size:12px;color:var(--texte-2,#5b6b80)">Échéance: ${esc(fmtDate(f.ech))}</div>`:''}</div></div>
+    <div style="background:#f8fafc;border-radius:8px;padding:12px 14px;margin-bottom:14px"><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:2px">FACTURÉ À</div><div style="font-size:15px;font-weight:700">${esc(f.client)}</div></div>
     <table class="inv-table"><thead><tr><th>Désignation</th><th style="text-align:center">Qté</th><th style="text-align:right">Prix unit.</th><th style="text-align:right">Total HT</th></tr></thead><tbody>${rows}</tbody></table>
-    <div style="margin-top:12px;text-align:right"><div style="font-size:12px;color:#64748b;margin-bottom:3px">Sous-total HT : ${money(ht)}</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">TVA ${tva}% : ${money(tvaA)}</div></div>
+    <div style="margin-top:12px;text-align:right"><div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:3px">Sous-total HT : ${money(ht)}</div><div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-bottom:6px">TVA ${tva}% : ${money(tvaA)}</div></div>
     <div class="inv-total-bar"><span>TOTAL TTC</span><span>${money(f.montant)}</span></div>
     ${s.mentions?`<div class="inv-footer-txt">${esc(s.mentions)}</div>`:''}
   </div>`;
@@ -635,7 +635,7 @@ function renderCli(){
       <td class="bold">${esc(c.nom)}</td><td class="mono">${esc(c.tel)}</td><td>${esc(c.email||'—')}</td><td>${esc(c.ville)}</td>
       <td><span class="badge b-blue">${esc(c.type)}</span></td>
       <td class="mono" style="color:${c.solde>0?'#ef4444':'#64748b'}">${c.solde>0?money(c.solde):'—'}</td>
-      <td><div style="min-width:90px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${pc}"></div></div><div style="font-size:10px;color:#94a3b8;margin-top:2px">${pct}% / ${money(c.credit)}</div></div></td>
+      <td><div style="min-width:90px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${pc}"></div></div><div style="font-size:10px;color:var(--texte-3,#64748b);margin-top:2px">${pct}% / ${money(c.credit)}</div></div></td>
       <td><div style="display:flex;gap:5px">
       <button class="btn btn-outline btn-xs" onclick="showClientHistory(${i})">${icon('list')} Historique</button>
       <button class="btn btn-danger btn-xs" onclick="confirmDo('Supprimer ce client ?',()=>{db.clients.splice(${i},1);renderCli();saveAll();})">×</button>
@@ -659,11 +659,11 @@ function renderTreso(){
     <td class="mono" style="white-space:nowrap">${esc(fmtDate(m.date))} 10:${String(15+i*47%60).padStart(2,'0')}</td>
     <td class="bold">${esc(m.lib)}</td>
     <td><span class="badge ${m.type==='in'?'b-green':m.type==='out'?'b-red':'b-blue'}" style="font-size:11px">${m.type==='in'?'Entrée':m.type==='out'?'Sortie':'Transfert'}</span></td>
-    <td style="font-size:12px;color:#64748b">${m.mode?.includes('Mobile')?'Caisse principale → Mobile Money':'Caisse principale'}</td>
-    <td style="font-size:12px;color:#64748b">${m.type==='in'?'Ventes':m.type==='out'?'Achat de stock':'Transfert'}</td>
+    <td style="font-size:12px;color:var(--texte-2,#5b6b80)">${m.mode?.includes('Mobile')?'Caisse principale → Mobile Money':'Caisse principale'}</td>
+    <td style="font-size:12px;color:var(--texte-2,#5b6b80)">${m.type==='in'?'Ventes':m.type==='out'?'Achat de stock':'Transfert'}</td>
     <td class="mono" style="color:${m.type==='in'?'#16a34a':'#ef4444'};font-weight:600">${m.type==='in'?'+':'-'}${money(m.montant)}</td>
     <td style="font-size:12px">${m.mode||'Espèces'}</td>
-    <td><button style="background:none;border:none;cursor:pointer;font-size:18px;color:#94a3b8;padding:2px 4px;transition:color .15s" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#94a3b8'">⋮</button></td>
+    <td><button style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--texte-3,#64748b);padding:2px 4px;transition:color .15s" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#94a3b8'">⋮</button></td>
   </tr>`).join('')||emptyR(8);
   // Donut chart
   setTimeout(()=>renderTresoDonut(),60);
@@ -720,7 +720,7 @@ function renderEmp(){
     <td>${esc(e.poste)}</td><td class="mono">${esc(fmtDate(e.date))}</td>
     <td class="mono">${money(e.salaire)}</td>
     <td class="mono" style="color:#f59e0b">${money(Math.round(e.salaire*0.165))}</td>
-    <td><div style="display:flex;align-items:center;gap:7px"><div class="prog" style="width:55px"><div class="prog-f" style="width:${e.pres}%;background:${e.pres>=95?'#16a34a':e.pres>=80?'#f59e0b':'#ef4444'}"></div></div><span style="font-size:11px;color:#64748b">${e.pres}%</span></div></td>
+    <td><div style="display:flex;align-items:center;gap:7px"><div class="prog" style="width:55px"><div class="prog-f" style="width:${e.pres}%;background:${e.pres>=95?'#16a34a':e.pres>=80?'#f59e0b':'#ef4444'}"></div></div><span style="font-size:11px;color:var(--texte-2,#5b6b80)">${e.pres}%</span></div></td>
     <td><span class="badge b-green">Actif</span></td>
     <td><div style="display:flex;gap:5px"><button class="btn btn-outline btn-xs" onclick="genFichePaie(${i})">${icon('file')} Paie</button><button class="btn btn-danger btn-xs" onclick="confirmDo('Supprimer cet employé ?',()=>{db.employes.splice(${i},1);renderEmp();saveAll();})">×</button></div></td>
   </tr>`).join('')||emptyR(8);
@@ -1186,7 +1186,7 @@ function addLigne(cid,tid){
   div.dataset.lineRow='';
   div.style.cssText='display:grid;grid-template-columns:1fr 60px 80px 80px 24px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9';
   const productAttrs=['f-lignes','cmd-lignes'].includes(cid)?` list="sale-product-options" autocomplete="off" oninput="matchInventoryProduct(this,'${cid}','${tid}')" onchange="matchInventoryProduct(this,'${cid}','${tid}')"`:'';
-  div.innerHTML=`<input class="fi" placeholder="Désignation"${productAttrs} style="font-size:12.5px;padding:8px 10px"/><input class="fi" type="number" value="1" min="1" style="font-size:12px;padding:8px;text-align:center" oninput="calcLT('${cid}','${tid}')"/><input class="fi" type="number" placeholder="0" style="font-size:12px;padding:8px" oninput="calcLT('${cid}','${tid}')"/><span style="font-size:12px;font-family:'Inter',sans-serif;text-align:right;color:#64748b" id="${lid}-t">0</span><button style="background:none;border:none;color:#d1d5db;cursor:pointer;font-size:17px;line-height:1" onclick="g('${lid}').remove();calcLT('${cid}','${tid}')" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#d1d5db'">×</button>`;
+  div.innerHTML=`<input class="fi" placeholder="Désignation"${productAttrs} style="font-size:12.5px;padding:8px 10px"/><input class="fi" type="number" value="1" min="1" style="font-size:12px;padding:8px;text-align:center" oninput="calcLT('${cid}','${tid}')"/><input class="fi" type="number" placeholder="0" style="font-size:12px;padding:8px" oninput="calcLT('${cid}','${tid}')"/><span style="font-size:12px;font-family:'Inter',sans-serif;text-align:right;color:var(--texte-2,#5b6b80)" id="${lid}-t">0</span><button style="background:none;border:none;color:#d1d5db;cursor:pointer;font-size:17px;line-height:1" onclick="g('${lid}').remove();calcLT('${cid}','${tid}')" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#d1d5db'">×</button>`;
   g(cid).appendChild(div);div.querySelector('input').focus();
 }
 function calcLT(cid,tid){
@@ -1364,12 +1364,12 @@ function updateHeaderPreview() {
       ${s.logo ? `<img src="${s.logo}" style="height:60px;width:auto;object-fit:contain;flex-shrink:0"/>` : `<div style="width:60px;height:60px;background:${col};border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;flex-shrink:0">${(s.nom||'K')[0]}</div>`}
       <div>
         <div style="font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-.5px">${s.nom||'Nom de la société'}</div>
-        ${s.slogan ? `<div style="font-size:12px;color:#64748b;margin-top:2px">${s.slogan}</div>` : ''}
-        <div style="font-size:11px;color:#94a3b8;margin-top:3px">${[s.adresse,s.tel,s.email].filter(Boolean).join(' · ')}</div>
-        ${s.rccm ? `<div style="font-size:10px;color:#94a3b8">RCCM : ${s.rccm}${s.niu?' · NIU : '+s.niu:''}</div>` : ''}
+        ${s.slogan ? `<div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-top:2px">${s.slogan}</div>` : ''}
+        <div style="font-size:11px;color:var(--texte-3,#64748b);margin-top:3px">${[s.adresse,s.tel,s.email].filter(Boolean).join(' · ')}</div>
+        ${s.rccm ? `<div style="font-size:10px;color:var(--texte-3,#64748b)">RCCM : ${s.rccm}${s.niu?' · NIU : '+s.niu:''}</div>` : ''}
       </div>
     </div>
-    <div style="font-size:10px;color:#94a3b8;text-align:center">Aperçu de l'en-tête qui apparaît sur tous vos exports PDF</div>`;
+    <div style="font-size:10px;color:var(--texte-3,#64748b);text-align:center">Aperçu de l'en-tête qui apparaît sur tous vos exports PDF</div>`;
 }
 
 /* ════════════════════════════════════════════
@@ -1387,17 +1387,17 @@ function buildExportHeader(title, subtitle, color) {
         }
         <div>
           <div style="font-size:24px;font-weight:900;color:#0f172a;letter-spacing:-.5px;line-height:1">${s.nom||'Kinta ERP'}</div>
-          ${s.slogan ? `<div style="font-size:13px;color:#64748b;margin-top:3px">${s.slogan}</div>` : ''}
-          <div style="font-size:12px;color:#94a3b8;margin-top:4px">${[s.adresse,s.ville].filter(Boolean).join(', ')}</div>
-          <div style="font-size:12px;color:#94a3b8">${[s.tel,s.email].filter(Boolean).join(' · ')}</div>
-          ${s.rccm ? `<div style="font-size:11px;color:#94a3b8">RCCM : ${s.rccm}${s.niu?' · NIU : '+s.niu:''}</div>` : ''}
+          ${s.slogan ? `<div style="font-size:13px;color:var(--texte-2,#5b6b80);margin-top:3px">${s.slogan}</div>` : ''}
+          <div style="font-size:12px;color:var(--texte-3,#64748b);margin-top:4px">${[s.adresse,s.ville].filter(Boolean).join(', ')}</div>
+          <div style="font-size:12px;color:var(--texte-3,#64748b)">${[s.tel,s.email].filter(Boolean).join(' · ')}</div>
+          ${s.rccm ? `<div style="font-size:11px;color:var(--texte-3,#64748b)">RCCM : ${s.rccm}${s.niu?' · NIU : '+s.niu:''}</div>` : ''}
         </div>
       </div>
       <div style="text-align:right">
         <div style="font-size:22px;font-weight:800;color:${col}">${title}</div>
-        <div style="font-size:13px;color:#64748b;margin-top:4px">${subtitle}</div>
-        <div style="font-size:12px;color:#94a3b8;margin-top:3px">Généré le ${appNow().toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'})}</div>
-        ${s.web ? `<div style="font-size:11px;color:#94a3b8">${s.web}</div>` : ''}
+        <div style="font-size:13px;color:var(--texte-2,#5b6b80);margin-top:4px">${subtitle}</div>
+        <div style="font-size:12px;color:var(--texte-3,#64748b);margin-top:3px">Généré le ${appNow().toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'})}</div>
+        ${s.web ? `<div style="font-size:11px;color:var(--texte-3,#64748b)">${s.web}</div>` : ''}
       </div>
     </div>`;
 }
@@ -1405,12 +1405,12 @@ function buildExportHeader(title, subtitle, color) {
 function buildExportFooter() {
   return `
     <div style="margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between">
-      <div style="font-size:11px;color:#94a3b8">${db.settings.nom||''} · ${db.settings.adresse||''}</div>
+      <div style="font-size:11px;color:var(--texte-3,#64748b)">${db.settings.nom||''} · ${db.settings.adresse||''}</div>
       <div style="display:flex;align-items:center;gap:8px">
         <div style="width:20px;height:20px;background:#16a34a;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff">K</div>
-        <div style="font-size:11px;color:#94a3b8">Édité avec <strong style="color:#3142a8">Kinta ERP</strong> · kinta-erp.com</div>
+        <div style="font-size:11px;color:var(--texte-3,#64748b)">Édité avec <strong style="color:#3142a8">Kinta ERP</strong> · kinta-erp.com</div>
       </div>
-      <div style="font-size:11px;color:#94a3b8">Page 1</div>
+      <div style="font-size:11px;color:var(--texte-3,#64748b)">Page 1</div>
     </div>`;
 }
 
@@ -1432,9 +1432,9 @@ function buildKPICards(kpis, color) {
   const col = color || db.settings.color || '#16a34a';
   const cards = kpis.map(k => `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;flex:1">
-      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${k.label}</div>
+      <div style="font-size:11px;color:var(--texte-3,#64748b);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${k.label}</div>
       <div style="font-size:20px;font-weight:800;color:${k.color||'#0f172a'}">${k.value}</div>
-      ${k.sub ? `<div style="font-size:11px;color:#64748b;margin-top:3px">${k.sub}</div>` : ''}
+      ${k.sub ? `<div style="font-size:11px;color:var(--texte-2,#5b6b80);margin-top:3px">${k.sub}</div>` : ''}
     </div>`).join('');
   return `<div style="display:flex;gap:10px;margin-bottom:24px">${cards}</div>`;
 }
@@ -1446,7 +1446,7 @@ function openExportPDF(html, filename) {
 <head>
 <meta charset="UTF-8"/>
 <title>${filename}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>${[400,500,600,700,800,900].map(w=>`@font-face{font-family:'Inter';font-weight:${w};font-display:swap;src:url('${location.origin}/assets/fonts/inter/inter-${w}.ttf') format('truetype')}`).join('')}</style>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;font-size:13px;color:#0f172a;background:#fff;padding:32px 40px}
@@ -1546,27 +1546,25 @@ function genReport(type,format='pdf') {
 
   /* ── BILAN ── */
   else if (type === 'bilan') {
-    title = 'Bilan Mensuel'; subtitle = appNow().toLocaleDateString(LOCALE,{month:'long',year:'numeric'});
-    const rec = db.mouvements.filter(m=>m.type==='in').reduce((a,m)=>a+m.montant,0);
-    const dep = db.mouvements.filter(m=>m.type==='out').reduce((a,m)=>a+m.montant,0);
-    const stk = db.produits.reduce((a,p)=>a+p.stk*p.pa,0);
-    const tva = Math.round(rec*0.18/1.18);
-    const net = rec - dep;
+    const b = bilanEcole();
+    title = 'Bilan simplifié'; subtitle = 'Exercice du ' + fmtDate(b.debut) + ' au ' + fmtDate(b.fin);
     const kpis = [
-      {label:'Chiffre d\'affaires', value: money(rec), color: col},
-      {label:'Charges totales',     value: money(dep), color:'#ef4444'},
-      {label:'Résultat net',        value: money(net), color: net>=0?col:'#ef4444'},
-      {label:'TVA à reverser',      value: money(tva), color:'#a855f7'},
+      {label:'Produits de l\'exercice', value: money(b.produits), color: col},
+      {label:'Charges de l\'exercice',  value: money(b.charges), color:'#ef4444'},
+      {label:'Résultat',                 value: money(b.resultat), color: b.resultat>=0?col:'#ef4444'},
+      {label:'Trésorerie',               value: money(b.treso), color:'#3b82f6'},
     ];
     const rows = [
-      ['Recettes TTC (ventes encaissées)', money(rec), '70 — Ventes'],
-      ['Achats marchandises', money(db.depenses.filter(d=>d.cat==='Achat de stock').reduce((a,d)=>a+d.montant,0)), '60 — Achats'],
-      ['Loyer & charges', money(db.depenses.filter(d=>d.cat==='Loyer').reduce((a,d)=>a+d.montant,0)), '62 — Charges'],
-      ['Masse salariale', money(db.employes.reduce((a,e)=>a+e.salaire,0)), '64 — Personnel'],
-      ['CNSS patronal (16,5%)', money(Math.round(db.employes.reduce((a,e)=>a+e.salaire,0)*0.165)), '43 — CNSS'],
-      ['TVA collectée (18%)', money(tva), '44 — TVA'],
-      ['Valeur du stock', money(stk), '31 — Marchandises'],
-      ['RÉSULTAT NET', money(net), ''],
+      ['Frais de scolarité échus (produits)', money(b.scolarite), '706 — Services vendus'],
+      ['Ventes de la boutique (HT)', money(b.ventesHT), '70 — Ventes'],
+      ['Achats de marchandises', money(b.achats), '60 — Achats'],
+      ['Loyer & charges', money(b.loyer), '62 — Services extérieurs'],
+      ['Salaires et charges sociales', money(b.personnel), '66 — Personnel'],
+      ['Créances sur les familles et clients', money(b.creances), '41 — Clients'],
+      ['Avances reçues des familles', money(b.avances), '41 — Clients créditeurs'],
+      ['TVA de la boutique à reverser (mois en cours)', money(b.tva), '44 — État'],
+      ['Valeur du stock', money(b.stk), '31 — Marchandises'],
+      ['RÉSULTAT DE L\'EXERCICE', money(b.resultat), ''],
     ];
     html = buildKPICards(kpis, col) + buildExportTable(['Indicateur','Montant','Compte OHADA'], rows, col);
   }
@@ -1601,7 +1599,7 @@ function genReport(type,format='pdf') {
 
 /* ════════════════ TABLE HELPERS ════════════════ */
 function filterT(tbodyId,q,cols){document.getElementById(tbodyId)?.querySelectorAll('tr').forEach(row=>{const text=cols.map(c=>row.cells[c]?.textContent||'').join(' ').toLowerCase();row.style.display=text.includes(q.toLowerCase())?'':'none';});}
-function emptyR(cols,msg='Aucun élément'){return `<tr><td colspan="${cols}" style="text-align:center;color:#94a3b8;padding:28px;font-size:13px">${msg}</td></tr>`;}
+function emptyR(cols,msg='Aucun élément'){return `<tr><td colspan="${cols}" style="text-align:center;color:var(--texte-3,#64748b);padding:28px;font-size:13px">${msg}</td></tr>`;}
 
 /* ════════════════ MODAL ════════════════ */
 function openM(id){const el=g(id);if(el){el.classList.add('open');const f=el.querySelector('input,select,textarea');if(f)setTimeout(()=>f.focus(),80);}}
@@ -1713,7 +1711,7 @@ function renderRetours(){
     <td style="text-align:center;font-weight:600">${r.qty}</td>
     <td><span class="badge ${r.type==='Client'?'b-blue':'b-amber'}">${r.type}</span></td>
     <td><span class="badge ${r.statut==='Remboursé'?'b-green':r.statut==='Échangé'?'b-blue':r.statut==='Refusé'?'b-red':'b-amber'}">${r.statut}</span></td>
-    <td style="font-size:12px;color:#64748b">${esc(r.motif)}</td>
+    <td style="font-size:12px;color:var(--texte-2,#5b6b80)">${esc(r.motif)}</td>
     <td class="mono" style="color:#ef4444;font-weight:600">-${money(r.montant)}</td>
     <td><button class="btn btn-danger btn-xs" onclick="confirmDo('Supprimer ce retour ?',()=>{db.retours.splice(${i},1);renderRetours();saveAll();})">Supprimer</button></td>
   </tr>`).join('')||emptyR(9,'Aucun retour enregistré');
@@ -1873,16 +1871,16 @@ function savePaiementAchat(){
 }
 function previewCommande(i){
   const c=db.commandes[i];
-  const rows=c.lignes.map(l=>`<tr><td>${esc(l.d)}</td><td style="text-align:center">${l.q}</td><td style="text-align:right">${amt(l.pu)}</td><td style="text-align:right">${amt(l.t)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:10px">Pas de détail</td></tr>';
+  const rows=c.lignes.map(l=>`<tr><td>${esc(l.d)}</td><td style="text-align:center">${l.q}</td><td style="text-align:right">${amt(l.pu)}</td><td style="text-align:right">${amt(l.t)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--texte-3,#64748b);padding:10px">Pas de détail</td></tr>';
   g('inv-content').innerHTML=`<div class="inv-preview" id="printable-inv">
     <div class="inv-hdr">
-      <div><div class="inv-co">${esc(db.settings.nom)}</div><div style="color:#64748b;font-size:12px">${esc(db.settings.adresse)}</div><div style="color:#64748b;font-size:12px">${esc(db.settings.tel)}</div></div>
-      <div style="text-align:right"><div style="font-size:11px;color:#64748b;margin-bottom:4px">BON DE COMMANDE FOURNISSEUR</div><div class="inv-num-big">${c.num}</div><span class="inv-badge ${c.statut==='Reçue'?'inv-paid':'inv-pend'}">${c.statut}</span><div style="font-size:12px;color:#64748b;margin-top:6px">Date: ${esc(fmtDate(c.date))}</div><div style="font-size:12px;color:#64748b">Livraison prévue: ${esc(fmtDate(c.livraison)||'—')}</div></div>
+      <div><div class="inv-co">${esc(db.settings.nom)}</div><div style="color:var(--texte-2,#5b6b80);font-size:12px">${esc(db.settings.adresse)}</div><div style="color:var(--texte-2,#5b6b80);font-size:12px">${esc(db.settings.tel)}</div></div>
+      <div style="text-align:right"><div style="font-size:11px;color:var(--texte-2,#5b6b80);margin-bottom:4px">BON DE COMMANDE FOURNISSEUR</div><div class="inv-num-big">${c.num}</div><span class="inv-badge ${c.statut==='Reçue'?'inv-paid':'inv-pend'}">${c.statut}</span><div style="font-size:12px;color:var(--texte-2,#5b6b80);margin-top:6px">Date: ${esc(fmtDate(c.date))}</div><div style="font-size:12px;color:var(--texte-2,#5b6b80)">Livraison prévue: ${esc(fmtDate(c.livraison)||'—')}</div></div>
     </div>
-    <div style="background:#f8fafc;border-radius:8px;padding:12px 14px;margin-bottom:14px"><div style="font-size:11px;color:#9ca3af;margin-bottom:2px">FOURNISSEUR</div><div style="font-size:15px;font-weight:700">${esc(c.fourn)}</div></div>
+    <div style="background:#f8fafc;border-radius:8px;padding:12px 14px;margin-bottom:14px"><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:2px">FOURNISSEUR</div><div style="font-size:15px;font-weight:700">${esc(c.fourn)}</div></div>
     <table class="inv-table"><thead><tr><th>Désignation</th><th style="text-align:center">Qté</th><th style="text-align:right">Prix unit.</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="inv-total-bar" style="margin-top:14px"><span>TOTAL COMMANDE</span><span>${money(c.montant)}</span></div>
-    ${c.notes?`<div style="margin-top:12px;font-size:12px;color:#64748b"><strong>Notes :</strong> ${c.notes}</div>`:''}
+    ${c.notes?`<div style="margin-top:12px;font-size:12px;color:var(--texte-2,#5b6b80)"><strong>Notes :</strong> ${c.notes}</div>`:''}
   </div>`;
   openM('m-inv');
 }
@@ -1892,6 +1890,27 @@ function previewCommande(i){
 ════════════════════════════════════════════ */
 if(!db.journal) db.journal = [];
 
+/* Comptabilité de l'école : produits (frais dus à leur échéance, ventes HT), encaissements
+   (argent reçu), charges (dépenses, salaires et charges sociales) pour le mois choisi. */
+const moisCompta=()=>{const el=g('cpt-mois');if(el&&!el.value)el.value=today().slice(0,7);return el?.value||today().slice(0,7);};
+const libelleMoisCompta=m=>{const[y,n]=String(m).split('-').map(Number);return n?new Date(y,n-1,1).toLocaleDateString(LOCALE,{month:'long',year:'numeric'}):m;};
+const tvaFacture=f=>{const rate=Number(f.tva??db.settings.tva??18)/100;return Math.round(f.montant*rate/(1+rate));};
+const tvaAchat=m=>{const rate=Number(db.settings.tva??18)/100;return Math.round(m*rate/(1+rate));};
+function chiffresCompta(debut,fin){
+  const dans=d=>{const x=String(d||'').slice(0,10);return x>=debut&&x<=fin;};
+  const ventes=(db.factures||[]).filter(f=>f.statut==='Payée'&&dans(f.date));
+  const ventesTTC=ventes.reduce((a,f)=>a+f.montant,0),tvaC=ventes.reduce((a,f)=>a+tvaFacture(f),0);
+  const dep=(db.depenses||[]).filter(d=>dans(d.date)),somme=l=>l.reduce((a,d)=>a+Number(d.montant||0),0);
+  const achats=somme(dep.filter(d=>d.cat==='Achat de stock')),loyer=somme(dep.filter(d=>d.cat==='Loyer'));
+  const E=window.ECOLE,ecole=E&&db.charges;
+  const mois=[];for(let m=debut.slice(0,7);m<=fin.slice(0,7);){mois.push(m);const[y,n]=m.split('-').map(Number);m=n===12?(y+1)+'-01':y+'-'+String(n+1).padStart(2,'0');}
+  const paie=mois.map(m=>ecole?E.paieMois(db,m):{brut:0,patronal:0}).reduce((a,p)=>({brut:a.brut+p.brut,patronal:a.patronal+p.patronal}),{brut:0,patronal:0});
+  const scolarite=ecole?(db.charges||[]).filter(c=>!c.annulee&&dans(c.echeance)).reduce((a,c)=>a+Number(c.montant||0),0):0;
+  const personnel=paie.brut+paie.patronal+somme(dep.filter(d=>d.cat==='Salaires'));
+  const ventesHT=ventesTTC-tvaC,produits=scolarite+ventesHT,charges=somme(dep)+paie.brut+paie.patronal;
+  return {ventesTTC,ventesHT,tvaC,tvaD:tvaAchat(achats),achats,loyer,personnel,scolarite,produits,charges,net:produits-charges};
+}
+const finDuMois=m=>{const[y,n]=m.split('-').map(Number);return m+'-'+String(new Date(y,n,0).getDate()).padStart(2,'0');};
 function renderComptabilite(){
   // L'onglet Journal est affiché par défaut
   const jcont=g('ctab-content-journal');
@@ -1899,39 +1918,53 @@ function renderComptabilite(){
     switchComptaTab('journal');
     return;
   }
-  const ca=db.factures.filter(f=>f.statut==='Payée').reduce((a,f)=>a+f.montant,0);
-  const charges=db.depenses.reduce((a,d)=>a+d.montant,0)+db.employes.reduce((a,e)=>a+e.salaire,0);
-  const tva=Math.round(ca*0.18/1.18);
-  const net=ca-charges;
-  sg('cpt-ca',money(ca));sg('cpt-charges',money(charges));
-  sg('cpt-net',money(net));const nel=g('cpt-net');if(nel)nel.style.color=net>=0?'#16a34a':'#ef4444';
-  sg('cpt-tva',money(tva));
-  // Comptes
-  sg('cpt-70',money(ca));
-  const achats=db.depenses.filter(d=>d.cat==='Achat de stock').reduce((a,d)=>a+d.montant,0);
-  sg('cpt-60',money(achats));
-  const loyer=db.depenses.filter(d=>d.cat==='Loyer').reduce((a,d)=>a+d.montant,0);
-  sg('cpt-62',money(loyer));
-  const sal=db.employes.reduce((a,e)=>a+e.salaire,0);
-  sg('cpt-64',money(sal));
-  sg('cpt-44c',money(tva));sg('cpt-44d',money(Math.round(achats*0.18/1.18)));
-  sg('cpt-resultat',money(net));g('cpt-resultat')?.classList.toggle('amount-neg',net<0);
-  // Bilan
-  const treso=db.mouvements.filter(m=>m.type==='in').reduce((a,m)=>a+m.montant,0)-db.mouvements.filter(m=>m.type==='out').reduce((a,m)=>a+m.montant,0);
-  const stk=db.produits.reduce((a,p)=>a+p.stk*p.pa,0);
-  const creances=db.clients.reduce((sum,c)=>sum+Number(c.solde||0),0);
-  const actif=treso+stk+creances;
-  sg('bilan-tresorerie',money(treso));sg('bilan-stock',money(stk));sg('bilan-creances',money(creances));sg('bilan-actif-total',money(actif));
-  const debts=(db.achats||[]).reduce((sum,a)=>sum+Math.max(0,Number(a.total||0)-Number(a.paye||0)),0);
-  sg('bilan-resultat',money(net));sg('bilan-dettes',money(debts));sg('bilan-tva-p',money(tva));sg('bilan-passif-total','À rapprocher');
-  // Journal
-  const allEcr=buildAllEcritures();
-  g('t-journal').innerHTML=allEcr.slice(0,15).map((e,i)=>`<tr>
+  const mois=moisCompta(),lib=libelleMoisCompta(mois),c=chiffresCompta(mois+'-01',finDuMois(mois));
+  const r=window.ECOLE&&db.charges?ECOLE.rapprochementMois(db,mois):null,encaisse=(r?.encaisse||0)+c.ventesTTC;
+  sg('cpt-ca',money(c.produits));sg('cpt-enc',money(encaisse));sg('cpt-charges',money(c.charges));
+  sg('cpt-net',money(c.net));const nel=g('cpt-net');if(nel)nel.style.color=c.net>=0?'#16a34a':'#ef4444';
+  // La paie est comptée quand elle est payée : tant que celle du mois manque, le résultat n'est que provisoire.
+  const sansPaie=mois<=today().slice(0,7)&&typeof employesActifs==='function'?employesActifs().filter(e=>!(db.paies||[]).some(p=>p.employeId===e.id&&p.mois===mois&&p.payeLe)).length:0;
+  sg('cpt-charges-sub',sansPaie?`Paie ${EC_deMois(mois)} pas encore payée (${sansPaie} salarié${sansPaie>1?'s':''}) : non comptée`:'Dépenses + salaires et charges sociales');
+  sg('cpt-net-sub',sansPaie?'Provisoire : la paie du mois manque encore':'Produits − charges');
+  sg('cpt-enc-s',(r?r.nbRecus+' reçu'+(r.nbRecus>1?'s':'')+' de scolarité':'Argent reçu')+(c.ventesTTC?' + ventes':''));
+  // Rapprochement : pourquoi l'argent reçu n'est pas égal aux produits du mois.
+  const rap=g('cpt-rappro');
+  if(rap)rap.innerHTML=r&&(r.produits||r.encaisse)?(()=>{
+    const ligne=(t,v,cls='')=>`<tr class="${cls}"><td>${t}</td><td class="mono">${v<0?'− '+money(-v):(cls==='deb'?'':cls?'= ':'+ ')+money(v)}</td></tr>`;
+    const cats=Object.entries(r.parCategorie).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc((ECOLE.CATEGORIES_FRAIS||{})[k]||k)+' '+money(v)).join(' · ');
+    return `<div class="card cpt-rap"><div class="card-hdr"><div><div class="card-title">Encaissements et produits de scolarité — ${esc(lib)}</div><div class="sec-sub">Un frais devient un produit à son échéance, qu'il soit payé ou non. L'encaissement est l'argent reçu dans le mois. L'écart vient des familles qui paient en retard ou d'avance : ce n'est pas une erreur.</div></div></div>
+      <table><tbody>${ligne('Encaissé ce mois ('+r.nbRecus+' reçu'+(r.nbRecus>1?'s':'')+')',r.encaisse,'deb')}${ligne('Arriérés des mois précédents réglés ce mois',-r.arrieres)}${ligne('Avances sur les mois suivants reçues ce mois',-r.avances)}${r.nonAffecte?ligne('Montants reçus non affectés à un frais',-r.nonAffecte):''}
+      ${ligne('Frais '+esc(EC_deMois(mois))+' payés dans le mois',r.duMoisPayeDansLeMois,'sous')}${ligne('Frais '+esc(EC_deMois(mois))+' payés d\'avance, avant le mois',r.duMoisPayeAvant)}${r.duMoisPayeApres?ligne('Frais '+esc(EC_deMois(mois))+' payés après la fin du mois',r.duMoisPayeApres):''}${ligne('Frais '+esc(EC_deMois(mois))+' encore dus',r.duMoisImpaye)}
+      ${ligne('Produits de scolarité '+esc(EC_deMois(mois)),r.produits,'tot')}</tbody></table>${cats?`<div class="sec-sub" style="margin-top:8px">Produits du mois par sorte de frais : ${cats}</div>`:''}</div>`;})():'';
+  // Comptes du mois
+  const pl=g('plan-comptable-list');
+  if(pl){const row=(k,t,v,col)=>`<div class="stat-row"><span class="stat-lbl">${k} — ${t}</span><span class="stat-val" style="color:${col}">${money(v)}</span></div>`;
+    pl.innerHTML=(r?row('706','Frais de scolarité',c.scolarite,'#16a34a'):'')+row('70','Ventes de la boutique (HT)',c.ventesHT,'#16a34a')+row('60','Achats de marchandises',c.achats,'#ef4444')+row('62','Loyer &amp; charges',c.loyer,'#ef4444')+row('66','Salaires et charges sociales',c.personnel,'#ef4444')+row('44','TVA collectée (boutique)',c.tvaC,'#a855f7')+row('44','TVA déductible',c.tvaD,'#3b82f6')
+      +`<div style="display:flex;justify-content:space-between;padding:10px 0 0;border-top:2px solid #e2e8f0;margin-top:4px"><span style="font-weight:700">Résultat du mois</span><span style="font-weight:700;color:${c.net>=0?'#16a34a':'#ef4444'}" id="cpt-resultat">${money(c.net)}</span></div>`;}
+  // Bilan à ce jour, sur l'année scolaire en cours
+  const b=bilanEcole();
+  sg('bilan-tresorerie',money(b.treso));sg('bilan-stock',money(b.stk));sg('bilan-creances',money(b.creances));sg('bilan-actif-total',money(b.actif));
+  sg('bilan-resultat',money(b.resultat));g('bilan-resultat')?.classList.toggle('amount-neg',b.resultat<0);sg('bilan-dettes',money(b.dettes));sg('bilan-avances',money(b.avances));sg('bilan-tva-p',money(b.tva));sg('bilan-passif-total','À rapprocher');
+  sg('bilan-periode','Exercice du '+fmtDate(b.debut)+' au '+fmtDate(b.fin));
+  // Journal du mois : écritures de l'école, de la boutique et saisies à la main
+  const ecr=buildAllEcritures().filter(e=>String(e.date).slice(0,7)===mois);
+  renderPaginatedTable('t-journal',ecr.map(e=>`<tr>
     <td class="mono">${esc(fmtDate(e.date))}</td><td class="bold">${esc(e.lib)}</td>
     <td><span class="badge b-gray">${esc(e.compte)}</span></td>
     <td class="mono" style="color:${e.type==='debit'?'#ef4444':'#64748b'}">${e.type==='debit'?money(e.montant):'—'}</td>
     <td class="mono" style="color:${e.type==='credit'?'#16a34a':'#64748b'}">${e.type==='credit'?money(e.montant):'—'}</td>
-  </tr>`).join('')||emptyR(5,'Aucune écriture');
+  </tr>`),'Aucune écriture en '+lib,5);
+}
+const EC_deMois=m=>window.ECOLE?.deMois?ECOLE.deMois(m):'de '+libelleMoisCompta(m);
+/* Bilan simplifié à ce jour : exercice = année scolaire en cours. */
+function bilanEcole(){
+  const fin=today(),debut=db.annee?.debut&&db.annee.debut<=fin?db.annee.debut:fin.slice(0,4)+'-01-01',c=chiffresCompta(debut,fin);
+  const treso=db.mouvements.filter(m=>m.type==='in').reduce((a,m)=>a+m.montant,0)-db.mouvements.filter(m=>m.type==='out').reduce((a,m)=>a+m.montant,0);
+  const stk=db.produits.reduce((a,p)=>a+p.stk*p.pa,0),fam=window.ECOLE&&db.charges?ECOLE.situationFamilles(db,fin):{creances:0,avances:0};
+  const creances=db.clients.reduce((sum,x)=>sum+Number(x.solde||0),0)+fam.creances;
+  const dettes=(db.achats||[]).reduce((sum,a)=>sum+Math.max(0,Number(a.total||0)-Number(a.paye||0)),0);
+  const m=chiffresCompta(fin.slice(0,7)+'-01',fin);
+  return {debut,fin,treso,stk,creances,actif:treso+stk+creances,resultat:c.net,dettes,avances:fam.avances,tva:Math.max(0,m.tvaC-m.tvaD),produits:c.produits,charges:c.charges,scolarite:c.scolarite,ventesHT:c.ventesHT,personnel:c.personnel,achats:c.achats,loyer:c.loyer};
 }
 
 function saveEcriture(){
@@ -1994,7 +2027,8 @@ function navAdmin(section,el){
 const _origGenReport = genReport;
 window.genReport = function(type){
   if(type==='journal'){
-    const csv=tr('Date,Libellé,Compte,Débit,Crédit')+'\n'+db.journal.map(e=>`"${e.date}","${e.lib}","${e.compte}",${e.type==='debit'?toInput(e.montant):0},${e.type==='credit'?toInput(e.montant):0}`).join('\n');
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const csv=tr('Date,Libellé,Compte,Débit,Crédit')+'\n'+buildAllEcritures().slice().reverse().map(e=>`${q(e.date)},${q(e.lib)},${q(e.compte)},${e.type==='debit'?toInput(e.montant):0},${e.type==='credit'?toInput(e.montant):0}`).join('\n');
     const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kinta-journal-'+today()+'.csv';a.click();
     toast('Journal exporté','green');return;
   }
@@ -2025,22 +2059,25 @@ window.initApp = async function(){
    PAGINATION UNIVERSELLE
 ════════════════════════════════════════════ */
 const PAGE_SIZE = 15;
+/* Affichage compact (grands établissements, bouton en haut de l'écran) : deux fois plus de lignes par page. */
+function taillePage(){ return document.body.classList.contains('tables-compactes') ? PAGE_SIZE * 2 : PAGE_SIZE; }
 let currentPage = {};
 
 function paginate(tbodyId, allRows, page) {
+  const taille = taillePage();
   const total = allRows.length;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / taille));
   page = Math.max(1, Math.min(page, pages));
   currentPage[tbodyId] = page;
-  const start = (page-1)*PAGE_SIZE;
-  const visible = allRows.slice(start, start+PAGE_SIZE);
+  const start = (page-1)*taille;
+  const visible = allRows.slice(start, start+taille);
   const tbody = g(tbodyId);
   if(!tbody) return;
   tbody.innerHTML = visible.join('');
   // Render pagination bar
   const wrap = g(tbodyId+'-pager');
   if(!wrap) return;
-  if(total <= PAGE_SIZE){ wrap.innerHTML=''; return; }
+  if(total <= taille){ wrap.innerHTML=''; return; }
   let btns = '';
   const prev = page>1 ? `<button class="pg-btn" onclick="goPage('${tbodyId}',${page-1})">‹ Préc.</button>` : `<button class="pg-btn" disabled>‹ Préc.</button>`;
   const next = page<pages ? `<button class="pg-btn" onclick="goPage('${tbodyId}',${page+1})">Suiv. ›</button>` : `<button class="pg-btn" disabled>Suiv. ›</button>`;
@@ -2048,11 +2085,11 @@ function paginate(tbodyId, allRows, page) {
     if(p===1||p===pages||Math.abs(p-page)<=1){
       btns+=`<button class="pg-btn${p===page?' pg-on':''}" onclick="goPage('${tbodyId}',${p})">${p}</button>`;
     } else if(Math.abs(p-page)===2){
-      btns+='<span style="color:#94a3b8;padding:0 4px">…</span>';
+      btns+='<span style="color:var(--texte-3,#64748b);padding:0 4px">…</span>';
     }
   }
   wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0 0;border-top:1px solid #f1f5f9">
-    <div style="font-size:12px;color:#64748b">Affichage ${start+1}–${Math.min(start+PAGE_SIZE,total)} sur ${total}</div>
+    <div style="font-size:12px;color:var(--texte-2,#5b6b80)">Affichage ${start+1}–${Math.min(start+taille,total)} sur ${total}</div>
     <div style="display:flex;align-items:center;gap:4px">${prev}${btns}${next}</div>
   </div>`;
 }
@@ -2156,7 +2193,7 @@ function showClientHistory(i){
     </tr>`})),
     ...payments.map(r=>({date:r.date,html:`<tr><td class="mono">${esc(fmtDate(r.date))}</td><td class="bold mono">${esc(r.ref)}</td><td class="mono" style="font-weight:600;color:#16a34a">${money(r.montant)}</td><td>${esc(r.mode)}</td><td><span class="badge b-green">Règlement</span></td></tr>`}))
   ].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  g('t-cli-hist').innerHTML=rows.map(r=>r.html).join('')||`<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px">Aucune opération pour ce client</td></tr>`;
+  g('t-cli-hist').innerHTML=rows.map(r=>r.html).join('')||`<tr><td colspan="5" style="text-align:center;color:var(--texte-3,#64748b);padding:20px">Aucune opération pour ce client</td></tr>`;
   openM('m-cli-hist');
 }
 
@@ -2199,10 +2236,10 @@ function showProdHistory(i){
       <td class="mono">${esc(fmtDate(m.date))}</td>
       <td><span class="badge ${m.type==='Entrée'?'b-green':'b-red'}">${m.type}</span></td>
       <td style="font-weight:700;color:${m.color}">${m.qty>0?'+':''}${m.qty}</td>
-      <td class="mono" style="font-size:11px;color:#64748b">${esc(m.ref)}</td>
+      <td class="mono" style="font-size:11px;color:var(--texte-2,#5b6b80)">${esc(m.ref)}</td>
       <td class="mono">${stk}</td>
     </tr>`;}).join('')
-    :`<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px">Aucun mouvement enregistré</td></tr>`;
+    :`<tr><td colspan="5" style="text-align:center;color:var(--texte-3,#64748b);padding:20px">Aucun mouvement enregistré</td></tr>`;
   openM('m-prod-hist');
 }
 
@@ -2239,9 +2276,9 @@ function previewCSV(input){
     sg('csv-count',String(_csvParsed.length));
     const prevTable=g('csv-prev-table');
     if(prevTable){
-      const head='<tr style="background:#f8fafc">'+['Nom','Réf','Catégorie','Stock','Min','Achat','Vente'].map(h=>`<th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;color:#64748b">${h}</th>`).join('')+'</tr>';
+      const head='<tr style="background:#f8fafc">'+['Nom','Réf','Catégorie','Stock','Min','Achat','Vente'].map(h=>`<th style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;color:var(--texte-2,#5b6b80)">${h}</th>`).join('')+'</tr>';
       const rows=_csvParsed.slice(0,10).map(p=>`<tr><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">${p.nom}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">${p.ref}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px">${p.cat}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px;text-align:right">${p.stk}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px;text-align:right">${p.min}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px;text-align:right">${amt(p.pa)}</td><td style="padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px;text-align:right">${amt(p.pv)}</td></tr>`).join('');
-      prevTable.innerHTML=head+rows+(_csvParsed.length>10?`<tr><td colspan="7" style="padding:5px 8px;font-size:11px;color:#94a3b8;text-align:center">...et ${_csvParsed.length-10} autres</td></tr>`:'');
+      prevTable.innerHTML=head+rows+(_csvParsed.length>10?`<tr><td colspan="7" style="padding:5px 8px;font-size:11px;color:var(--texte-3,#64748b);text-align:center">...et ${_csvParsed.length-10} autres</td></tr>`:'');
     }
     g('csv-preview').style.display='block';
     const btn=g('csv-import-btn');if(btn)btn.disabled=_csvParsed.length===0;
@@ -2275,6 +2312,7 @@ function switchComptaTab(tab){
     if(btn)btn.classList.toggle('on',t===tab);
     if(cont)cont.style.display=t===tab?'':'none';
   });
+  const per=g('cpt-periode');if(per)per.hidden=!['journal','tva'].includes(tab);
   if(tab==='balance')renderBalance();
   else if(tab==='grandlivre')renderGrandLivre();
   else if(tab==='tva')renderTVA();
@@ -2288,7 +2326,7 @@ function buildAllEcritures(){
   db.factures.filter(f=>['Payée','À crédit'].includes(f.statut)).forEach(f=>{
     const rate=Number(f.tva??db.settings.tva??18)/100;
     const tva=Math.round(f.montant*rate/(1+rate));
-    const account=f.mode==='Crédit'?'41':f.mode?.includes('Mobile')?'58':/banque|virement|carte/i.test(f.mode||'')?'52':'57';
+    const account=f.mode==='Crédit'?'41':f.mode?.includes('Mobile')?'55':/banque|virement|carte/i.test(f.mode||'')?'52':'57';
     ecr.push({date:f.date,lib:f.num+' — '+f.client,compte:'70',intitule:'Ventes',type:'credit',montant:f.montant-tva});
     ecr.push({date:f.date,lib:f.num+' — encaissement ou créance',compte:account,type:'debit',montant:f.montant});
     ecr.push({date:f.date,lib:'TVA — '+f.num,compte:'44c',intitule:'TVA collectée',type:'credit',montant:tva});
@@ -2296,11 +2334,14 @@ function buildAllEcritures(){
   // Achats
   db.depenses.forEach(d=>{
     if(d.cat==='Achat de stock'&&(db.achats||[]).some(a=>d.lib==='Achat de stock — '+a.facture))return;
-    const cpt=d.cat==='Achat de stock'?'60':d.cat==='Loyer'?'62':d.cat==='Transport'?'63':d.cat==='Salaires'?'64':'61';
+    // Plan SYSCOHADA : 60 achats, 605 eau et électricité, 61 transports, 62 loyers, 65 autres charges, 66 personnel.
+    const cpt=d.cat==='Achat de stock'?'60':d.cat==='Loyer'?'62':d.cat==='Transport'?'61':d.cat==='Salaires'?'66':d.cat==='Électricité'?'605':'65';
+    const treso=typeof ECOLE!=='undefined'?ECOLE.compteTresorerie(d.mode):'57';
     ecr.push({date:d.date,lib:d.lib,compte:cpt,intitule:d.cat,type:'debit',montant:d.montant});
-    ecr.push({date:d.date,lib:d.lib+' — caisse',compte:'57',intitule:'Caisse',type:'credit',montant:d.montant});
+    ecr.push({date:d.date,lib:d.lib+' — règlement',compte:treso,intitule:treso==='57'?'Caisse':treso==='55'?'Mobile Money':'Banque',type:'credit',montant:d.montant});
   });
-  // Salaries are recorded when a payroll expense or journal entry is posted.
+  // École : frais scolaires (produits à l'échéance), encaissements des familles, paie et avances.
+  if(typeof ECOLE!=='undefined'&&db.charges)ecr.push(...ECOLE.ecrituresEcole(db));
   // Manual entries
   (db.journal||[]).forEach(e=>ecr.push(e));
   return ecr.sort((a,b)=>b.date.localeCompare(a.date));
@@ -2311,27 +2352,33 @@ function renderBalance(){
   const comptes={
     '57':{intitule:'Caisse'},
     '52':{intitule:'Banque'},
+    '55':{intitule:'Mobile Money (monnaie électronique)'},
+    '706':{intitule:'Frais de scolarité'},
     '70':{intitule:'Ventes de marchandises'},
     '60':{intitule:"Achats de marchandises"},
-    '61':{intitule:"Charges d'exploitation"},
+    '605':{intitule:'Eau et électricité'},
+    '61':{intitule:'Transports'},
     '62':{intitule:'Loyer & charges locatives'},
-    '63':{intitule:'Transport & déplacement'},
-    '64':{intitule:'Charges de personnel'},
-    '43':{intitule:'CNSS patronal'},
+    '65':{intitule:'Autres charges'},
+    '66':{intitule:'Charges de personnel'},
+    '42':{intitule:'Personnel, avances'},
+    '43':{intitule:'Organismes sociaux (CNSS)'},
+    '447':{intitule:'État, impôt sur salaires'},
     '44c':{intitule:'TVA collectée'},
     '44d':{intitule:'TVA déductible'},
     '40':{intitule:'Dettes fournisseurs'},
-    '41':{intitule:'Créances clients'},
+    '41':{intitule:'Familles et clients'},
   };
   // Somme par compte
   Object.keys(comptes).forEach(k=>{comptes[k].debit=0;comptes[k].credit=0;});
+  // Les comptes sans aucune écriture ne sont pas affichés.
   ecr.forEach(e=>{
     const cpt=comptes[e.compte];
     if(!cpt){comptes[e.compte]={intitule:e.compte,debit:0,credit:0};}
     if(e.type==='debit')comptes[e.compte].debit+=e.montant;
     else comptes[e.compte].credit+=e.montant;
   });
-  const rows=Object.entries(comptes).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>{
+  const rows=Object.entries(comptes).filter(([,v])=>v.debit||v.credit).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>{
     const sd=Math.max(0,v.debit-v.credit);
     const sc=Math.max(0,v.credit-v.debit);
     return `<tr>
@@ -2344,7 +2391,7 @@ function renderBalance(){
     </tr>`;
   });
   const tbody=g('t-balance');
-  if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px">Aucune écriture</td></tr>';
+  if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="6" style="text-align:center;color:var(--texte-3,#64748b);padding:20px">Aucune écriture</td></tr>';
 }
 
 function renderGrandLivre(){
@@ -2364,17 +2411,13 @@ function renderGrandLivre(){
     </tr>`;
   });
   const tbody=g('t-grandlivre');
-  if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px">Aucune écriture pour ce compte</td></tr>';
+  if(tbody)tbody.innerHTML=rows.join('')||'<tr><td colspan="6" style="text-align:center;color:var(--texte-3,#64748b);padding:20px">Aucune écriture pour ce compte</td></tr>';
 }
 
+// TVA du mois choisi : ventes de la boutique et achats. Kinta ne calcule pas de TVA sur les frais de scolarité.
 function renderTVA(){
-  const ca=db.factures.filter(f=>f.statut==='Payée').reduce((a,f)=>a+f.montant,0);
-  const tvaRate=db.settings.tva??18;
-  const tvaC=Math.round(ca*tvaRate/100/(1+tvaRate/100));
-  const achats=db.depenses.filter(d=>d.cat==='Achat de stock').reduce((a,d)=>a+d.montant,0);
-  const tvaD=Math.round(achats*tvaRate/100/(1+tvaRate/100));
-  const nette=Math.max(0,tvaC-tvaD);
-  sg('tva-collectee',money(tvaC));sg('tva-deductible',money(tvaD));sg('tva-nette',money(nette));
+  const mois=moisCompta(),c=chiffresCompta(mois+'-01',finDuMois(mois));
+  sg('tva-collectee',money(c.tvaC));sg('tva-deductible',money(c.tvaD));sg('tva-nette',money(Math.max(0,c.tvaC-c.tvaD)));sg('tva-periode',libelleMoisCompta(mois));
 }
 
 /* ════════════════════════════════════════════
@@ -2408,13 +2451,11 @@ window.genReport = function(type){
     toast('Grand Livre — Ctrl+P pour imprimer/PDF','green');return;
   }
   if(type==='tva'){
-    const ca=db.factures.filter(f=>f.statut==='Payée').reduce((a,f)=>a+f.montant,0);
+    const m=moisCompta(),cm=chiffresCompta(m+'-01',finDuMois(m));
     const tvaRate=db.settings.tva??18;
-    const tvaC=Math.round(ca*tvaRate/100/(1+tvaRate/100));
-    const achats=db.depenses.filter(d=>d.cat==='Achat de stock').reduce((a,d)=>a+d.montant,0);
-    const tvaD=Math.round(achats*tvaRate/100/(1+tvaRate/100));
+    const ca=cm.ventesTTC,tvaC=cm.tvaC,achats=cm.achats,tvaD=cm.tvaD;
     const nette=Math.max(0,tvaC-tvaD);
-    const mois=appNow().toLocaleDateString(LOCALE,{month:'long',year:'numeric'});
+    const mois=libelleMoisCompta(m);
     const kpis=[{label:'TVA collectée',value:money(tvaC),color:col},{label:'TVA déductible',value:money(tvaD),color:'#3b82f6'},{label:'TVA nette à reverser',value:money(nette),color:'#a855f7'}];
     const rows=[['Base HT ventes',money(Math.round(ca-tvaC)),money(tvaC)],['Base HT achats',money(Math.round(achats-tvaD)),money(tvaD)],['TVA NETTE À REVERSER','',money(nette)]];
     const html=buildExportHeader('Déclaration TVA','Période : '+mois+' · DGI Congo',col)+buildKPICards(kpis,col)+buildExportTable(['Rubrique','Base HT','TVA ('+tvaRate+'%)'],rows,col)+'<div class="ab-amber" style="padding:12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;margin-top:16px">À reverser avant le 15 du mois prochain à la DGI Congo Brazzaville.</div>'+buildExportFooter();
@@ -2433,8 +2474,8 @@ function genFichePaie(i){
   const mois=appNow().toLocaleDateString(LOCALE,{month:'long',year:'numeric'});
   const html=buildExportHeader('Bulletin de Paie','Période : '+mois,col)+`
     <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div><div style="font-size:11px;color:#94a3b8;margin-bottom:3px">EMPLOYÉ</div><div style="font-size:16px;font-weight:700">${e.prenom} ${e.nom}</div><div style="font-size:13px;color:#64748b">${e.poste}</div><div style="font-size:12px;color:#94a3b8">Embauché le ${esc(fmtDate(e.date))}</div></div>
-      <div style="text-align:right"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px">EMPLOYEUR</div><div style="font-size:14px;font-weight:700">${s.nom||'—'}</div><div style="font-size:12px;color:#64748b">${s.adresse||''}</div><div style="font-size:12px;color:#94a3b8">RCCM : ${s.rccm||'—'}</div></div>
+      <div><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:3px">EMPLOYÉ</div><div style="font-size:16px;font-weight:700">${e.prenom} ${e.nom}</div><div style="font-size:13px;color:var(--texte-2,#5b6b80)">${e.poste}</div><div style="font-size:12px;color:var(--texte-3,#64748b)">Embauché le ${esc(fmtDate(e.date))}</div></div>
+      <div style="text-align:right"><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:3px">EMPLOYEUR</div><div style="font-size:14px;font-weight:700">${s.nom||'—'}</div><div style="font-size:12px;color:var(--texte-2,#5b6b80)">${s.adresse||''}</div><div style="font-size:12px;color:var(--texte-3,#64748b)">RCCM : ${s.rccm||'—'}</div></div>
     </div>
     `+buildExportTable(['Rubrique','Base','Taux','Montant'],[
     ['Salaire brut de base',money(brut),'—',money(brut)],
@@ -2447,8 +2488,8 @@ function genFichePaie(i){
       <div style="font-size:24px;font-weight:900">${money(net)}</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px;padding-top:20px;border-top:1px solid #e2e8f0">
-      <div><div style="font-size:11px;color:#94a3b8;margin-bottom:40px">Signature employeur</div><div style="border-top:1px solid #374151;font-size:11px;color:#374151;padding-top:5px">${s.nom||'Employeur'}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;margin-bottom:40px">Signature employé</div><div style="border-top:1px solid #374151;font-size:11px;color:#374151;padding-top:5px">${e.prenom} ${e.nom}</div></div>
+      <div><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:40px">Signature employeur</div><div style="border-top:1px solid #374151;font-size:11px;color:#374151;padding-top:5px">${s.nom||'Employeur'}</div></div>
+      <div><div style="font-size:11px;color:var(--texte-3,#64748b);margin-bottom:40px">Signature employé</div><div style="border-top:1px solid #374151;font-size:11px;color:#374151;padding-top:5px">${e.prenom} ${e.nom}</div></div>
     </div>`+buildExportFooter();
   openExportPDF(html,'fiche-paie-'+e.nom+'-'+today());
   toast('Bulletin de paie — Ctrl+P pour PDF','green');
@@ -2733,7 +2774,7 @@ function renderConges(){
     const emp=db.employes.find(e=>e.prenom+' '+e.nom===cg.emp);
     return `<tr>
       <td class="bold">${esc(cg.emp)}</td>
-      <td style="font-size:12px;color:#64748b">${esc(emp?emp.poste:'—')}</td>
+      <td style="font-size:12px;color:var(--texte-2,#5b6b80)">${esc(emp?emp.poste:'—')}</td>
       <td><span class="badge b-blue">${esc(cg.type)}</span></td>
       <td class="mono">${esc(fmtDate(cg.debut))}</td>
       <td class="mono">${esc(fmtDate(cg.fin))}</td>
@@ -2744,7 +2785,7 @@ function renderConges(){
         <button class="btn btn-danger btn-xs" onclick="confirmDo('Supprimer ?',()=>{db.conges.splice(${i},1);renderConges();saveAll();})" title="Supprimer" aria-label="Supprimer">${icon('trash')}</button>
       </div></td>
     </tr>`;
-  }).join('')||'<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:20px">Aucun congé enregistré</td></tr>';
+  }).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--texte-3,#64748b);padding:20px">Aucun congé enregistré</td></tr>';
 }
 
 function saveConge(){
@@ -2864,7 +2905,7 @@ window.renderCli=function(){
   const rows=db.clients.map((c,i)=>{const pct=c.credit?Math.min(100,Math.round(c.solde/c.credit*100)):0;const pc=pct>=80?'#ef4444':pct>=50?'#f59e0b':'#16a34a';return `<tr>
     <td class="bold">${esc(c.nom)}</td><td class="mono">${esc(c.tel||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.ville||'—')}</td><td><span class="badge b-blue">${esc(c.type||'—')}</span></td>
     <td class="mono" style="color:${c.solde>0?'#ef4444':'#64748b'}">${c.solde>0?money(c.solde):'—'}</td>
-    <td><div style="min-width:90px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${pc}"></div></div><div style="font-size:10px;color:#94a3b8;margin-top:2px">${fmt(Math.max(0,c.credit-c.solde))} disponibles / ${money(c.credit)}</div></div></td>
+    <td><div style="min-width:90px"><div class="prog"><div class="prog-f" style="width:${pct}%;background:${pc}"></div></div><div style="font-size:10px;color:var(--texte-3,#64748b);margin-top:2px">${fmt(Math.max(0,c.credit-c.solde))} disponibles / ${money(c.credit)}</div></div></td>
     <td><div style="display:flex;gap:5px;flex-wrap:wrap">${c.solde>0?`<button class="btn btn-green btn-xs" onclick="openClientPayment(${i})">Encaisser</button>`:''}<button class="btn btn-outline btn-xs" onclick="editClient(${i})">Modifier</button><button class="btn btn-outline btn-xs" onclick="showClientHistory(${i})">Historique</button><button class="btn btn-danger btn-xs" onclick="confirmDo('Supprimer ce client ?',()=>{db.clients.splice(${i},1);renderCli();saveAll();})">×</button></div></td></tr>`;});
   setTimeout(()=>makeSortable('t-cli'),50);renderPaginatedTable('t-cli',rows,'Aucun client',8);
 };
