@@ -5,7 +5,7 @@
    Les années archivées se consultent avec les mêmes calculs que l'année en cours.
 ════════════════════════════════════════════ */
 const ST_ONGLETS = [['eleves', 'Élèves'], ['resultats', 'Résultats'], ['presence', 'Présence & discipline'], ['finances', 'Finances'], ['equipe', 'Équipe & travail'], ['annees', 'Comparer les années']];
-const ENCRE = '#3d50c3', AMBRE = '#d97706';
+const ENCRE = '#2563eb', AMBRE = '#d97706';
 let stTab = 'eleves', archivesCache = {}, anneesArchivees = null, syntheseCache = null;
 
 /* ── Lecture d'une année archivée ── */

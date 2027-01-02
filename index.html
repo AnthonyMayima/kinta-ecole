@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Kinta École</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=13"/>
+<link rel="apple-touch-icon" href="assets/icons/app-192.png"/>
+<meta name="theme-color" content="#1e40af"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Kinta École"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=15"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
@@ -92,7 +97,7 @@
 <button class="mobile-backdrop" type="button" onclick="closeMobileMenu()" aria-label="Fermer le menu"></button>
 
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="sb-top">
     <div class="sb-brand">
       <button class="sb-logo" type="button" onclick="toggleSidebar()" aria-label="Réduire ou agrandir le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></button>
@@ -895,7 +900,7 @@
         <div class="fg ec-filters-btn"><button class="btn btn-outline" onclick="imprimerEDT()"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> Imprimer</button><button class="btn btn-outline ec-vs-edit" onclick="openCreneaux()">Horaires des séances</button><button class="btn btn-green ec-vs-edit" onclick="openCoursLibre()">+ Ajouter un cours</button></div>
       </div>
       <div class="alert-box ab-blue ec-vs-edit" style="margin-bottom:12px"><span>ℹ</span><span><strong>Le directeur et le censeur général attribuent et modifient les heures.</strong> Les autres personnes consultent seulement. Touchez une case pour y placer, changer ou retirer un cours, ou utilisez « + Ajouter un cours » pour choisir le jour, l'heure et le professeur. « Horaires des séances » change les heures de début et de fin. Kinta signale un professeur, une salle ou une classe déjà occupés.</span></div>
-      <div class="card"><div class="tbl-wrap" id="edt-grid"></div></div>
+      <div class="card"><div id="edt-jours"></div><div class="tbl-wrap" id="edt-grid"></div></div>
     </div>
 
     <!-- ═══ PAIE & PRÉSENCES ═══ -->
@@ -1696,7 +1701,7 @@
           <div class="frow"><div class="fg"><label class="fl" for="p-tva">TVA (%)</label><input class="fi" type="number" id="p-tva" value="18"/></div><div class="fg"><label class="fl">Devise</label><input class="fi" value="Franc CFA (FCFA)" readonly/></div></div>
           <div class="fg"><label class="fl">Couleur principale (apparaît sur les exports)</label>
             <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
-              <input type="color" id="p-color" value="#3142a8" style="width:40px;height:34px;border-radius:8px;border:1px solid #d1d5db;cursor:pointer;padding:2px"/>
+              <input type="color" id="p-color" value="#2563eb" style="width:40px;height:34px;border-radius:8px;border:1px solid #d1d5db;cursor:pointer;padding:2px"/>
               <span style="font-size:12px;color:var(--texte-2,#5b6b80)">Couleur d'accent pour en-têtes des rapports</span>
             </div>
           </div>
@@ -2307,24 +2312,25 @@
 </div></div>
 
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=13"></script>
-<script src="assets/js/ecole-core.js?v=13"></script>
-<script src="assets/js/ecole-scolaire.js?v=13"></script>
-<script src="assets/js/mini-pdf.js?v=13"></script>
-<script src="assets/js/ecole-demo.js?v=13"></script>
-<script src="assets/js/app.js?v=13"></script>
-<script src="assets/js/mobile-money.js?v=13"></script>
-<script src="assets/js/ecole.js?v=13"></script>
-<script src="assets/js/ecole-peda.js?v=13"></script>
-<script src="assets/js/ecole-vie.js?v=13"></script>
-<script src="assets/js/ecole-admin.js?v=13"></script>
-<script src="assets/js/ecole-stats.js?v=13"></script>
-<script src="assets/js/ecole-espace.js?v=13"></script>
-<script src="assets/js/ecole-import.js?v=13"></script>
-<script src="assets/js/ecole-services.js?v=13"></script>
-<script src="assets/js/ecole-bureau.js?v=13"></script>
-<script src="assets/js/ecole-outils.js?v=13"></script>
-<script src="assets/js/ecole-registres.js?v=13"></script>
-<script src="assets/js/ecole-confort.js?v=13"></script>
+<script src="assets/js/devise.js?v=15"></script>
+<script src="assets/js/ecole-core.js?v=15"></script>
+<script src="assets/js/ecole-scolaire.js?v=15"></script>
+<script src="assets/js/mini-pdf.js?v=15"></script>
+<script src="assets/js/ecole-demo.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script src="assets/js/mobile-money.js?v=15"></script>
+<script src="assets/js/ecole.js?v=15"></script>
+<script src="assets/js/ecole-peda.js?v=15"></script>
+<script src="assets/js/ecole-vie.js?v=15"></script>
+<script src="assets/js/ecole-admin.js?v=15"></script>
+<script src="assets/js/ecole-stats.js?v=15"></script>
+<script src="assets/js/ecole-espace.js?v=15"></script>
+<script src="assets/js/ecole-import.js?v=15"></script>
+<script src="assets/js/ecole-services.js?v=15"></script>
+<script src="assets/js/ecole-bureau.js?v=15"></script>
+<script src="assets/js/ecole-outils.js?v=15"></script>
+<script src="assets/js/ecole-registres.js?v=15"></script>
+<script src="assets/js/ecole-confort.js?v=15"></script>
+<script src="assets/js/ecole-mobile.js?v=15"></script>
 </body>
 </html>

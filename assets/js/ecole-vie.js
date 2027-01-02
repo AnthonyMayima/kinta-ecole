@@ -211,6 +211,10 @@ function renderEDT(changeVue){
   const slots = creneaux();
   g('edt-grid').innerHTML = !cible ? '<div class="sec-empty">Rien à afficher</div>' : `<table class="edt"><thead><tr><th>Horaire</th>${[1, 2, 3, 4, 5, 6].map(j => `<th>${SC.JOURS[j]}</th>`).join('')}</tr></thead><tbody>${slots.map(s => { const [debut, fin] = s.split('-'); return `<tr><td class="edt-h">${esc(debut)}<br><span>${esc(fin)}</span></td>${[1, 2, 3, 4, 5, 6].map(j => { const c = cours.find(x => x.jour === j && x.debut === debut); const conflit = c && SC.conflitsCreneau(db.emploiDuTemps, c).length;
       return `<td class="edt-c${c ? ' full' : ''}${conflit ? ' conflit' : ''}${edit || (canVS() && c) ? ' edit' : ''}"${canVS() && c && !edit ? ` onclick="openCoursLibre('${esc(c.id)}')"` : ''}${edit ? ` onclick="openCours('${esc(cible)}',${j},'${esc(debut)}','${esc(fin)}')"` : ''}>${c ? `<strong>${esc(nomMatiere(c.matiereId))}</strong><span>${esc(vue === 'classe' ? (c.profNom || '') : nomClasse(c.classeId))}</span>${c.salle ? `<em>${esc(c.salle)}</em>` : ''}` : ''}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>` + horsHoraires(cours, slots, vue) + (cours.length ? bilanHeures(vue, cours) : '');
+  // Téléphone : ceux qui consultent sans modifier voient un jour à la fois (la grille reste pour placer les cours).
+  const parJour = cible && !canVS() ? edtParJour(cours, c => vue === 'classe' ? [nomMatiere(c.matiereId), [c.profNom, c.salle].filter(Boolean).join(' · ')] : [nomClasse(c.classeId), [nomMatiere(c.matiereId), c.salle].filter(Boolean).join(' · ')]) : '';
+  g('edt-grid').classList.toggle('edt-avec-jours', !!parJour);
+  if (g('edt-jours')) g('edt-jours').innerHTML = parJour;
 }
 /* Cours dont l'heure n'existe plus dans « Horaires des séances » : ils ne tiennent dans aucune case. */
 function horsHoraires(cours, slots, vue){

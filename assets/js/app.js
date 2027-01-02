@@ -448,13 +448,13 @@ function renderDashChart(){
   const cv=g('dash-chart');if(!cv)return;
   const months=[];for(let offset=5;offset>=0;offset--){const d=appNow();d.setMonth(d.getMonth()-offset,1);months.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString(LOCALE,{month:'short'})});}
   const values=months.map(m=>db.factures.filter(f=>f.statut!=='Annulée'&&String(f.date||'').startsWith(m.key)).reduce((sum,f)=>sum+Number(f.montant||0),0));
-  dashChart=new Chart(cv.getContext('2d'),{type:'bar',data:{labels:months.map(m=>m.label),datasets:[{label:'Ventes',data:values,backgroundColor:'#3142a8',borderRadius:4,barPercentage:.55,categoryPercentage:.7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#e2e8f0',borderWidth:1,titleColor:'#374151',bodyColor:'#374151',padding:10,callbacks:{label:c=>tr('Ventes')+' : '+money(c.raw)}}},scales:{x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'}}},y:{beginAtZero:true,grid:{color:'#f1f5f9',lineWidth:1},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'},callback:v=>{v=fromBase(v);return v>=1000000?fmt(v/1000000)+'M':v>=1000?fmt(v/1000)+'K':fmt(v);}}}}}});
+  dashChart=new Chart(cv.getContext('2d'),{type:'bar',data:{labels:months.map(m=>m.label),datasets:[{label:'Ventes',data:values,backgroundColor:'#2563eb',borderRadius:4,barPercentage:.55,categoryPercentage:.7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#e2e8f0',borderWidth:1,titleColor:'#374151',bodyColor:'#374151',padding:10,callbacks:{label:c=>tr('Ventes')+' : '+money(c.raw)}}},scales:{x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'}}},y:{beginAtZero:true,grid:{color:'#f1f5f9',lineWidth:1},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'},callback:v=>{v=fromBase(v);return v>=1000000?fmt(v/1000000)+'M':v>=1000?fmt(v/1000)+'K':fmt(v);}}}}}});
 }
 function renderRapports(){
   if(rapportChart){rapportChart.destroy();rapportChart=null;}
   const cv=g('rapport-chart');if(!cv)return;
   rapportChart=new Chart(cv.getContext('2d'),{type:'bar',data:{labels:['Janv.','Févr.','Mars','Avr.','Mai'],datasets:[
-    {label:'Mai 2026',data:[500000,780000,510000,650000,750000],backgroundColor:'#3142a8',borderRadius:4,barPercentage:.55,categoryPercentage:.7},
+    {label:'Mai 2026',data:[500000,780000,510000,650000,750000],backgroundColor:'#2563eb',borderRadius:4,barPercentage:.55,categoryPercentage:.7},
     {label:'Avril 2026',data:[450000,530000,560000,550000,620000],backgroundColor:'#d1d5db',borderRadius:4,barPercentage:.55,categoryPercentage:.7},
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#374151',font:{size:12,family:'Inter'},boxWidth:10}},tooltip:{backgroundColor:'#fff',borderColor:'#e2e8f0',borderWidth:1,titleColor:'#374151',bodyColor:'#374151',padding:10,callbacks:{label:c=>c.dataset.label+': '+money(c.raw)}}},scales:{x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'}}},y:{grid:{color:'#f1f5f9'},border:{dash:[3,3]},ticks:{color:'#94a3b8',font:{size:11,family:'Inter'},callback:v=>{v=fromBase(v);return v>=1000000?fmt(v/1000000)+'M':v>=1000?fmt(v/1000)+'K':fmt(v);}}}}}});
 }
@@ -670,7 +670,7 @@ function renderTresoDonut(){
   const cv=g('tr-donut');if(!cv)return;
   // Calcul des dépenses par catégorie depuis db.depenses
   const cats={};db.depenses.forEach(d=>{cats[d.cat]=(cats[d.cat]||0)+d.montant;});
-  const total=Object.values(cats).reduce((a,b)=>a+Number(b||0),0)||1,colors=['#3142a8','#0891b2','#f59e0b','#a855f7','#ef4444','#64748b'];
+  const total=Object.values(cats).reduce((a,b)=>a+Number(b||0),0)||1,colors=['#2563eb','#0891b2','#f59e0b','#a855f7','#ef4444','#64748b'];
   const data=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([label,amount],i)=>({label,amount:Number(amount)||0,pct:Math.round(Number(amount||0)/total*100),color:colors[i%colors.length]}));
   if(!data.length)data.push({label:'Aucune dépense',amount:1,pct:0,color:'#e2e8f0'});
   const legend=g('tr-donut-legend');if(legend)legend.innerHTML=data.map(d=>`<div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px"><div style="display:flex;align-items:center;gap:7px"><div style="width:10px;height:10px;border-radius:50%;background:${d.color}"></div><span>${esc(d.label)}</span></div><span style="font-weight:600">${d.pct}%</span></div>`).join('');
@@ -713,7 +713,7 @@ function renderEmp(){
   const avg=db.employes.length?Math.round(db.employes.reduce((a,e)=>a+e.pres,0)/db.employes.length):0;
   sg('e-cnt',String(db.employes.length));sg('e-sal',amt(tot));sg('e-pres',avg+'%');
   const empRows=db.employes.map((e,i)=>`<tr>
-    <td><div style="display:flex;align-items:center;gap:9px"><div style="width:30px;height:30px;border-radius:50%;background:#3142a8;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0">${e.prenom[0]}${e.nom[0]}</div><span class="bold">${e.prenom} ${e.nom}</span></div></td>
+    <td><div style="display:flex;align-items:center;gap:9px"><div style="width:30px;height:30px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0">${e.prenom[0]}${e.nom[0]}</div><span class="bold">${e.prenom} ${e.nom}</span></div></td>
     <td>${esc(e.poste)}</td><td class="mono">${esc(fmtDate(e.date))}</td>
     <td class="mono">${money(e.salaire)}</td>
     <td class="mono" style="color:#f59e0b">${money(Math.round(e.salaire*0.165))}</td>
@@ -1247,7 +1247,7 @@ function saveParams(){
   saveAll();
   updateHeaderPreview();
   // Met à jour la couleur d'accent de la barre du haut en direct
-  document.documentElement.style.setProperty('--accent-color', db.settings.color||'#3142a8');
+  document.documentElement.style.setProperty('--accent-color', db.settings.color||'#2563eb');
   renderSetupGuide();
   toast('Paramètres enregistrés ✓','green');
 }
@@ -1405,7 +1405,7 @@ function buildExportFooter() {
       <div style="font-size:11px;color:var(--texte-3,#64748b)">${db.settings.nom||''} · ${db.settings.adresse||''}</div>
       <div style="display:flex;align-items:center;gap:8px">
         <div style="width:20px;height:20px;background:#16a34a;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff">K</div>
-        <div style="font-size:11px;color:var(--texte-3,#64748b)">Édité avec <strong style="color:#3142a8">Kinta ERP</strong> · kinta-erp.com</div>
+        <div style="font-size:11px;color:var(--texte-3,#64748b)">Édité avec <strong style="color:#2563eb">Kinta ERP</strong> · kinta-erp.com</div>
       </div>
       <div style="font-size:11px;color:var(--texte-3,#64748b)">Page 1</div>
     </div>`;
@@ -1616,7 +1616,7 @@ function toast(msg,type='green'){
 }
 
 /* ════════════════ CONFETTI ════════════════ */
-function confetti(){const colors=['#3142a8','#8c9bea','#d6334c','#232f80','#c9d0f0'];for(let i=0;i<28;i++){const el=document.createElement('div');el.className='cf';el.style.cssText=`left:${20+Math.random()*60}%;top:0;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*.4}s;animation-duration:${.9+Math.random()*.7}s;width:${5+Math.random()*7}px;height:${5+Math.random()*7}px;border-radius:${Math.random()>.5?'50%':'2px'}`;document.body.appendChild(el);setTimeout(()=>el.remove(),1400);}}
+function confetti(){const colors=['#2563eb','#60a5fa','#d6334c','#1e40af','#bfdbfe'];for(let i=0;i<28;i++){const el=document.createElement('div');el.className='cf';el.style.cssText=`left:${20+Math.random()*60}%;top:0;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*.4}s;animation-duration:${.9+Math.random()*.7}s;width:${5+Math.random()*7}px;height:${5+Math.random()*7}px;border-radius:${Math.random()>.5?'50%':'2px'}`;document.body.appendChild(el);setTimeout(()=>el.remove(),1400);}}
 
 /* ════════════════════════════════════════════
    DARK MODE
@@ -2974,7 +2974,7 @@ window.renderRapports=function(){
   if(!noComparison){setReportDifference('rp-diff-total',current.total-previous.total);setReportDifference('rp-diff-enc',current.enc-previous.enc);setReportDifference('rp-diff-benef',current.benef-previous.benef);setReportDifference('rp-diff-count',current.count-previous.count,'');setReportDifference('rp-diff-panier',current.panier-previous.panier);}
   const row=(label,m,status)=>`<tr><td class="bold">${label}</td><td class="mono">${amt(m.total)}</td><td class="mono">${amt(m.enc)}</td><td class="mono green">${amt(m.benef)}</td><td>${m.count}</td><td class="mono">${fmt(m.panier)}</td><td><span class="badge ${status==='Sélectionnée'?'b-green':'b-gray'}">${status}</span></td></tr>`;
   const tb=g('t-rapport-detail');if(tb)tb.innerHTML=noComparison?emptyR(7,'Aucune vente enregistrée pour ces périodes'):row(reportPeriodLabel(du,au),current,'Sélectionnée')+row(reportPeriodLabel(prevDu,prevAu),previous,'Comparaison');
-  if(rapportChart){rapportChart.destroy();rapportChart=null;}const cv=g('rapport-chart'),chartEmpty=g('rp-chart-empty');if(cv)cv.style.display=noComparison?'none':'block';if(chartEmpty)chartEmpty.style.display=noComparison?'flex':'none';if(cv&&!noComparison)rapportChart=new Chart(cv.getContext('2d'),{type:'bar',data:{labels:['Total ventes','Encaissements','Bénéfice brut'],datasets:[{label:'Période sélectionnée',data:[current.total,current.enc,current.benef],backgroundColor:'#3142a8',borderRadius:4},{label:'Période précédente',data:[previous.total,previous.enc,previous.benef],backgroundColor:'#cbd5e1',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{beginAtZero:true,ticks:{callback:v=>amt(v)}}}}});
+  if(rapportChart){rapportChart.destroy();rapportChart=null;}const cv=g('rapport-chart'),chartEmpty=g('rp-chart-empty');if(cv)cv.style.display=noComparison?'none':'block';if(chartEmpty)chartEmpty.style.display=noComparison?'flex':'none';if(cv&&!noComparison)rapportChart=new Chart(cv.getContext('2d'),{type:'bar',data:{labels:['Total ventes','Encaissements','Bénéfice brut'],datasets:[{label:'Période sélectionnée',data:[current.total,current.enc,current.benef],backgroundColor:'#2563eb',borderRadius:4},{label:'Période précédente',data:[previous.total,previous.enc,previous.benef],backgroundColor:'#cbd5e1',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{beginAtZero:true,ticks:{callback:v=>amt(v)}}}}});
 };
 
 window.renderEmp=function(){

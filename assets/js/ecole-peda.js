@@ -141,10 +141,15 @@ function openEvaluation(id){
   const eleves = elevesClasse(cl.id);
   g('mn-list').innerHTML = eleves.map((e, i) => { const v = (ev ? note20(ev, ev.notes?.[e.id]) : '') ?? ''; return `<div class="mn-row"><span class="mn-n">${i + 1}</span><span class="mn-name">${esc(nomEleve(e))}</span>${mat
     ? `<select class="fs mn-in" data-eleve="${esc(e.id)}"${verrou ? ' disabled' : ''}><option value="">—</option>${Object.entries(SC.COMPETENCES).map(([k, l]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`
-    : `<input class="fi mn-in" inputmode="decimal" data-eleve="${esc(e.id)}" value="${esc(String(v))}" placeholder="—"${verrou ? ' disabled' : ''} onkeydown="noteSuivante(event,${i})" oninput="statsSaisie()"/>`}</div>`; }).join('') || '<div class="sec-empty">Aucun élève dans cette classe</div>';
+    : `<span class="mn-saisie"><input class="fi mn-in" inputmode="decimal" enterkeyhint="${i === eleves.length - 1 ? 'done' : 'next'}" data-eleve="${esc(e.id)}" value="${esc(String(v))}" placeholder="—" aria-label="Note de ${esc(nomEleve(e))}"${verrou ? ' disabled' : ''} onkeydown="noteSuivante(event,${i})" oninput="statsSaisie()"/><button type="button" class="mn-abs" aria-pressed="${v === 'abs'}" aria-label="${esc(nomEleve(e))} absent"${verrou ? ' disabled' : ''} onclick="basculerAbs(this)">Abs</button></span>`}</div>`; }).join('') || '<div class="sec-empty">Aucun élève dans cette classe</div>';
   document.querySelectorAll('#m-notes .modal-ftr .btn-green').forEach(b => b.disabled = verrou);
   statsSaisie(); openM('m-notes');
   setTimeout(() => g('mn-list').querySelector('.mn-in')?.focus(), 80);
+}
+/* Le clavier numérique des téléphones n'a pas de lettres : le bouton « Abs » remplace la saisie de « abs ». */
+function basculerAbs(btn){
+  const input = btn.parentElement.querySelector('.mn-in'); if (!input || input.disabled) return;
+  input.value = input.value.trim().toLowerCase() === 'abs' ? '' : 'abs'; statsSaisie();
 }
 function noteSuivante(e, i){ if (e.key === 'Enter'){ e.preventDefault(); const ins = [...document.querySelectorAll('#mn-list .mn-in')]; (ins[i + 1] || g('mn-libelle')).focus(); ins[i + 1]?.select?.(); } }
 function lireNote(input, sur){
@@ -159,7 +164,7 @@ function lireNote(input, sur){
 function statsSaisie(){
   const sur = 20, ins = [...document.querySelectorAll('#mn-list .mn-in')];
   let saisies = 0, total = 0, nb = 0, erreurs = 0;
-  ins.forEach(i => { const r = lireNote(i, sur); i.classList.toggle('err', !r.ok); if (!r.ok){ erreurs++; return; } if (r.v !== undefined) saisies++; if (typeof r.v === 'number'){ total += r.v; nb++; } });
+  ins.forEach(i => { const r = lireNote(i, sur); i.classList.toggle('err', !r.ok); i.parentElement.querySelector('.mn-abs')?.setAttribute('aria-pressed', String(r.v === 'abs')); if (!r.ok){ erreurs++; return; } if (r.v !== undefined) saisies++; if (typeof r.v === 'number'){ total += r.v; nb++; } });
   sg('mn-stats', saisies + ' / ' + ins.length + ' saisies' + (nb ? ' · moyenne ' + fmtNote(total / nb * 20 / sur) + ' /20' : '') + (erreurs ? ' · ' + erreurs + ' note(s) invalide(s)' : ''));
 }
 async function saveEvaluation(){

@@ -167,7 +167,7 @@ function afficher(neuf){
   clearTimeout(minuterie); docs = [];
   const x = moi(), { vue, e } = x, n = enfants.reduce((s, y) => s + nonLues(y).length, 0), racine = MENUS[espace].some(m => m[0] === page), boite = $('contenu'), haut = boite.scrollTop;
   document.body.className = espace; coquille(true);
-  document.querySelector('meta[name=theme-color]').content = PARENT() ? '#3142a8' : '#0b7a6b';
+  document.querySelector('meta[name=theme-color]').content = PARENT() ? '#2563eb' : '#2563eb';
   $('titre').textContent = page === 'accueil' ? vue.ecole.nom || 'Kinta École' : page === 'matiere' ? matiereDe(e, param)?.nom || 'Matière' : page === 'matieres' && PARENT() ? 'Cours et devoirs' : TITRES[page] || 'Kinta École';
   $('sous-titre').textContent = page === 'accueil' ? 'Année ' + (vue.ecole.annee || '') : PARENT() ? e.prenom + ' · ' + e.classe : e.classe;
   $('b-retour').hidden = racine; $('b-retour').innerHTML = ico('retour');
@@ -236,7 +236,7 @@ const moyenneGenerale = l => SCOLAIRE.moyenneGeneraleLignes(l);
 const REGLES_CALCUL = { '50-50': 'la moyenne des devoirs et la note de composition comptent à parts égales', '1-2': 'la composition compte deux fois plus que la moyenne des devoirs', toutes: 'toutes les notes comptent de la même façon' };
 
 /* ── Évolution des bulletins du mois : l'élève et, en comparaison, la moyenne de la classe ── */
-const COUL_ELEVE = () => PARENT() ? '#3a4bbd' : '#007b5e', COUL_CLASSE = '#959cae';
+const COUL_ELEVE = () => PARENT() ? '#2563eb' : '#2563eb', COUL_CLASSE = '#959cae';
 let courbe = null;
 const moisCourt = m => { const [y, n] = String(m).split('-').map(Number); return n ? new Date(y, n - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }) : m; };
 function courbeMensuelle(e){
@@ -252,15 +252,15 @@ function courbeMensuelle(e){
   const etiquettes = [[fin.moyenne, qui + ' ' + note(fin.moyenne), 'fin'], [fin.moyenneClasse, 'Classe ' + note(fin.moyenneClasse), 'fin cl']].filter(x => x[0] !== null && x[0] !== undefined).map(x => ({ y0: Y(x[0]), y: Y(x[0]), t: x[1], k: x[2] }));
   if (etiquettes.length === 2 && Math.abs(etiquettes[0].y - etiquettes[1].y) < 14){ const [a, b] = etiquettes[0].y <= etiquettes[1].y ? etiquettes : [etiquettes[1], etiquettes[0]], m = (a.y + b.y) / 2; a.y = m - 7; b.y = m + 7; }
   const fins = etiquettes.map(x => `${Math.abs(x.y - x.y0) > 1 ? `<line x1="${f(xe + 5)}" y1="${f(x.y0)}" x2="${f(xe + 9)}" y2="${f(x.y)}" stroke="#c3c8d6" stroke-width="1"/>` : ''}<text class="${x.k}" x="${f(xe + 11)}" y="${f(x.y + 4)}">${esc(x.t)}</text>`).join('');
-  const grille = [0, 5, 15, 20].map(v => `<line x1="${G}" x2="${W - D}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="#e3e6f0" stroke-width="1"/>`).join('') + [0, 10, 20].map(v => `<text x="${G - 6}" y="${f(Y(v) + 3.5)}" text-anchor="end">${v}</text>`).join('');
+  const grille = [0, 5, 15, 20].map(v => `<line x1="${G}" x2="${W - D}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="#e2e8f0" stroke-width="1"/>`).join('') + [0, 10, 20].map(v => `<text x="${G - 6}" y="${f(Y(v) + 3.5)}" text-anchor="end">${v}</text>`).join('');
   const moisTxt = p.map((b, i) => `<text x="${f(X(i))}" y="${H - 6}" text-anchor="middle">${esc(moisCourt(b.mois))}</text>`).join('');
   const resume = p.map(b => b.label + ' ' + note(b.moyenne) + (b.moyenneClasse !== null && b.moyenneClasse !== undefined ? ' (classe ' + note(b.moyenneClasse) + ')' : '')).join(' ; ');
   courbe = { p, qui, c, X, W };
   return carte('Évolution mois par mois', `<div class="legende"><span><i style="background:${c}"></i>${esc(qui)}</span><span><i style="background:${COUL_CLASSE}"></i>Moyenne de la classe</span><span><i class="tirets"></i>10, la moyenne</span></div>
     <div class="courbe" id="courbe" tabindex="0" aria-describedby="courbe-aide"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Moyennes des bulletins du mois : ' + resume)}">${grille}
-      <line x1="${G}" x2="${W - D}" y1="${f(Y(10))}" y2="${f(Y(10))}" stroke="#626a85" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <line x1="${G}" x2="${W - D}" y1="${f(Y(10))}" y2="${f(Y(10))}" stroke="#5b6b80" stroke-width="1.5" stroke-dasharray="6 4"/>
       ${trace('moyenneClasse', COUL_CLASSE)}${trace('moyenne', c)}${fins}${moisTxt}
-      <line class="cx" x1="0" x2="0" y1="${T}" y2="${T + Ht}" stroke="#626a85" stroke-width="1" visibility="hidden"/><rect class="zone" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><div class="bulle" hidden></div></div>
+      <line class="cx" x1="0" x2="0" y1="${T}" y2="${T + Ht}" stroke="#5b6b80" stroke-width="1" visibility="hidden"/><rect class="zone" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><div class="bulle" hidden></div></div>
     <p class="mini" id="courbe-aide">Touchez la courbe pour voir les chiffres d'un mois.</p>
     <details class="detail"><summary>Voir les chiffres</summary><table><thead><tr><th>Mois</th><th>${esc(qui)}</th><th>Classe</th><th>Rang</th></tr></thead><tbody>${p.slice().reverse().map(b => `<tr><td>${esc(b.label)}</td><td>${note(b.moyenne)}</td><td>${note(b.moyenneClasse)}</td><td>${b.rang ? esc(b.rang) + '/' + esc(b.effectif) : '—'}</td></tr>`).join('')}</tbody></table></details>`);
 }

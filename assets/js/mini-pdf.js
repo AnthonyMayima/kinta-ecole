@@ -82,8 +82,8 @@
     doc.texte(ecole.nom || 'École', M, 68, { taille: 16, gras: true, max: 380 });
     doc.texte([ecole.adresse, ecole.tel].filter(Boolean).join(' · '), M, 82, { taille: 9, couleur: '#475569', max: 400 });
     const L = doc.L;
-    doc.texte('Année scolaire ' + (ecole.annee || ''), L - M, 68, { taille: 9.5, gras: true, couleur: '#3142a8', align: 'd' });
-    doc.ligne(M, 92, L - M, 92, '#3142a8', 2);
+    doc.texte('Année scolaire ' + (ecole.annee || ''), L - M, 68, { taille: 9.5, gras: true, couleur: '#2563eb', align: 'd' });
+    doc.ligne(M, 92, L - M, 92, '#2563eb', 2);
     doc.texte(titre, L / 2, 122, { taille: 15, gras: true, align: 'c' }); doc.y = 142;
   }
   function identite(doc, paires){ // deux colonnes
@@ -111,7 +111,7 @@
       if (b.mois) doc.tableau([{ titre: 'MATIÈRE', l: 211 }, { titre: 'COEF.', l: 50, align: 'c' }, { titre: 'NOTE /20', l: 70, align: 'c', gras: true }, { titre: 'RANG', l: 50, align: 'c' }, { titre: 'APPRÉCIATION', l: 130 }], b.lignes.map(l => [l.nom, String(l.coef), note(l.moyenne), String(l.rang || '—'), l.appreciation]));
       else doc.tableau([{ titre: 'MATIÈRE', l: 171 }, { titre: 'COEF.', l: 40, align: 'c' }, { titre: 'DEVOIRS', l: 56, align: 'c' }, { titre: 'COMPO.', l: 52, align: 'c' }, { titre: 'MOY. /20', l: 58, align: 'c', gras: true }, { titre: 'RANG', l: 40, align: 'c' }, { titre: 'APPRÉCIATION', l: 94 }], b.lignes.map(l => [l.nom, String(l.coef), note(l.devoirs), note(l.composition), note(l.moyenne), String(l.rang || '—'), l.appreciation]), { taille: 9 });
       doc.y += 14; doc.rect(M, doc.y, L - 2 * M, 34, '#f0fdf4');
-      doc.texte('Moyenne générale : ' + note(b.moyenne) + ' / 20', M + 10, doc.y + 22, { taille: 13, gras: true, couleur: '#3142a8' });
+      doc.texte('Moyenne générale : ' + note(b.moyenne) + ' / 20', M + 10, doc.y + 22, { taille: 13, gras: true, couleur: '#2563eb' });
       doc.texte('Rang : ' + (b.rang || '—') + ' sur ' + b.effectif + '   ·   Moyenne de la classe : ' + note(b.moyenneClasse), L - M - 10, doc.y + 21, { align: 'd' }); doc.y += 44;
     }
     doc.y += 8; if (!b.mois) doc.paragraphe('Absences : ' + (b.absences ?? 0) + '   ·   Retards : ' + (b.retards ?? 0));
@@ -135,14 +135,14 @@
     const heures = [...new Set(cours.map(c => c.debut + '-' + c.fin))].sort(), gauche = 62, l = (doc.L - 2 * M - gauche) / jours.length, tete = 20, bord = '#94a3b8';
     const matieres = [...new Set(cours.map(c => c.matiere))].sort(), teinte = m => TEINTES[matieres.indexOf(m) % TEINTES.length], h = Math.max(40, Math.min(58, (doc.H - 162 - tete - 40) / Math.max(1, heures.length)));
     const cadre = (y1, y2) => { for (let k = -1; k <= jours.length; k++){ const x = k < 0 ? M : M + gauche + k * l; doc.ligne(x, y1, x, y2, bord, 0.7); } };
-    const entetes = () => { doc.rect(M, doc.y, doc.L - 2 * M, tete, '#232f80'); doc.texte('Heures', M + gauche / 2, doc.y + 13.5, { taille: 9, gras: true, couleur: '#ffffff', align: 'c' }); jours.forEach((j, k) => doc.texte(J[j], M + gauche + (k + 0.5) * l, doc.y + 13.5, { taille: 10, gras: true, couleur: '#ffffff', align: 'c' })); doc.y += tete; };
+    const entetes = () => { doc.rect(M, doc.y, doc.L - 2 * M, tete, '#1e40af'); doc.texte('Heures', M + gauche / 2, doc.y + 13.5, { taille: 9, gras: true, couleur: '#ffffff', align: 'c' }); jours.forEach((j, k) => doc.texte(J[j], M + gauche + (k + 0.5) * l, doc.y + 13.5, { taille: 10, gras: true, couleur: '#ffffff', align: 'c' })); doc.y += tete; };
     if (!cours.length){ doc.paragraphe('L\'emploi du temps n\'est pas encore publié.'); return doc; }
     entetes(); let debut = doc.y;
     heures.forEach((plage, i) => {
       if (doc.y + h > doc.H - M){ cadre(debut, doc.y); doc.page(); entetes(); debut = doc.y; }
       const [d, f] = plage.split('-'), y = doc.y;
       // Un trait plus épais marque la récréation ou la pause de midi.
-      const pause = i && heures[i - 1].split('-')[1] < d; doc.ligne(M, y, doc.L - M, y, pause ? '#232f80' : bord, pause ? 1.8 : 0.7);
+      const pause = i && heures[i - 1].split('-')[1] < d; doc.ligne(M, y, doc.L - M, y, pause ? '#1e40af' : bord, pause ? 1.8 : 0.7);
       doc.rect(M + 0.4, y + 0.9, gauche - 0.8, h - 1.3, '#f1f5f9'); doc.texte(d, M + gauche / 2, y + h / 2 - 2, { taille: 10, gras: true, align: 'c' }); doc.texte(f, M + gauche / 2, y + h / 2 + 10, { taille: 8.5, couleur: '#475569', align: 'c' });
       jours.forEach((j, k) => {
         const c = cours.find(x => x.jour === j && x.debut + '-' + x.fin === plage); if (!c) return;
@@ -161,7 +161,7 @@
   function cours(ecole, titre, sousTitre, sections){
     const doc = new Doc(); entete(doc, ecole, titre);
     doc.texte(sousTitre, L / 2, doc.y, { align: 'c', couleur: '#475569' }); doc.y += 22;
-    for (const [t, texte] of sections){ doc.y += 8; doc.paragraphe(t, { taille: 12, gras: true, couleur: '#3142a8' }); doc.paragraphe(texte, { taille: 10.5 }); }
+    for (const [t, texte] of sections){ doc.y += 8; doc.paragraphe(t, { taille: 12, gras: true, couleur: '#2563eb' }); doc.paragraphe(texte, { taille: 10.5 }); }
     return doc;
   }
   function releve(ecole, enfant, f){

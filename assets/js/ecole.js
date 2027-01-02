@@ -869,7 +869,7 @@ function renderEcoleDash(){
     g('ed-cycles').innerHTML = EC.CYCLES.map(cy => { const rc = EC.recouvrement(db, t, e => (e.statut || 'Inscrit') === 'Inscrit' && EC.niveau(classeById(e.classeId)?.niveau)?.cycle === cy); if (!rc.attenduTotal) return ''; const color = rc.taux >= 85 ? '#16a34a' : rc.taux >= 60 ? '#f59e0b' : '#ef4444'; return `<div class="ec-bar"><span>${cy}</span><div class="ec-bar-track"><div style="width:${Math.min(100, rc.taux)}%;background:${color}"></div></div><strong>${rc.taux} %</strong><em>reste ${money(rc.resteEchu)}</em></div>`; }).join('') || '<div class="sec-empty">Aucun frais enregistré</div>';
   }
   const cls = classesTriees(), max = Math.max(1, ...cls.map(c => c.capacite || effectif(c.id)));
-  g('ed-classes').innerHTML = cls.map(c => { const n = effectif(c.id), pct = c.capacite ? n / c.capacite * 100 : 0; return `<div class="ec-bar"><span>${esc(c.nom)}</span><div class="ec-bar-track"><div style="width:${Math.round(n / max * 100)}%;background:${pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#3d50c3'}"></div></div><strong>${n}${c.capacite ? '/' + c.capacite : ''}</strong></div>`; }).join('') || '<div class="sec-empty">Aucune classe</div>';
+  g('ed-classes').innerHTML = cls.map(c => { const n = effectif(c.id), pct = c.capacite ? n / c.capacite * 100 : 0; return `<div class="ec-bar"><span>${esc(c.nom)}</span><div class="ec-bar-track"><div style="width:${Math.round(n / max * 100)}%;background:${pct >= 100 ? '#ef4444' : pct >= 85 ? '#f59e0b' : '#2563eb'}"></div></div><strong>${n}${c.capacite ? '/' + c.capacite : ''}</strong></div>`; }).join('') || '<div class="sec-empty">Aucune classe</div>';
   const horizon = EC.addDays(t, 45), items = [];
   const cal = db.calendrier;
   (cal.evenements || []).forEach(ev => items.push({ date: ev.date, titre: ev.titre, type: ev.type || 'Événement', cls: 'b-blue' }));
@@ -947,14 +947,14 @@ function imprimer(titre, body, { paysage = false, sansEntete = false } = {}){
   const legal = [st.rccm ? 'RCCM : ' + st.rccm : '', st.niu ? 'NIU : ' + st.niu : ''].filter(Boolean).join(' · ');
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${esc(titre)}</title><style>
     @page{size:A4 ${paysage ? 'landscape' : 'portrait'};margin:12mm}*{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:0;padding:18px 24px;font-size:12px}
-    .head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:3px solid ${esc(st.couleur || '#3142a8')};padding-bottom:10px;margin-bottom:14px}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:3px solid ${esc(st.couleur || '#2563eb')};padding-bottom:10px;margin-bottom:14px}
     .shop{display:flex;gap:12px;align-items:center}.shop img{max-height:62px;max-width:110px}.shop h1{margin:2px 0;font-size:18px}.info{color:#475569;font-size:11px;line-height:1.5}.rep{font-size:9.5px;letter-spacing:.6px;color:#334155;font-weight:700}.rep small{font-weight:500}
-    .year{font-size:12px;font-weight:700;color:${esc(st.couleur || '#3142a8')};white-space:nowrap}
+    .year{font-size:12px;font-weight:700;color:${esc(st.couleur || '#2563eb')};white-space:nowrap}
     h2.doc-title{text-align:center;font-size:18px;letter-spacing:1px;margin:10px 0 14px}h3{margin:18px 0 6px;font-size:14px}
     table{width:100%;border-collapse:collapse;margin-top:6px}th{background:#f1f5f9;text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:#475569}
     th,td{padding:6px 8px;border:1px solid #e2e8f0;vertical-align:top}.r{text-align:right;white-space:nowrap}.c{text-align:center}tr.tot td{font-weight:700;background:#f8fafc}
     .grid td{height:22px}.sign{display:flex;justify-content:space-between;gap:40px;margin-top:40px}.sign div{flex:1;border-top:1px solid #94a3b8;padding-top:6px;font-size:10.5px;color:var(--texte-2,#5b6b80);text-align:center}
-    .foot{margin-top:24px;font-size:9.5px;color:var(--texte-3,#64748b);text-align:center}.noprint{position:fixed;bottom:14px;right:14px}.noprint button{padding:8px 14px;border:0;border-radius:6px;background:#3142a8;color:#fff;font-weight:600;cursor:pointer}
+    .foot{margin-top:24px;font-size:9.5px;color:var(--texte-3,#64748b);text-align:center}.noprint{position:fixed;bottom:14px;right:14px}.noprint button{padding:8px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
     @media print{.noprint{display:none}body{padding:0}}
     ${PRINT_EXTRA_CSS.replace('${COULEUR}', esc(st.couleur || '#166534'))}
   </style></head><body><div class="noprint"><button onclick="print()">Imprimer / PDF</button></div>${sansEntete ? '' : enteteEcole()}${body}${sansEntete ? '' : `<div class="foot">${esc(st.mentions || '')}${legal ? '<br>' + esc(legal) : ''}</div>`}<script>setTimeout(function(){print()},400)<\/script></body></html>`;
