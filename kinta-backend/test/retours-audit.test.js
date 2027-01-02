@@ -100,6 +100,10 @@ test('le serveur envoie une politique de sécurité du contenu stricte et répon
       assert.doesNotMatch(csp, /unsafe-eval/, chemin);
       assert.doesNotMatch(csp, /upgrade-insecure-requests/, chemin + ' : l\'école doit pouvoir rester en http sur son Wi-Fi');
     }
+    // L'écran de connexion affiche le nom de l'école, sans connexion et sans rien d'autre sur elle.
+    const config = await (await fetch(base + '/api/auth/config')).json();
+    assert.equal(config.ecole, 'Groupe scolaire Les Lauréats');
+    assert.deepEqual(Object.keys(config).sort(), ['ecole', 'registration_enabled', 'test_clock_enabled']);
     // Une adresse inconnue ne doit jamais recevoir la page de l'application avec un code 200.
     const jeton = (await (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: 'kinta2026' }) })).json()).token;
     assert.ok(jeton, 'connexion de la direction');

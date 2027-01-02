@@ -12,7 +12,17 @@ const { generateToken, authMiddleware, MDP_CONNUS, mdpFacultatif, sansChangement
 
 const today = () => new Date().toISOString().split('T')[0];
 
+// Nom affiché sur l'écran de connexion : seulement quand le serveur n'héberge qu'une école,
+// pour ne jamais révéler la liste des écoles clientes.
+function nomEcoleUnique(){
+  const ecoles = all('SELECT id, nom FROM boutiques LIMIT 2');
+  if (ecoles.length !== 1) return '';
+  let nom = '';
+  try { nom = get("SELECT json_extract(data,'$.settings.nom') AS nom FROM app_state WHERE boutique_id=?", [ecoles[0].id])?.nom; } catch (_) {}
+  return String(nom || ecoles[0].nom || '').trim();
+}
 router.get('/config', (req,res) => res.json({
+  ecole: nomEcoleUnique(),
   registration_enabled: process.env.ALLOW_BOUTIQUE_REGISTRATION === 'true',
   test_clock_enabled: process.env.ALLOW_TEST_CLOCK === 'true'
 }));

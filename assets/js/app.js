@@ -198,7 +198,10 @@ async function registerBoutique(){
 const isLocalHost = () => ['localhost','127.0.0.1'].includes(location.hostname);
 async function configureAuthScreen(){
   const hint=g('development-login-hint');if(hint)hint.hidden=!isLocalHost();
-  try{const config=await apiCall('GET','/auth/config');TEST_CLOCK_ENABLED=!!config.test_clock_enabled;if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';}catch(_){}
+  let ecole='';
+  try{const config=await apiCall('GET','/auth/config');ecole=config.ecole||'';TEST_CLOCK_ENABLED=!!config.test_clock_enabled;if(g('register-shop-button'))g('register-shop-button').style.display=config.registration_enabled?'flex':'none';}catch(_){}
+  // Nom de l'école sur l'écran de connexion (le serveur ne le donne que s'il n'héberge qu'une école).
+  sg('auth-titre',ecole||'Bienvenue sur Kinta École');sg('auth-ecole-nom',ecole||'Kinta École');
 }
 function showWelcome(shopName){sg('welcome-shop-name',shopName||'votre école');g('welcome-shop')?.classList.add('open');}
 function closeWelcome(){g('welcome-shop')?.classList.remove('open');}
@@ -2546,7 +2549,7 @@ window.login = async function(){
   const button=document.querySelector('.auth-btn');
   if(!u||!p){err.textContent='Identifiant et mot de passe requis.';err.style.display='block';return;}
   try{
-    if(button){button.disabled=true;button.textContent='Connexion…';}
+    if(button){button.disabled=true;button.textContent='Connexion en cours…';}
     const result=await apiCall('POST','/auth/login',{login:u,password:p});
     API_TOKEN=result.token;sessionStorage.setItem(TOKEN_KEY,API_TOKEN);
     const user=result.user;
@@ -2644,6 +2647,8 @@ window.initApp = async function(){
     await __origInitApp2();
     applyRolePermissions();
     if(CU?.role==='caissier')nav('caisse',document.querySelector('.sb-item[data-p="caisse"]'));
+    // À la connexion, chacun arrive sur « Mes tâches » (Mon bureau) ; le tableau de bord reste dans le menu.
+    else if(canAccessPage('bureau')){nav('bureau');switchBureau('taches');}
     else if(!canAccessPage('dashboard'))nav(ROLE_ACCESS[CU?.role]?.[0]||'dashboard');
   }finally{g('app')?.classList.remove('is-loading');}
   await loadCashSession();
