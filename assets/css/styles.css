@@ -61,7 +61,7 @@ html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; co
 .auth-visuel { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 24px 22px 20px; border-radius: 12px; overflow: hidden; color: #0f172a; background: #eef3fe url('../img/connexion.svg') center/cover no-repeat; }
 .auth-marque { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
 /* Logo Kinta (symbole #i-kinta) : bleu très sombre sur fond clair, blanc sur fond foncé. */
-.logo-k { display: block; flex-shrink: 0; width: 30px; height: 26px; fill: #0a0c23; stroke: none; }
+.logo-k { display: block; flex-shrink: 0; width: 25px; height: 22px; fill: #0a0c23; stroke: none; }
 [data-theme="dark"] .logo-k { fill: #fff; } [data-theme="dark"] .auth-visuel .logo-k, [data-theme="dark"] .welcome-brand .logo-k { fill: #0a0c23; }
 .auth-texte strong { display: block; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.5px; }
 .auth-texte p { margin: 10px 0 22px; font-size: 14.5px; line-height: 1.55; color: #475569; }
@@ -70,7 +70,7 @@ html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; co
 .auth-ecole-ic svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .auth-ecole b { display: block; font-size: 15px; font-weight: 600; } .auth-ecole div span { font-size: 12.5px; color: #475569; }
 .auth-card { align-self: center; justify-self: center; width: 100%; max-width: 408px; padding: 24px 20px; }
-.auth-card > .logo-k { width: 53px; height: 46px; margin: 0 auto 18px; }
+.auth-card > .logo-k { width: 44px; height: 38px; margin: 0 auto 18px; }
 .auth-card-title { min-height: 1.25em; margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.5px; text-align: center; color: #0f172a; }
 .auth-sub { margin: 6px 0 26px; font-size: 14px; color: var(--texte-2); text-align: center; }
 .auth-roles { display: flex; background: #f8fafc; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 18px; }
