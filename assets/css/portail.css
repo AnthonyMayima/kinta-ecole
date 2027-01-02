@@ -157,7 +157,7 @@ dialog h2 { font-size: 18px; margin-bottom: 8px; }
 .photo-haut.grande { flex: 1 1 44%; min-height: 220px; }
 .photo-haut::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, var(--p2) 100%); }
 .photo-haut + .entree { position: relative; z-index: 1; margin-top: -40px; padding-top: 0; justify-content: flex-start; }
-.photo-haut + .entree img { width: 58px; height: 58px; margin-bottom: 12px; background: #fff; border-radius: 16px; padding: 7px; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+.photo-haut + .entree img { width: 58px; height: 58px; margin-bottom: 12px; background: #fff; border-radius: 16px; padding: 12px; object-fit: contain; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
 .photo-haut + .entree h1 { font-size: 27px; }
 @media (max-height: 680px) { .photo-haut { flex-basis: 120px; } .photo-haut.grande { flex: 0 0 160px; min-height: 0; } }
 .eleve.photo { position: relative; overflow: hidden; min-height: 138px; align-items: flex-end; background: var(--p2) var(--photo) center 32% / cover no-repeat; }

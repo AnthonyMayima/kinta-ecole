@@ -10,13 +10,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="Kinta École"/>
-<link rel="stylesheet" href="assets/css/styles.css?v=16"/>
+<link rel="stylesheet" href="assets/css/styles.css?v=17"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <script src="assets/vendor/chart.umd.min.js"></script>
 </head>
 <body>
 <!-- Icônes au trait (même style que la barre latérale), utilisées via <svg class="ic"><use href="#i-nom"/></svg> -->
 <svg class="icon-sprite" aria-hidden="true" style="display:none">
+  <symbol id="i-kinta" viewBox="0 0 136 118"><path d="M0.00 6.50A6.5 6.5 0 0 1 6.50 0.00L47.50 0.00A6.5 6.5 0 0 1 54.00 6.50L54.00 55.87A6.5 6.5 0 0 1 52.74 59.72L11.74 115.52A6.5 6.5 0 0 1 0.00 111.67ZM84.80 3.59A6.5 6.5 0 0 1 90.62 0.00L129.10 0.00A6.5 6.5 0 0 1 134.92 9.40L111.09 57.22A4 4 0 0 0 111.09 60.78L134.92 108.60A6.5 6.5 0 0 1 129.10 118.00L90.62 118.00A6.5 6.5 0 0 1 84.80 114.41L57.99 60.79A4 4 0 0 1 57.99 57.21Z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16" y2="18"/><line x1="8" y1="18" x2="12" y2="18"/></symbol>
@@ -62,7 +63,7 @@
 <div class="auth-wrap" id="auth-screen">
   <div class="auth-cadre">
     <section class="auth-visuel" aria-hidden="true">
-      <div class="auth-marque"><span class="auth-logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Kinta École</div>
+      <div class="auth-marque"><svg class="logo-k" viewBox="0 0 136 118" aria-hidden="true"><use href="#i-kinta"/></svg>Kinta École</div>
       <div class="auth-texte">
         <strong>Toute la vie de votre école, au même endroit</strong>
         <p>Élèves, inscriptions et frais de scolarité.<br/>Notes, bulletins, absences et emplois du temps.<br/>Un espace pour les parents, un autre pour les élèves.</p>
@@ -70,7 +71,7 @@
       </div>
     </section>
     <main class="auth-card">
-      <span class="auth-logo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>
+      <svg class="logo-k" viewBox="0 0 136 118" aria-hidden="true"><use href="#i-kinta"/></svg>
       <h1 class="auth-card-title" id="auth-titre"></h1>
       <p class="auth-sub">Connectez-vous pour commencer votre journée</p>
       <div class="auth-err" id="auth-err" role="alert">Identifiants incorrects. Réessayez.</div>
@@ -104,7 +105,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sb-top">
     <div class="sb-brand">
-      <button class="sb-logo" type="button" onclick="toggleSidebar()" aria-label="Réduire ou agrandir le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></button>
+      <button class="sb-logo" type="button" onclick="toggleSidebar()" aria-label="Réduire ou agrandir le menu"><svg class="logo-k" viewBox="0 0 136 118" aria-hidden="true"><use href="#i-kinta"/></svg></button>
       <div class="sb-name">Kinta <small class="sb-edition">École</small></div>
     </div>
   </div>
@@ -1915,7 +1916,7 @@
 <div class="welcome-overlay" id="welcome-shop">
   <div class="welcome-shell">
     <button class="welcome-close" type="button" onclick="closeWelcome()" aria-label="Clôturer">×</button>
-    <div class="welcome-brand"><span class="welcome-brand-mark">K</span><span>Kinta</span></div>
+    <div class="welcome-brand"><svg class="logo-k" viewBox="0 0 136 118" aria-hidden="true"><use href="#i-kinta"/></svg><span>Kinta</span></div>
     <div class="welcome-badge">VOTRE ESPACE EST PRÊT</div>
     <h1>Bienvenue sur Kinta École, <span id="welcome-shop-name">votre école</span>.</h1>
     <p class="welcome-lead">Nous sommes heureux de vous accompagner. Nous allons configurer votre école ensemble, étape par étape. Votre progression restera visible sur le tableau de bord.</p>
@@ -2316,25 +2317,25 @@
 </div></div>
 
 <div class="rs-panel" id="rs-panel" role="listbox" aria-label="Résultats de la recherche" hidden></div>
-<script src="assets/js/devise.js?v=16"></script>
-<script src="assets/js/ecole-core.js?v=16"></script>
-<script src="assets/js/ecole-scolaire.js?v=16"></script>
-<script src="assets/js/mini-pdf.js?v=16"></script>
-<script src="assets/js/ecole-demo.js?v=16"></script>
-<script src="assets/js/app.js?v=16"></script>
-<script src="assets/js/mobile-money.js?v=16"></script>
-<script src="assets/js/ecole.js?v=16"></script>
-<script src="assets/js/ecole-peda.js?v=16"></script>
-<script src="assets/js/ecole-vie.js?v=16"></script>
-<script src="assets/js/ecole-admin.js?v=16"></script>
-<script src="assets/js/ecole-stats.js?v=16"></script>
-<script src="assets/js/ecole-espace.js?v=16"></script>
-<script src="assets/js/ecole-import.js?v=16"></script>
-<script src="assets/js/ecole-services.js?v=16"></script>
-<script src="assets/js/ecole-bureau.js?v=16"></script>
-<script src="assets/js/ecole-outils.js?v=16"></script>
-<script src="assets/js/ecole-registres.js?v=16"></script>
-<script src="assets/js/ecole-confort.js?v=16"></script>
-<script src="assets/js/ecole-mobile.js?v=16"></script>
+<script src="assets/js/devise.js?v=17"></script>
+<script src="assets/js/ecole-core.js?v=17"></script>
+<script src="assets/js/ecole-scolaire.js?v=17"></script>
+<script src="assets/js/mini-pdf.js?v=17"></script>
+<script src="assets/js/ecole-demo.js?v=17"></script>
+<script src="assets/js/app.js?v=17"></script>
+<script src="assets/js/mobile-money.js?v=17"></script>
+<script src="assets/js/ecole.js?v=17"></script>
+<script src="assets/js/ecole-peda.js?v=17"></script>
+<script src="assets/js/ecole-vie.js?v=17"></script>
+<script src="assets/js/ecole-admin.js?v=17"></script>
+<script src="assets/js/ecole-stats.js?v=17"></script>
+<script src="assets/js/ecole-espace.js?v=17"></script>
+<script src="assets/js/ecole-import.js?v=17"></script>
+<script src="assets/js/ecole-services.js?v=17"></script>
+<script src="assets/js/ecole-bureau.js?v=17"></script>
+<script src="assets/js/ecole-outils.js?v=17"></script>
+<script src="assets/js/ecole-registres.js?v=17"></script>
+<script src="assets/js/ecole-confort.js?v=17"></script>
+<script src="assets/js/ecole-mobile.js?v=17"></script>
 </body>
 </html>

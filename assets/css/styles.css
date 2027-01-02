@@ -60,8 +60,9 @@ html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; co
 .auth-cadre { width: 100%; max-width: 1280px; min-height: min(780px, 100%); margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 16px; background: #fff; border-radius: 14px; }
 .auth-visuel { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 24px 22px 20px; border-radius: 12px; overflow: hidden; color: #0f172a; background: #eef3fe url('../img/connexion.svg') center/cover no-repeat; }
 .auth-marque { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
-.auth-logo-ico { flex-shrink: 0; width: 34px; height: 34px; background: #2563eb; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-.auth-logo-ico svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+/* Logo Kinta (symbole #i-kinta) : bleu très sombre sur fond clair, blanc sur fond foncé. */
+.logo-k { display: block; flex-shrink: 0; width: 30px; height: 26px; fill: #0a0c23; stroke: none; }
+[data-theme="dark"] .logo-k { fill: #fff; } [data-theme="dark"] .auth-visuel .logo-k, [data-theme="dark"] .welcome-brand .logo-k { fill: #0a0c23; }
 .auth-texte strong { display: block; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.5px; }
 .auth-texte p { margin: 10px 0 22px; font-size: 14.5px; line-height: 1.55; color: #475569; }
 .auth-ecole { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #fff; border-radius: 8px; }
@@ -69,7 +70,7 @@ html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; co
 .auth-ecole-ic svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .auth-ecole b { display: block; font-size: 15px; font-weight: 600; } .auth-ecole div span { font-size: 12.5px; color: #475569; }
 .auth-card { align-self: center; justify-self: center; width: 100%; max-width: 408px; padding: 24px 20px; }
-.auth-card > .auth-logo-ico { margin: 0 auto 14px; }
+.auth-card > .logo-k { width: 53px; height: 46px; margin: 0 auto 18px; }
 .auth-card-title { min-height: 1.25em; margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.5px; text-align: center; color: #0f172a; }
 .auth-sub { margin: 6px 0 26px; font-size: 14px; color: var(--texte-2); text-align: center; }
 .auth-roles { display: flex; background: #f8fafc; border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 18px; }
@@ -105,8 +106,8 @@ html, body { height: 100%; font-family: 'Inter', sans-serif; font-size: 14px; co
 /* ── SIDEBAR ── */
 .sb-top { padding: 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
 .sb-brand { display: flex; align-items: center; gap: 9px; }
-.sb-logo { width: 34px; height: 34px; background: var(--ink); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.sb-logo svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2; }
+.sb-logo { width: 34px; height: 34px; background: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sb-logo .logo-k { fill: #fff; }
 .sb-name { font-size: 19px; font-weight: 800; color: #fff; letter-spacing: -.5px; }
 .sb-nav { flex: 1; padding: 8px 10px; }
 .sb-sec { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,.3); padding: 14px 8px 5px; }
@@ -342,7 +343,6 @@ td.red { color: #ef4444; font-weight: 600; }
 .welcome-shell { position:relative;width:min(920px,100%);max-height:94vh;overflow:auto;padding:42px;border:1px solid rgba(255,255,255,.12);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(240,253,244,.97));box-shadow:0 35px 90px rgba(0,0,0,.45); }
 .welcome-close { position:absolute;right:20px;top:18px;width:34px;height:34px;border:0;border-radius:50%;background:var(--ink-doux);color:var(--ink-texte);font-size:22px;cursor:pointer; }
 .welcome-brand { display:flex;align-items:center;gap:10px;color:#0f172a;font-size:20px;font-weight:800; }
-.welcome-brand-mark { display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--ink);color:#fff;box-shadow:0 8px 20px rgba(37,99,235,.25); }
 .welcome-badge { display:inline-block;margin-top:30px;padding:6px 10px;border-radius:999px;background:var(--ink-doux);color:var(--ink-texte);font-size:10px;font-weight:800;letter-spacing:.12em; }
 .welcome-shell h1 { max-width:720px;margin:14px 0 12px;color:#0f172a;font-size:clamp(30px,5vw,52px);line-height:1.05;letter-spacing:-1.8px; }
 .welcome-shell h1 span { color:var(--ink-texte); }
@@ -625,7 +625,7 @@ td.red { color: #ef4444; font-weight: 600; }
 ════════════════════════════════════════════ */
 .sidebar { transition: width .2s ease, min-width .2s ease; overflow-x: hidden; }
 .sb-logo { border: 0; cursor: pointer; }
-.sb-logo:hover { background: var(--ink-fort); }
+.sb-logo:hover { background: rgba(255,255,255,.1); }
 .sb-item:focus-visible, .sb-logo:focus-visible { outline: 2px solid var(--ink-trait); outline-offset: 2px; }
 .sidebar-tooltip {
   position: fixed; z-index: 1500; pointer-events: none;
